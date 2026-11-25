@@ -163,10 +163,22 @@ builder.Services.AddRateLimiter(o =>
 });
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
+    o.ForwardLimit = 1;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+    var redes = RedesProxy.Leer(builder.Configuration["Proxy:Redes"]);
+    if (redes.Count == 0)
+    {
+        o.ForwardedHeaders = ForwardedHeaders.None;
+        return;
+    }
+
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    var redes = builder.Configuration["Proxy:Redes"] ?? "";
-    foreach (var red in redes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        o.KnownNetworks.Add(Microsoft.AspNetCore.HttpOverrides.IPNetwork.Parse(red));
+    foreach (var red in redes)
+    {
+        var redIp = System.Net.IPNetwork.Parse(red);
+        o.KnownNetworks.Add(new IPNetwork(redIp.BaseAddress, redIp.PrefixLength));
+    }
 });
 var origenesCors = (builder.Configuration["Cors:Origenes"] ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -175,7 +187,8 @@ if (origenesCors.Length == 0)
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.WithOrigins(origenesCors)
         .AllowAnyHeader()
-        .AllowAnyMethod()));
+        .AllowAnyMethod()
+        .AllowCredentials()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -204,8 +217,9 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    var claveSeed = builder.Configuration["SEED_CLAVE"] ?? "cambiar-seed";
-    await SemillaDesarrollo.Ejecutar(db, claveSeed);
+    var claveSeed = SemillaDesarrollo.Clave(builder.Configuration["SEED_CLAVE"]);
+    if (claveSeed != null)
+        await SemillaDesarrollo.Ejecutar(db, claveSeed);
     await AsegurarTelefonoVentas(db, builder.Configuration["Ventas:WhatsApp"]);
     await AsegurarEmailVentas(db);
 }
@@ -2945,6 +2959,8 @@ app.MapPost("/ventas", async (VentaPedido pedido, AppDbContext db, SesionActual 
             Importe = p.Importe
         }));
         await using var tx = await db.Database.BeginTransactionAsync();
+        var restas = StockEnBase.Tomar(db.ChangeTracker.Entries<Producto>());
+        await StockEnBase.Restar(db, sesion.IdLocal.Value, restas);
         if (pedido.IdPedidoEspera is int idEspera)
             ServicioPedidosEspera.ExigirBorrado(await db.PedidosEspera.DelPuesto(sesion.NroCaja.Value)
                 .Where(p => p.Id == idEspera).ExecuteDeleteAsync());
@@ -3283,6 +3299,8 @@ app.MapPost("/cuentas", async (CuentaPedido pedido, AppDbContext db, SesionActua
             sesion.NombreUsuario ?? "",
             ServicioCuentas.GananciaEstimada(resultado.Lineas, productos, factores));
         db.CuentasPendientes.Add(cuenta);
+        var restasCuenta = StockEnBase.Tomar(db.ChangeTracker.Entries<Producto>());
+        await StockEnBase.Restar(db, sesion.IdLocal.Value, restasCuenta);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return Results.Created($"/cuentas/{cuenta.Id}", VistaCuenta(cuenta, cliente));
@@ -3398,16 +3416,29 @@ app.MapGet("/mercadopago/cuenta", async (AppDbContext db, SesionActual sesion) =
     return Results.Ok(new { vinculada, puestos });
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapGet("/mercadopago/conectar", (SesionActual sesion, IDataProtectionProvider proteccion, IConfiguration config) =>
+app.MapGet("/mercadopago/conectar", async (HttpContext http, SesionActual sesion, AppDbContext db, IDataProtectionProvider proteccion, IConfiguration config, IWebHostEnvironment env) =>
 {
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    if (sesion.IdUsuario is not int idUsuario) return Results.BadRequest("Elegí un local.");
     if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
     try
     {
         var clientId = CobrosMercadoPagoApp.Exigir(config, "MercadoPago:ClientId");
         var redirect = RedirectMercadoPago(config);
-        var state = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito)
-            .Protect($"{sesion.IdLocal}|{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}");
+        var ahora = DateTimeOffset.UtcNow;
+        var uso = UsoConexionMercadoPago.Nuevo(sesion.IdLocal.Value, idUsuario, ahora);
+        db.UsosConexionMercadoPago.Add(uso);
+        await db.SaveChangesAsync();
+        http.Response.Cookies.Append(UsoConexionMercadoPago.Cookie, uso.Id.ToString(), new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !env.IsDevelopment(),
+            SameSite = SameSiteMode.Lax,
+            MaxAge = TimeSpan.FromMinutes(UsoConexionMercadoPago.Minutos),
+            Path = "/",
+            IsEssential = true
+        });
+        var state = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito).Protect(uso.Id.ToString());
         return Results.Ok(new { url = ClienteMercadoPagoLocal.UrlAutorizacion(clientId, redirect, state) });
     }
     catch (InvalidOperationException ex)
@@ -3416,27 +3447,37 @@ app.MapGet("/mercadopago/conectar", (SesionActual sesion, IDataProtectionProvide
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapGet("/mercadopago/vuelta", async (string? code, string? state, AppDbContext db, ClienteMercadoPagoLocal mp, IDataProtectionProvider proteccion, IConfiguration config, ILoggerFactory logs) =>
+app.MapGet("/mercadopago/vuelta", async (HttpContext http, string? code, string? state, AppDbContext db, AlcanceDatos alcance, SesionActual sesion, ClienteMercadoPagoLocal mp, IDataProtectionProvider proteccion, IConfiguration config, ILoggerFactory logs) =>
 {
     var web = string.IsNullOrWhiteSpace(config["App:UrlWeb"]) ? "http://localhost:4200" : config["App:UrlWeb"]!.TrimEnd('/');
     var error = Results.Redirect($"{web}/configuracion?mp=error");
     if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(state)) return error;
     try
     {
-        var datos = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito).Unprotect(state).Split('|');
-        if (datos.Length != 2 || !int.TryParse(datos[0], out var idLocal) || !long.TryParse(datos[1], out var ticks))
-            return error;
-        if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - ticks > 900) return error;
+        var texto = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito).Unprotect(state);
+        if (!Guid.TryParse(texto, out var idUso)) return error;
+        Guid? idCookie = http.Request.Cookies.TryGetValue(UsoConexionMercadoPago.Cookie, out var cruda) && Guid.TryParse(cruda, out var cookie)
+            ? cookie
+            : null;
+        alcance.AbrirTodo();
+        await alcance.Aplicar(db.Database.GetDbConnection(), sesion);
+        var ahora = DateTimeOffset.UtcNow;
+        var uso = await db.UsosConexionMercadoPago.IgnoreQueryFilters().AsNoTracking().FirstOrDefaultAsync(u => u.Id == idUso);
+        if (uso == null || !uso.PuedeCanjear(idCookie, ahora)) return error;
+        var marcados = await db.UsosConexionMercadoPago.IgnoreQueryFilters()
+            .Where(u => u.Id == idUso && u.UsadoEn == null && u.Vence >= ahora)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.UsadoEn, ahora));
+        if (marcados != 1) return error;
         var token = await mp.CanjearCodigo(
             CobrosMercadoPagoApp.Exigir(config, "MercadoPago:ClientId"),
             CobrosMercadoPagoApp.Exigir(config, "MercadoPago:ClientSecret"),
             code,
             RedirectMercadoPago(config));
         var protector = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito);
-        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdLocal == idLocal);
+        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdLocal == uso.IdLocal);
         if (cuenta == null)
         {
-            cuenta = new CuentaMercadoPago { IdLocal = idLocal };
+            cuenta = new CuentaMercadoPago { IdLocal = uso.IdLocal };
             db.CuentasMercadoPago.Add(cuenta);
         }
         CobrosMercadoPagoApp.GuardarToken(protector, cuenta, token);

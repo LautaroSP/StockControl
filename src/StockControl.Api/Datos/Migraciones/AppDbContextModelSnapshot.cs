@@ -112,6 +112,66 @@ namespace StockControl.Api.Datos.Migraciones
                     b.ToTable("Ajustes", (string)null);
                 });
 
+            modelBuilder.Entity("StockControl.Dominio.Arrepentimiento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("Creado")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pendiente");
+
+                    b.Property<int?>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Local")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("Mensaje")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("IdLocal", "Estado");
+
+                    b.ToTable("Arrepentimientos", (string)null);
+                });
+
             modelBuilder.Entity("StockControl.Dominio.AumentoHistorial", b =>
                 {
                     b.Property<int>("Id")
@@ -217,139 +277,6 @@ namespace StockControl.Api.Datos.Migraciones
                     b.ToTable("AumentosHistorialItems", (string)null);
                 });
 
-            modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscal", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Alcance")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<string>("Cae")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTimeOffset>("Fecha")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("IdCierre")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("IdComprobanteOrigen")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("IdInformeVenta")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("IdLocal")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("Importe")
-                        .HasPrecision(14, 2)
-                        .HasColumnType("numeric(14,2)");
-
-                    b.Property<int>("NroCaja")
-                        .HasColumnType("integer");
-
-                    b.Property<long>("Numero")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Observacion")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasDefaultValue("");
-
-                    b.Property<int>("PuntoVenta")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Tipo")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateOnly?>("VencimientoCae")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdLocal", "IdCierre");
-
-                    b.HasIndex("IdLocal", "Tipo", "PuntoVenta", "Numero")
-                        .IsUnique()
-                        .HasFilter("\"Numero\" > 0 AND \"Estado\" <> 'Rechazado'");
-
-                    b.ToTable("ComprobantesFiscales", (string)null);
-                });
-
-            modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscalVenta", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("IdComprobanteFiscal")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("IdInformeVenta")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("IdLocal")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal>("Importe")
-                        .HasPrecision(14, 2)
-                        .HasColumnType("numeric(14,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdComprobanteFiscal");
-
-                    b.HasIndex("IdInformeVenta")
-                        .IsUnique();
-
-                    b.ToTable("ComprobantesFiscalesVentas", (string)null);
-                });
-
-            modelBuilder.Entity("StockControl.Dominio.ConfiguracionFiscal", b =>
-                {
-                    b.Property<int>("IdLocal")
-                        .HasColumnType("integer");
-
-                    b.Property<bool>("Activa")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Cuit")
-                        .IsRequired()
-                        .HasMaxLength(11)
-                        .HasColumnType("character varying(11)");
-
-                    b.Property<bool>("FacturaGlobalPorDefecto")
-                        .HasColumnType("boolean");
-
-                    b.Property<int>("PuntoVenta")
-                        .HasColumnType("integer");
-
-                    b.HasKey("IdLocal");
-
-                    b.ToTable("ConfiguracionesFiscales", (string)null);
-                });
             modelBuilder.Entity("StockControl.Dominio.Aviso", b =>
                 {
                     b.Property<int>("Id")
@@ -566,6 +493,116 @@ namespace StockControl.Api.Datos.Migraciones
                     b.ToTable("CobrosMercadoPago", (string)null);
                 });
 
+            modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Alcance")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Cae")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("IdCierre")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IdComprobanteOrigen")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IdInformeVenta")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<int>("NroCaja")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("PuntoVenta")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("VencimientoCae")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdLocal", "IdCierre");
+
+                    b.HasIndex("IdLocal", "Tipo", "PuntoVenta", "Numero")
+                        .IsUnique()
+                        .HasFilter("\"Numero\" > 0 AND \"Estado\" <> 'Rechazado'");
+
+                    b.ToTable("ComprobantesFiscales", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscalVenta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("IdComprobanteFiscal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdInformeVenta")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdComprobanteFiscal");
+
+                    b.HasIndex("IdInformeVenta")
+                        .IsUnique();
+
+                    b.ToTable("ComprobantesFiscalesVentas", (string)null);
+                });
+
             modelBuilder.Entity("StockControl.Dominio.Configuracion", b =>
                 {
                     b.Property<int>("Id")
@@ -591,6 +628,30 @@ namespace StockControl.Api.Datos.Migraciones
                         .IsUnique();
 
                     b.ToTable("Configuracion", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.ConfiguracionFiscal", b =>
+                {
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Cuit")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
+
+                    b.Property<bool>("FacturaGlobalPorDefecto")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("PuntoVenta")
+                        .HasColumnType("integer");
+
+                    b.HasKey("IdLocal");
+
+                    b.ToTable("ConfiguracionesFiscales", (string)null);
                 });
 
             modelBuilder.Entity("StockControl.Dominio.CuentaMercadoPago", b =>
@@ -885,6 +946,11 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<bool>("DetalleAdjunto")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("EsTiendaOnline")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTimeOffset>("Fecha")
                         .HasColumnType("timestamp with time zone");
 
@@ -907,21 +973,16 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<bool>("MultipleMetodoDePago")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("NroCaja")
-                        .HasColumnType("integer");
-
                     b.Property<string>("NotaRevision")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int>("NroCaja")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PrecioCosto")
                         .IsRequired()
                         .HasColumnType("text");
-
-                    b.Property<bool>("EsTiendaOnline")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
 
                     b.Property<bool>("StockEnConflicto")
                         .HasColumnType("boolean");
@@ -938,11 +999,11 @@ namespace StockControl.Api.Datos.Migraciones
 
                     b.HasIndex("IdLocal", "Fecha");
 
-                    b.HasIndex("IdLocal", "EsTiendaOnline", "Fecha");
-
                     b.HasIndex("IdLocal", "IdVentaCliente")
                         .IsUnique()
                         .HasFilter("\"IdVentaCliente\" IS NOT NULL");
+
+                    b.HasIndex("IdLocal", "EsTiendaOnline", "Fecha");
 
                     b.ToTable("InformeVenta", (string)null);
                 });
@@ -1252,6 +1313,9 @@ namespace StockControl.Api.Datos.Migraciones
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdLocal"));
 
+                    b.Property<DateTimeOffset?>("AceptoTerminosTiendaEn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("Activo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -1267,9 +1331,6 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<string>("AliasTienda")
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
-
-                    b.Property<DateTimeOffset?>("AceptoTerminosTiendaEn")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CbuTienda")
                         .IsRequired()
@@ -1289,6 +1350,13 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<string>("ColorMarca")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("");
 
                     b.Property<string>("Direccion")
                         .IsRequired()
@@ -1352,27 +1420,34 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasDefaultValue("");
 
+                    b.Property<string>("IdSuscripcionMp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<decimal>("ImporteGestion")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
                         .HasDefaultValue(500m);
 
-                    b.Property<string>("IdSuscripcionMp")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                    b.Property<string>("Instagram")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasDefaultValue("");
 
                     b.Property<decimal?>("Latitud")
-                        .HasPrecision(9, 6)
-                        .HasColumnType("numeric(9,6)");
-
-                    b.Property<decimal?>("Longitud")
                         .HasPrecision(9, 6)
                         .HasColumnType("numeric(9,6)");
 
                     b.Property<string>("LogoTienda")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<decimal?>("Longitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("numeric(9,6)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -1419,20 +1494,6 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("");
 
-                    b.Property<string>("Correo")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasDefaultValue("");
-
-                    b.Property<string>("Instagram")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)")
-                        .HasDefaultValue("");
-
                     b.HasKey("IdLocal");
 
                     b.HasIndex("AliasTienda")
@@ -1444,66 +1505,6 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasFilter("\"IdSuscripcionMp\" IS NOT NULL");
 
                     b.ToTable("Locales", (string)null);
-                });
-
-            modelBuilder.Entity("StockControl.Dominio.Arrepentimiento", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Codigo")
-                        .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("character varying(8)");
-
-                    b.Property<string>("Correo")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<DateTimeOffset>("Creado")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("pendiente");
-
-                    b.Property<int?>("IdLocal")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Local")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasDefaultValue("");
-
-                    b.Property<string>("Mensaje")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasDefaultValue("");
-
-                    b.Property<string>("Nombre")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Codigo")
-                        .IsUnique();
-
-                    b.HasIndex("IdLocal", "Estado");
-
-                    b.ToTable("Arrepentimientos", (string)null);
                 });
 
             modelBuilder.Entity("StockControl.Dominio.MensajeContacto", b =>
@@ -2361,6 +2362,30 @@ namespace StockControl.Api.Datos.Migraciones
                     b.ToTable("SuscripcionesPush", (string)null);
                 });
 
+            modelBuilder.Entity("StockControl.Dominio.UsoConexionMercadoPago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UsadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("Vence")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Vence");
+
+                    b.ToTable("UsosConexionMercadoPago", (string)null);
+                });
+
             modelBuilder.Entity("StockControl.Dominio.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -2369,13 +2394,13 @@ namespace StockControl.Api.Datos.Migraciones
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTimeOffset?>("AceptoTerminosEn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("Activo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
-
-                    b.Property<DateTimeOffset?>("AceptoTerminosEn")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset?>("BloqueadoHasta")
                         .HasColumnType("timestamp with time zone");
@@ -2430,17 +2455,17 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<DateTimeOffset?>("VenceRecuperacion")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("VersionSesion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("VersionTerminos")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("");
-
-                    b.Property<int>("VersionSesion")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1);
 
                     b.HasKey("Id");
 
@@ -2493,19 +2518,28 @@ namespace StockControl.Api.Datos.Migraciones
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscalVenta", b =>
-                {
-                    b.HasOne("StockControl.Dominio.ComprobanteFiscal", null)
-                        .WithMany("Ventas")
-                        .HasForeignKey("IdComprobanteFiscal")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
             modelBuilder.Entity("StockControl.Dominio.Aviso", b =>
                 {
                     b.HasOne("StockControl.Dominio.PedidoTienda", null)
                         .WithMany()
                         .HasForeignKey("IdPedidoTienda")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.Categoria", b =>
+                {
+                    b.HasOne("StockControl.Dominio.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("IdPadre")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscalVenta", b =>
+                {
+                    b.HasOne("StockControl.Dominio.ComprobanteFiscal", null)
+                        .WithMany("Ventas")
+                        .HasForeignKey("IdComprobanteFiscal")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -2613,14 +2647,6 @@ namespace StockControl.Api.Datos.Migraciones
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("StockControl.Dominio.Categoria", b =>
-                {
-                    b.HasOne("StockControl.Dominio.Categoria", null)
-                        .WithMany()
-                        .HasForeignKey("IdPadre")
-                        .OnDelete(DeleteBehavior.Restrict);
-                });
-
             modelBuilder.Entity("StockControl.Dominio.Producto", b =>
                 {
                     b.HasOne("StockControl.Dominio.Categoria", null)
@@ -2633,10 +2659,12 @@ namespace StockControl.Api.Datos.Migraciones
                 {
                     b.Navigation("Items");
                 });
+
             modelBuilder.Entity("StockControl.Dominio.ComprobanteFiscal", b =>
                 {
                     b.Navigation("Ventas");
                 });
+
             modelBuilder.Entity("StockControl.Dominio.CuentaPendiente", b =>
                 {
                     b.Navigation("Lineas");

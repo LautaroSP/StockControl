@@ -6,6 +6,7 @@ export type EstadoVentaPendiente = 'pendiente' | 'rechazada';
 
 export interface VentaPendiente {
   idVentaCliente: string;
+  idUsuario: number;
   pedido: VentaPedidoDto;
   total: number;
   fechaCobro: string;

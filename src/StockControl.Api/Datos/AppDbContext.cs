@@ -35,6 +35,7 @@ public class AppDbContext : DbContext
     public DbSet<MensajeContacto> MensajesContacto => Set<MensajeContacto>();
     public DbSet<Arrepentimiento> Arrepentimientos => Set<Arrepentimiento>();
     public DbSet<CuentaMercadoPago> CuentasMercadoPago => Set<CuentaMercadoPago>();
+    public DbSet<UsoConexionMercadoPago> UsosConexionMercadoPago => Set<UsoConexionMercadoPago>();
     public DbSet<PuestoMercadoPago> PuestosMercadoPago => Set<PuestoMercadoPago>();
     public DbSet<CobroMercadoPago> CobrosMercadoPago => Set<CobroMercadoPago>();
     public DbSet<PedidoEspera> PedidosEspera => Set<PedidoEspera>();
@@ -383,6 +384,15 @@ public class AppDbContext : DbContext
             e.Property(x => x.TokenAcceso).HasColumnType("text");
             e.Property(x => x.TokenRenovacion).HasColumnType("text");
             e.Property(x => x.IdUsuarioMp).HasMaxLength(32);
+            e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
+        });
+
+        model.Entity<UsoConexionMercadoPago>(e =>
+        {
+            e.ToTable("UsosConexionMercadoPago");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.HasIndex(x => x.Vence);
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
 

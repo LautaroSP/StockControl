@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService, VentaPedidoDto } from './api.service';
 import { CacheCajaService, VentaPendiente } from './cache-caja.service';
 import { ConexionService } from './conexion.service';
+import { SesionService } from './sesion.service';
 
 const ESPERAS_MS = [5_000, 15_000, 60_000, 300_000];
 const LATIDO_MS = 5_000;
@@ -23,7 +24,8 @@ export class ColaVentasService {
   constructor(
     private readonly api: ApiService,
     private readonly cache: CacheCajaService,
-    private readonly conexion: ConexionService
+    private readonly conexion: ConexionService,
+    private readonly sesion: SesionService
   ) {
     window.addEventListener('online', () => void this.sincronizar());
   }
@@ -46,8 +48,11 @@ export class ColaVentasService {
 
   async refrescar(): Promise<void> {
     try {
+      const mio = this.sesion.idUsuario();
       const todas = await this.cache.ventasPendientes();
-      this.ventas.set(todas.sort((a, b) => a.fechaCobro.localeCompare(b.fechaCobro)));
+      this.ventas.set(todas
+        .filter((v) => v.idUsuario === mio)
+        .sort((a, b) => a.fechaCobro.localeCompare(b.fechaCobro)));
     } catch {
       /* sin IndexedDB no hay cola que mostrar */
     }
@@ -56,6 +61,7 @@ export class ColaVentasService {
   async encolar(pedido: VentaPedidoDto, total: number): Promise<void> {
     await this.cache.guardarVenta({
       idVentaCliente: pedido.idVentaCliente,
+      idUsuario: this.sesion.idUsuario(),
       pedido,
       total,
       fechaCobro: pedido.fechaCobro ?? new Date().toISOString(),

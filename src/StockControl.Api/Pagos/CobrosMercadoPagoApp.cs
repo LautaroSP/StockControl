@@ -286,6 +286,8 @@ public static class CobrosMercadoPagoApp
             await db.PedidosEspera.IgnoreQueryFilters()
                 .Where(p => p.Id == idEspera && p.IdLocal == cobro.IdLocal && p.NroCaja == cobro.NroCaja)
                 .ExecuteDeleteAsync();
+        var restas = StockEnBase.Tomar(db.ChangeTracker.Entries<Producto>());
+        await StockEnBase.Restar(db, cobro.IdLocal, restas);
         await db.SaveChangesAsync();
         cobro.IdInformeVenta = venta.IdInformeVenta;
         await db.SaveChangesAsync();

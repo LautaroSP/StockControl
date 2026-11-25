@@ -1069,7 +1069,7 @@ export class ApiService {
   }
 
   conectarMercadoPago() {
-    return this.http.get<{ url: string }>(`${this.base}/mercadopago/conectar`);
+    return this.http.get<{ url: string }>(`${this.base}/mercadopago/conectar`, { withCredentials: true });
   }
 
   prepararPuestoMercadoPago(nro: number) {

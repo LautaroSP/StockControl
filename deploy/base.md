@@ -18,6 +18,14 @@ El script de ejemplo es [roles.sql](roles.sql). Se corre una vez con `psql`, con
 
 El API no migra al arrancar. La cadena `ConnectionStrings__Default` usa `stockcontrol_app`. Si Postgres no está en la misma máquina, `SSL Mode=Require`.
 
+`docker-compose.yml` es el de la máquina: Development, loopback y el rol `stockcontrol`. El servidor usa además `docker-compose.produccion.yml`: la API queda en Production, con `stockcontrol_app` (`STOCKCONTROL_APP_CLAVE` en el entorno), sin migrar al arrancar y sin semilla. Caddy sigue en el perfil `produccion`.
+
+```
+docker compose -f docker-compose.yml -f docker-compose.produccion.yml --profile produccion up -d
+```
+
+La semilla corre solo en Development y solo si existe `SEED_CLAVE`. Crea un usuario, `lautarosp`, rol `admin`, si la tabla está vacía. Sin esa variable no crea usuarios.
+
 Las migraciones y el comando `import` usan `stockcontrol_migracion` (el import ajusta secuencias con `setval`, y eso pide ser dueño):
 
 ```

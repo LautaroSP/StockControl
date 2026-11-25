@@ -1,0 +1,8 @@
+# Arranque del servidor. La máquina sigue con docker-compose.yml.
+# docker compose -f docker-compose.yml -f docker-compose.produccion.yml --profile produccion up -d
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      SEED_CLAVE: ""
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=stockcontrol;Username=stockcontrol_app;Password=${STOCKCONTROL_APP_CLAVE}

@@ -47,6 +47,20 @@ export class SesionService {
   private carritos: CarritoCaja[] | null = null;
   private indiceCarrito = 0;
 
+  idUsuario(): number {
+    const partes = this.token().split('.');
+    if (partes.length < 2) return 0;
+    try {
+      const cuerpo = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+      const faltan = (4 - (cuerpo.length % 4)) % 4;
+      const json = JSON.parse(atob(cuerpo + '='.repeat(faltan))) as { sub?: string };
+      const id = Number(json.sub);
+      return Number.isInteger(id) && id > 0 ? id : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   readonly hayToken = computed(() => this.token().length > 0);
   readonly esAdmin = computed(() => this.rol() === 'admin');
   readonly esDueno = computed(() => this.rol() === 'dueno' || this.rol() === 'socio' || this.rol() === 'admin');

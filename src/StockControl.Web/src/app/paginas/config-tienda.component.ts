@@ -104,7 +104,6 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         <p class="aviso-abono">Con el abono vencido o pendiente, la tienda muestra «Tienda temporalmente cerrada».</p>
       }
 
-      <label class="field">Dirección <input class="wide" type="text" maxlength="200" [(ngModel)]="form.direccion" /></label>
       <label class="field">Horario <input class="wide" type="text" maxlength="200" placeholder="Lunes a sábado de 9 a 20" [(ngModel)]="form.horario" /></label>
       <label class="field">WhatsApp <input class="wide" type="tel" maxlength="30" placeholder="011 15 1234-5678" [(ngModel)]="form.whatsApp" /></label>
       <label class="field">Mail de contacto <input class="wide" type="email" maxlength="200" placeholder="Opcional" [(ngModel)]="form.correo" /></label>
@@ -158,9 +157,10 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       }
       @if (tieneUbicacion()) {
         <sc-mapa [latitud]="form.latitud!" [longitud]="form.longitud!" [editable]="true" (movido)="marcar($event)" />
-        <p class="hint">Mové el marcador o tocá el mapa para ajustar.</p>
+        @if (form.direccion) { <p class="meta">{{ form.direccion }}</p> }
+        <p class="hint">Mové el marcador o tocá el mapa para ajustar. Esa ubicación es la dirección de la tienda.</p>
       } @else {
-        <p class="meta">Sin ubicación: la tienda muestra solo la dirección escrita.</p>
+        <p class="meta">Sin ubicación no hay mapa ni dirección en la tienda.</p>
       }
 
       <p class="meta">Productos publicados: {{ publicados }}. Se eligen en Productos.</p>
@@ -461,12 +461,13 @@ export class ConfigTiendaComponent implements OnInit {
   }
 
   marcar(lugar: Ubicacion): void {
-    this.form = { ...this.form, latitud: lugar.latitud, longitud: lugar.longitud };
+    const nombre = 'nombre' in lugar && typeof lugar.nombre === 'string' ? lugar.nombre : this.form.direccion;
+    this.form = { ...this.form, latitud: lugar.latitud, longitud: lugar.longitud, direccion: nombre.slice(0, 200) };
     this.lugares = [];
   }
 
   quitarUbicacion(): void {
-    this.form = { ...this.form, latitud: null, longitud: null };
+    this.form = { ...this.form, latitud: null, longitud: null, direccion: '' };
   }
 
   elegirBoton(evento: Event): void {

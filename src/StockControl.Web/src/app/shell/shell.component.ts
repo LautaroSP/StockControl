@@ -164,10 +164,10 @@ function leerGrupos(): Record<Grupo, boolean> {
           } @else {
             @switch (abono.estado) {
               @case ('trial') {
-                <div class="aviso-abono">
-                  Prueba: te quedan {{ abono.diasRestantes }} días.
+                <div class="aviso-abono aviso-abono-prueba">
+                  Prueba: te {{ abono.diasRestantes === 1 ? 'queda' : 'quedan' }} {{ abono.diasRestantes }} {{ abono.diasRestantes === 1 ? 'día' : 'días' }}.
                   @if (sesion.puedeConfigurarLocal()) {
-                    <a class="btn btn-primary" routerLink="/activar">Pagar</a>
+                    <a routerLink="/activar">Actualizá tu suscripción para seguir usando StockControl.</a>
                   }
                 </div>
               }

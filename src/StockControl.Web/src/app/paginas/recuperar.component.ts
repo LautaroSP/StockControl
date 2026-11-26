@@ -3,10 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
+import { PiePublicoComponent } from '../pie-publico.component';
 
 @Component({
     selector: 'sc-recuperar',
-    imports: [FormsModule, RouterLink, TemaComponent],
+    imports: [FormsModule, RouterLink, TemaComponent, PiePublicoComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
     <sc-tema />
@@ -50,6 +51,7 @@ import { TemaComponent } from '../tema.component';
         <p class="meta" style="margin-top:12px"><a routerLink="/login">Volver a entrar</a> · <a routerLink="/">Inicio</a></p>
       </div>
     </div>
+    <sc-pie-publico />
   `
 })
 export class RecuperarComponent implements OnInit {

@@ -32,7 +32,7 @@ interface Estado {
           }
           <h2><sc-icono nombre="tienda" /> Estado <span class="badge {{ estado().clase }}">{{ estado().texto }}</span></h2>
           @if (estadoTienda === 'inactiva') {
-            <p class="hint">Apagada: el link no abre hasta que la actives en Configuración.</p>
+            <p class="hint">Apagada: el link no abre hasta que la actives en <a routerLink="/mi-tienda/configuracion">Configuración</a>.</p>
           }
           <div class="row resumen-link">
             <a class="grow" [href]="link()" target="_blank" rel="noopener">{{ link() }}</a>

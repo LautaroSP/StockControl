@@ -10,6 +10,7 @@ public class ServicioSitemapTests
         var xml = ServicioSitemap.Sitemap("stockcontrol.com.ar");
         Assert.Contains("<loc>https://stockcontrol.com.ar/</loc>", xml);
         Assert.Contains("<loc>https://stockcontrol.com.ar/contacto</loc>", xml);
+        Assert.Contains("<loc>https://stockcontrol.com.ar/preguntas</loc>", xml);
         Assert.Contains("<loc>https://stockcontrol.com.ar/tiendas</loc>", xml);
         Assert.DoesNotContain("<loc>/", xml);
     }

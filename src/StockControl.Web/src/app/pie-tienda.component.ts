@@ -16,7 +16,7 @@ import { RouterLink } from '@angular/router';
       <p>
         <a [routerLink]="['/tienda', alias, 'terminos']">Términos de la tienda</a>
         · <a [routerLink]="['/tienda', alias, 'arrepentimiento']">Arrepentimiento</a>
-        · <a routerLink="/tiendas">Tiendas cerca</a>
+        · <a routerLink="/preguntas">Preguntas frecuentes</a>
       </p>
     </footer>
   `

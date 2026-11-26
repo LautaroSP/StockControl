@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MapaComponent, MarcadorMapa } from '../mapa.component';
 import { ApiService, LugarEncontradoDto, TiendaCercaDto } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
+import { PiePublicoComponent } from '../pie-publico.component';
 
 const LUGAR = 'sc_lugar_cerca';
 const RADIOS = [2, 5, 10, 25];
@@ -23,7 +24,7 @@ interface LugarGuardado {
 
 @Component({
   selector: 'sc-tiendas',
-  imports: [FormsModule, RouterLink, MapaComponent, TemaComponent],
+  imports: [FormsModule, RouterLink, MapaComponent, TemaComponent, PiePublicoComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <sc-tema />
@@ -136,6 +137,7 @@ interface LugarGuardado {
         </div>
       </div>
     }
+    <sc-pie-publico />
   `,
   styles: `
     .cerca { width: min(1100px, 100%); margin: 0 auto; padding: 72px 16px 32px; }

@@ -1,10 +1,11 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TemaComponent } from '../tema.component';
+import { PiePublicoComponent } from '../pie-publico.component';
 
 @Component({
     selector: 'sc-terminos-tienda-online',
-    imports: [RouterLink, TemaComponent],
+    imports: [RouterLink, TemaComponent, PiePublicoComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
     <sc-tema />
@@ -45,6 +46,7 @@ import { TemaComponent } from '../tema.component';
         <p class="meta"><a routerLink="/terminos">Términos generales</a> · <a routerLink="/privacidad">Privacidad</a> · <a routerLink="/">Inicio</a></p>
       </article>
     </div>
+    <sc-pie-publico />
   `
 })
 export class TerminosTiendaOnlineComponent implements OnInit {

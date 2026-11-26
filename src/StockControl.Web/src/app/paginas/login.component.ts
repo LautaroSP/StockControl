@@ -1,13 +1,14 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
+import { PiePublicoComponent } from '../pie-publico.component';
 
 @Component({
     selector: 'sc-login',
-    imports: [FormsModule, RouterLink, TemaComponent],
+    imports: [FormsModule, RouterLink, TemaComponent, PiePublicoComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
     <sc-tema />
@@ -18,6 +19,9 @@ import { TemaComponent } from '../tema.component';
           <span>Argentina · $ 14.999 / mes por local</span>
         </div>
         <h1>Entrar</h1>
+        @if (aviso) {
+          <p>{{ aviso }}</p>
+        }
         <p class="meta">Usuario y contraseña del local.</p>
         <form (ngSubmit)="entrar()">
           <label class="field">
@@ -38,21 +42,27 @@ import { TemaComponent } from '../tema.component';
         <p class="meta"><a routerLink="/">Inicio</a> · <a routerLink="/terminos">Términos</a> · <a routerLink="/privacidad">Privacidad</a></p>
       </div>
     </div>
+    <sc-pie-publico />
   `
 })
 export class LoginComponent {
   usuario = '';
   clave = '';
   error = '';
+  aviso = '';
   cargando = false;
 
   constructor(
     private readonly api: ApiService,
     private readonly sesion: SesionService,
-    private readonly router: Router
+    private readonly router: Router,
+    ruta: ActivatedRoute
   ) {
     document.title = 'StockControl — entrar';
-    if (sesion.hayToken())
+    if (ruta.snapshot.queryParamMap.get('creada') === '1') {
+      this.aviso = 'Cuenta creada. El mail de confirmación todavía no está activo: entrá con tu usuario.';
+      this.sesion.salir();
+    } else if (sesion.hayToken())
       router.navigateByUrl(this.destino());
   }
 

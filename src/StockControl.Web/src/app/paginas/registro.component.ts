@@ -2,11 +2,11 @@ import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, RegistroPedidoDto } from '../servicios/api.service';
-import { SesionService } from '../servicios/sesion.service';
+import { PiePublicoComponent } from '../pie-publico.component';
 
 @Component({
     selector: 'sc-registro',
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, PiePublicoComponent],
     template: `
     <div class="auth">
       <div class="panel auth-card">
@@ -59,17 +59,20 @@ import { SesionService } from '../servicios/sesion.service';
           @if (captchaActivo) {
             <div id="captcha-registro" class="captcha"></div>
           }
-          @if (aviso) {
-            <p class="meta">{{ aviso }}</p>
-          }
           @if (error) {
             <p class="error">{{ error }}</p>
           }
-          <button class="btn btn-primary wide" type="submit" [disabled]="cargando || (captchaActivo && !pedido.captcha)">Crear cuenta</button>
+          @if (aviso) {
+            <p>{{ aviso }}</p>
+            <a class="btn btn-primary wide" routerLink="/login">Ir a entrar</a>
+          } @else {
+            <button class="btn btn-primary wide" type="submit" [disabled]="cargando || (captchaActivo && !pedido.captcha)">Crear cuenta</button>
+          }
         </form>
         <p class="meta" style="margin-top:16px">¿Ya tenés cuenta? <a routerLink="/login">Entrá</a> · <a routerLink="/">Inicio</a></p>
       </div>
     </div>
+    <sc-pie-publico />
   `,
     changeDetection: ChangeDetectionStrategy.Eager,
     styles: `
@@ -97,7 +100,6 @@ export class RegistroComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly api: ApiService,
-    private readonly sesion: SesionService,
     private readonly router: Router,
     private readonly zona: NgZone
   ) {}
@@ -125,17 +127,16 @@ export class RegistroComponent implements OnInit, OnDestroy {
     this.cargando = true;
     this.api.registrar(this.pedido).subscribe({
       next: (r) => {
+        this.cargando = false;
         if (r?.pendiente) {
-          this.cargando = false;
           this.aviso = 'Te enviamos un mail. Abrí el enlace para activar la cuenta.';
           return;
         }
-        if (!r?.token || !r.rol || !r.nombre) {
-          this.cargando = false;
+        if (!r?.token) {
+          this.error = 'No se pudo crear la cuenta.';
           return;
         }
-        this.sesion.guardarLogin(r.token, r.rol, r.nombre, r.terminosVigentes ?? true);
-        void this.router.navigateByUrl('/locales');
+        void this.router.navigate(['/login'], { queryParams: { creada: '1' } });
       },
       error: (err) => {
         this.error =

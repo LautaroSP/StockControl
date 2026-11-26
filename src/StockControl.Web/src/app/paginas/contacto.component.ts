@@ -5,10 +5,11 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { montarCaptcha } from '../servicios/turnstile';
 import { TemaComponent } from '../tema.component';
+import { PiePublicoComponent } from '../pie-publico.component';
 
 @Component({
     selector: 'sc-contacto',
-    imports: [FormsModule, RouterLink, TemaComponent],
+    imports: [FormsModule, RouterLink, TemaComponent, PiePublicoComponent],
     template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px">
@@ -49,6 +50,7 @@ import { TemaComponent } from '../tema.component';
         <button class="btn wide contacto-volver" type="button" (click)="volver()">Volver</button>
       </div>
     </div>
+    <sc-pie-publico />
   `,
     changeDetection: ChangeDetectionStrategy.Eager,
     styles: `

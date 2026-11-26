@@ -452,6 +452,8 @@ table.data tr.clickable { cursor: pointer; }
 }
 .aviso-abono-vencido { border-color: var(--danger); }
 .aviso-abono a { color: var(--danger); font-weight: 600; }
+.aviso-abono.aviso-abono-prueba a { margin-left: 8px; color: var(--forest-mid); text-decoration: underline; }
+:root[data-tema="oscuro"] .aviso-abono.aviso-abono-prueba a { color: var(--moss); }
 .aviso-abono .btn { margin-left: 8px; }
 .aviso-conexion { position: sticky; top: 0; z-index: 5; }
 .aviso-conexion-ok { border-color: var(--ok); }
@@ -862,6 +864,8 @@ html.tema-suave .landing * {
 }
 .site-foot a { color: #fff; }
 .site-foot h2 { margin: 0 0 10px; font-size: 16px; }
+.site-foot .faq { max-width: none; margin-bottom: 8px; color: var(--ink); }
+.site-foot .faq a { color: var(--forest-mid); }
 .terminos { max-width: 720px; font-size: 13px; line-height: 1.55; opacity: .92; }
 .terminos p { margin: 0 0 8px; }
 .foot-row {
@@ -875,6 +879,40 @@ html.tema-suave .landing * {
   font-size: 13px;
 }
 .foot-row nav { display: flex; gap: 14px; flex-wrap: wrap; }
+.muestra {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  padding: 22px;
+  margin-top: 8px;
+}
+.muestra-cabecera, .muestra-radios, .muestra .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.muestra-cabecera { justify-content: space-between; margin-bottom: 18px; }
+.muestra-datos, .muestra-productos, .muestra-fichas { display: grid; gap: 18px; }
+.muestra-datos { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); }
+.muestra-productos, .muestra-fichas { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 20px; }
+.muestra-fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.muestra-presentacion, .ficha-muestra, .muestra-producto {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+  padding: 18px 16px;
+}
+.muestra-presentacion p, .ficha-muestra span, .muestra-producto span { margin: 0; }
+.muestra-logo {
+  width: 88px; height: 88px; border-radius: 16px; display: block;
+}
+.muestra-mapa { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.mapa-dibujo { width: 100%; height: 180px; display: block; border-radius: 8px; }
+.muestra-foto {
+  width: 100%; height: 150px; border-radius: 8px; display: block;
+}
+.muestra-buscar {
+  margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--campo); color: var(--ink-soft);
+}
+.muestra-radios { margin-top: 16px; }
+@media (max-width: 800px) {
+  .muestra-datos, .muestra-productos, .muestra-fichas { grid-template-columns: 1fr; }
+}
 .reel { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; }
 .reel-marco {
   background: var(--panel);

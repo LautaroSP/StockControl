@@ -28,9 +28,9 @@ const PANTALLAS = [
         <div class="nav-public">
           <a class="enlace" href="#recorrido">La app</a>
           <a class="enlace" href="#precio">Precio</a>
-          <a class="enlace" href="#preguntas">Preguntas</a>
+          <a class="enlace" href="#tienda">Tienda</a>
+          <a class="enlace" routerLink="/preguntas">Preguntas</a>
           <a class="enlace" routerLink="/sobre-nosotros">Nosotros</a>
-          <a class="enlace" routerLink="/tiendas">Tiendas</a>
           <a class="enlace" href="#contacto">Contacto</a>
           <a class="btn btn-ghost" routerLink="/login">Entrar</a>
           <a class="btn btn-primary" routerLink="/registro">Registrate</a>
@@ -205,6 +205,129 @@ const PANTALLAS = [
           </article>
         </section>
 
+        <section class="bloque" id="tienda">
+          <h2>Abrí tu tienda online gratis</h2>
+          <p class="lead" style="margin-top:0">Así la ve quien compra. Los datos de abajo son de ejemplo.</p>
+          <div class="muestra" aria-hidden="true">
+            <div class="muestra-cabecera">
+              <strong>Almacén del barrio</strong>
+              <span class="btn btn-primary">$ 4.100</span>
+            </div>
+            <div class="muestra-datos">
+              <div class="panel pad muestra-presentacion">
+                <svg class="muestra-logo" viewBox="0 0 88 88" aria-hidden="true">
+                  <rect width="88" height="88" rx="16" fill="#2a6b52" />
+                  <path d="M16 38h56l-6 8H22z" fill="#f4efe4" />
+                  <rect x="24" y="46" width="40" height="24" rx="2" fill="#fff" />
+                  <rect x="40" y="46" width="8" height="24" fill="#2a6b52" />
+                </svg>
+                <p><strong>Dirección:</strong> Calle Falsa 123</p>
+                <p><strong>Horario:</strong> Lunes a sábado de 9 a 20</p>
+                <p>Solo retiro en el local.</p>
+                <span class="row">
+                  <span class="btn btn-primary">WhatsApp</span>
+                  <span class="btn">Instagram</span>
+                </span>
+              </div>
+              <div class="panel muestra-mapa">
+                <svg class="mapa-dibujo" viewBox="0 0 320 180" role="img" aria-label="Mapa de ejemplo">
+                  <rect width="320" height="180" fill="#c9d7c4" />
+                  <path d="M0 36h320M0 92h320M0 148h320M64 0v180M160 0v180M248 0v180" stroke="#f7f3ea" stroke-width="14" />
+                  <path d="M168 58c-14 0-26 12-26 26 0 20 26 42 26 42s26-22 26-42c0-14-12-26-26-26z" fill="#2a6b52" />
+                  <circle cx="168" cy="84" r="7" fill="#fff" />
+                </svg>
+                <span class="btn">Cómo llegar</span>
+              </div>
+            </div>
+            <div class="muestra-productos">
+              <div class="panel muestra-producto">
+                <svg class="muestra-foto" viewBox="0 0 120 150" aria-hidden="true">
+                  <rect width="120" height="150" rx="8" fill="#f4efe4" />
+                  <rect x="48" y="16" width="24" height="12" rx="2" fill="#2a6b52" />
+                  <path d="M44 28h32l8 20v74a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V48z" fill="#c23b3b" />
+                  <rect x="40" y="62" width="40" height="30" rx="3" fill="#fff" />
+                </svg>
+                <strong>Gaseosa 500</strong>
+                <span>$ 2.500</span>
+                <span class="btn btn-primary">Agregar</span>
+              </div>
+              <div class="panel muestra-producto">
+                <svg class="muestra-foto" viewBox="0 0 120 150" aria-hidden="true">
+                  <rect width="120" height="150" rx="8" fill="#e7f2fb" />
+                  <rect x="50" y="14" width="20" height="14" rx="2" fill="#6aa8d6" />
+                  <path d="M42 28h36l6 16v76a10 10 0 0 1-10 10H46a10 10 0 0 1-10-10V44z" fill="#7ec8e3" />
+                  <rect x="46" y="64" width="28" height="24" fill="#fff" opacity=".85" />
+                </svg>
+                <strong>Agua 2 L</strong>
+                <span>$ 1.600</span>
+                <span class="btn btn-primary">Agregar</span>
+              </div>
+              <div class="panel muestra-producto">
+                <svg class="muestra-foto" viewBox="0 0 120 150" aria-hidden="true">
+                  <rect width="120" height="150" rx="8" fill="#f8efe0" />
+                  <ellipse cx="60" cy="92" rx="42" ry="30" fill="#e2b56a" />
+                  <path d="M22 92c10-28 26-42 38-42s28 14 38 42" fill="#c9843a" />
+                </svg>
+                <strong>Pan lactal</strong>
+                <span>$ 1.800</span>
+                <span class="btn">1</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        @if (mostrarTiendasCerca) {
+        <section class="bloque" id="cerca">
+          <h2>Buscá la tienda más cercana</h2>
+          <p class="lead" style="margin-top:0">Elegís dónde estás y ves los locales abiertos, del más cercano al más lejos.</p>
+          <div class="muestra" aria-hidden="true">
+            <svg class="mapa-dibujo" viewBox="0 0 640 200" role="img" aria-label="Mapa del buscador de tiendas">
+              <rect width="640" height="200" fill="#c9d7c4" />
+              <path d="M0 40h640M0 100h640M0 160h640M90 0v200M220 0v200M360 0v200M500 0v200" stroke="#f7f3ea" stroke-width="16" />
+              <circle cx="230" cy="108" r="8" fill="#2a6b52" />
+              <circle cx="370" cy="72" r="8" fill="#2a6b52" />
+              <circle cx="490" cy="130" r="8" fill="#b33a2b" />
+            </svg>
+            <div class="muestra-buscar">Buscar un producto</div>
+            <div class="muestra-radios">
+              <span class="btn">2 km</span>
+              <span class="btn btn-primary">5 km</span>
+              <span class="btn">10 km</span>
+              <span class="btn">25 km</span>
+            </div>
+            <div class="muestra-fichas">
+              <div class="panel ficha-muestra">
+                <svg class="muestra-logo" viewBox="0 0 88 88" aria-hidden="true">
+                  <rect width="88" height="88" rx="16" fill="#2a6b52" />
+                  <path d="M16 38h56l-6 8H22z" fill="#f4efe4" />
+                  <rect x="24" y="46" width="40" height="24" rx="2" fill="#fff" />
+                  <rect x="40" y="46" width="8" height="24" fill="#2a6b52" />
+                </svg>
+                <strong>Almacén del barrio</strong>
+                <span>0,4 km</span>
+                <span>Calle Falsa 123</span>
+                <span class="meta">Lunes a sábado de 9 a 20</span>
+                <span>Solo retiro</span>
+              </div>
+              <div class="panel ficha-muestra">
+                <svg class="muestra-logo" viewBox="0 0 88 88" aria-hidden="true">
+                  <rect width="88" height="88" rx="16" fill="#c9843a" />
+                  <rect x="34" y="18" width="20" height="10" rx="2" fill="#fff" />
+                  <path d="M28 28h32l-4 40H32z" fill="#fff" />
+                  <rect x="36" y="40" width="16" height="10" fill="#c9843a" />
+                </svg>
+                <strong>Kiosco Norte</strong>
+                <span>1,2 km</span>
+                <span>Av. Inventada 450</span>
+                <span class="meta">Todos los días de 8 a 22</span>
+                <span>Envía</span>
+              </div>
+            </div>
+          </div>
+          <a class="btn btn-primary" routerLink="/tiendas" style="margin-top:14px">Ver tiendas cerca</a>
+        </section>
+        }
+
         <section class="bloque" id="precio">
           <div class="panel pad">
             <h2>La prueba y el abono</h2>
@@ -218,44 +341,6 @@ const PANTALLAS = [
             <p>Podés abonar desde Mercado Pago o, si no, contactándote con <a href="#contacto">ventas</a>.</p>
             <p class="meta">Pago del mes o débito automático. Si el abono vence, ese local no puede cobrar hasta renovarlo.</p>
             <a class="btn btn-primary" routerLink="/registro" style="margin-top:8px">Registrate y empezá la prueba</a>
-          </div>
-        </section>
-
-        <section class="bloque" id="preguntas">
-          <h2>Preguntas frecuentes</h2>
-          <div class="faq">
-            <details class="panel">
-              <summary>¿Cuánto cuesta?</summary>
-              <p>$ 14.999 por mes por local. Los primeros 7 días son gratis.</p>
-            </details>
-            <details class="panel">
-              <summary>¿Cómo funciona la prueba?</summary>
-              <p>Te registrás y usás un local durante 7 días. Después pagás el mes o dejás el débito automático con Mercado Pago. Si el abono vence, ese local no puede cobrar hasta renovarlo.</p>
-            </details>
-            <details class="panel">
-              <summary>¿Los empleados se pagan aparte?</summary>
-              <p>No. Sumás los empleados que necesites sin costo. Cobran en la caja y no cambian precios, salvo que se lo habilites.</p>
-            </details>
-            <details class="panel">
-              <summary>¿Puedo tener más de un local?</summary>
-              <p>Sí. Los ves todos desde la misma cuenta. Cada local es un abono aparte, y la prueba es solo para el primero.</p>
-            </details>
-            <details class="panel">
-              <summary>¿Cómo cobro con Mercado Pago?</summary>
-              <p>Conectás la cuenta de Mercado Pago del local una vez. En la caja generás un QR para la venta, cobrás con el Point o usás un QR impreso. El dinero va a la cuenta del local.</p>
-            </details>
-            <details class="panel">
-              <summary>¿La tienda online tiene costo?</summary>
-              <p>Viene con el abono. Por cada pedido online hay un cargo de gestión, y el local elige si lo paga el comprador.</p>
-            </details>
-            <details class="panel">
-              <summary>¿Hay que instalar algo?</summary>
-              <p>No. Se usa desde el navegador de la compu o del celular.</p>
-            </details>
-            <details class="panel">
-              <summary>¿Puedo dar de baja?</summary>
-              <p>Sí, cuando quieras. El mes pagado sigue hasta su vencimiento y no se renueva.</p>
-            </details>
           </div>
         </section>
 
@@ -306,7 +391,7 @@ const PANTALLAS = [
             <a routerLink="/registro">Registrate</a>
             <a routerLink="/login">Entrar</a>
             <a routerLink="/sobre-nosotros">Sobre nosotros</a>
-            <a routerLink="/tiendas">Tiendas cerca</a>
+            <a routerLink="/preguntas">Preguntas frecuentes</a>
             <a href="#contacto">Contacto</a>
             <a routerLink="/terminos">Términos</a>
             <a routerLink="/privacidad">Privacidad</a>
@@ -319,6 +404,7 @@ const PANTALLAS = [
 })
 export class LandingComponent implements OnInit, OnDestroy {
   readonly pantallas = PANTALLAS;
+  readonly mostrarTiendasCerca = false;
   indice = 0;
   telefono = '';
   email = '';

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, OrdenCompraDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -12,10 +12,10 @@ interface FilaRecepcion {
 }
 
 @Component({
-  selector: 'sc-recibir-orden',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-recibir-orden',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="modal-back show">
       <div class="modal" style="max-width:560px">
         <h2 style="margin:0 0 8px;font-size:18px">Orden #{{ idOrden }} · {{ nombreProveedor }}</h2>

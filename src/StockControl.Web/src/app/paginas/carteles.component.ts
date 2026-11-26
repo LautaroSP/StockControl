@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, CartelesDto, ProductoDto, TamanoCartel } from '../servicios/api.service';
@@ -6,10 +6,10 @@ import { ApiService, CartelesDto, ProductoDto, TamanoCartel } from '../servicios
 const POR_HOJA: Record<TamanoCartel, number> = { grande: 6, chico: 30 };
 
 @Component({
-  selector: 'sc-carteles',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'sc-carteles',
+    imports: [FormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Carteles de precio</h1>
       <a class="btn" routerLink="/productos">Volver a Productos</a>

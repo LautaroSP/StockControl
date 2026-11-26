@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, UsuarioDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 
 @Component({
-  selector: 'sc-usuarios',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-usuarios',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Usuarios</h1>
       <button class="btn btn-primary" type="button" (click)="nuevo()">Nuevo usuario</button>

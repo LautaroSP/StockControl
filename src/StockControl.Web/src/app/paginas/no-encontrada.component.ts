@@ -1,12 +1,12 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TemaService } from '../servicios/tema.service';
 
 @Component({
-  selector: 'sc-no-encontrada',
-  standalone: true,
-  imports: [RouterLink],
-  template: `
+    selector: 'sc-no-encontrada',
+    imports: [RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="auth">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">

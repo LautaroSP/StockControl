@@ -99,7 +99,7 @@ public static class EndpointsPedidosTienda
                 new DatosComprador(pedido.Nombre, pedido.Telefono, pedido.Email),
                 items, await Productos(db, items), await ReservasTienda.DelLocal(db, local.IdLocal), await StockRigido(db), medio, gestionVencida,
                 new DatosEnvio(pedido.Modalidad, pedido.DireccionEnvio, pedido.Latitud, pedido.Longitud, km),
-                await OfertasTienda(db, local.IdLocal, ahoraPedido));
+                await OfertasTienda(db, local.IdLocal, ahoraPedido), pedido.PedidoMinimoVisto);
             db.PedidosTienda.Add(creado.Pedido);
             await db.SaveChangesAsync();
             MensajePush? push = null;
@@ -110,6 +110,10 @@ public static class EndpointsPedidosTienda
             }
             await tx.CommitAsync();
             if (push != null) cola.Encolar(push);
+        }
+        catch (PedidoMinimoInsuficiente ex)
+        {
+            return Results.BadRequest(new { mensaje = ex.Message, pedidoMinimo = ex.PedidoMinimo });
         }
         catch (ErrorNegocio ex)
         {

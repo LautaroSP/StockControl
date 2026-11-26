@@ -1,13 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
 
 @Component({
-  selector: 'sc-confirmar',
-  standalone: true,
-  imports: [RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-confirmar',
+    imports: [RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">

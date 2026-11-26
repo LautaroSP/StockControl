@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,10 +7,9 @@ import { montarCaptcha } from '../servicios/turnstile';
 import { TemaComponent } from '../tema.component';
 
 @Component({
-  selector: 'sc-contacto',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-contacto',
+    imports: [FormsModule, RouterLink, TemaComponent],
+    template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card" style="max-width:440px">
@@ -51,7 +50,8 @@ import { TemaComponent } from '../tema.component';
       </div>
     </div>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .contacto-volver { display: block; margin-top: 36px; }
     .captcha { margin: 4px 0 12px; min-height: 65px; }
   `

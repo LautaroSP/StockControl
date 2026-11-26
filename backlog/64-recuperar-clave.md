@@ -21,4 +21,4 @@ El empleado no tiene mail propio: se la resetea el dueño desde Usuarios, como h
 - [x] Rate limit.
 - [x] Migración `RecuperarClave`.
 - [x] Tests xUnit (`ServicioRecuperarClaveTests`).
-- [ ] Probado con Resend y el navegador.
+- [x] Probado con Resend y el navegador.

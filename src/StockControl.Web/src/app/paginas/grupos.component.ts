@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, CategoriaDto, GrupoDetalleDto, GrupoListaDto, ProductoDto } from '../servicios/api.service';
@@ -6,10 +6,10 @@ import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 
 @Component({
-  selector: 'sc-grupos',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-grupos',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Grupos de precio</h1>
       <button class="btn btn-primary" type="button" (click)="nuevo()">Nuevo grupo</button>

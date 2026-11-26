@@ -5,11 +5,15 @@ public class Local
     public int IdLocal { get; set; }
     public string Nombre { get; set; } = "";
     public bool Activo { get; set; } = true;
+    /// <summary>El dueño guardó Configuración del local al menos una vez. Los locales ya existentes nacen en verdadero.</summary>
+    public bool ConfiguracionGuardada { get; set; }
     public string EstadoAbono { get; set; } = "al_dia";
     public DateTimeOffset? Vence { get; set; }
     public string? IdSuscripcionMp { get; set; }
     public string EstadoSuscripcion { get; set; } = "";
     public string? AliasTienda { get; set; }
+    /// <summary>Sale en /tiendas. Sin tildar, la URL propia sigue andando.</summary>
+    public bool AparecerEnTiendas { get; set; } = true;
     /// <summary>Botones, chips, enlaces y precio de la tienda. Null: verde de StockControl.</summary>
     public string? ColorMarca { get; set; }
     /// <summary>Fondo de la página de la tienda. Null: crema de StockControl.</summary>
@@ -45,6 +49,8 @@ public class Local
     public decimal ImporteGestion { get; set; } = ServicioGestionTienda.ImportePorDefecto;
     /// <summary>Lo elige el dueño: la gestión se suma al total del comprador o sale de lo que cobra el local.</summary>
     public bool GestionACargoComprador { get; set; }
+    /// <summary>Pesos enteros del pedido online. 0: no hay mínimo. Se compara con el subtotal de productos.</summary>
+    public int PedidoMinimo { get; set; }
     /// <summary>chips = pocas categorías; menu = lateral con subcategorías (estilo Mercado Libre).</summary>
     public string FiltroCategoriasTienda { get; set; } = ServicioTienda.FiltroChips;
     /// <summary>Versión de los términos de la tienda online aceptados por el dueño.</summary>

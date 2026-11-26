@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaService } from '../servicios/tema.service';
@@ -56,6 +56,7 @@ const RESALTADO_MS = 3000;
       }
     </main>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .vc { min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); padding: 24px 40px; font-size: 28px; }
     .vc-top { display: flex; justify-content: space-between; align-items: center; font-size: 32px; }

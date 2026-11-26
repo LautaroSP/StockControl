@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
@@ -23,10 +23,9 @@ const OPCIONES_QR = {
 };
 
 @Component({
-  selector: 'sc-qr-tienda',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'sc-qr-tienda',
+    imports: [FormsModule, RouterLink],
+    template: `
     <div class="topbar">
       <h1>QR de la tienda</h1>
     </div>
@@ -99,7 +98,8 @@ const OPCIONES_QR = {
       </div>
     }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .qr-form { display: flex; flex-direction: column; gap: 22px; }
     .qr-grupo { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
     .qr-form .row { gap: 12px 20px; }

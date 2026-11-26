@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ComboDto, ComboPedidoDto, ProductoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -11,10 +11,9 @@ interface LineaForm {
 }
 
 @Component({
-  selector: 'sc-combos',
-  standalone: true,
-  imports: [FormsModule],
-  styles: `
+    selector: 'sc-combos',
+    imports: [FormsModule],
+    styles: `
     .combo-form { margin-bottom: 16px; }
     .combo-form h3 { margin: 22px 0 10px; font-size: 14px; color: var(--ink-soft); font-weight: 600; }
     .combo-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 4px 16px; }
@@ -23,7 +22,8 @@ interface LineaForm {
     .combo-acciones { display: flex; gap: 10px; margin-top: 22px; }
     .combo-candidatos { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
   `,
-  template: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Combos</h1>
       <button class="btn btn-primary" type="button" (click)="nuevo()">Nuevo combo</button>

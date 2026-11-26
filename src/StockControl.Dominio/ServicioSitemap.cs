@@ -9,7 +9,7 @@ namespace StockControl.Dominio;
 /// </summary>
 public static partial class ServicioSitemap
 {
-    public static readonly string[] RutasPublicas = ["/", "/sobre-nosotros", "/contacto", "/registro", "/terminos", "/privacidad", "/arrepentimiento"];
+    public static readonly string[] RutasPublicas = ["/", "/sobre-nosotros", "/contacto", "/tiendas", "/registro", "/terminos", "/privacidad", "/arrepentimiento"];
 
     public static readonly string[] RutasPrivadas =
     [

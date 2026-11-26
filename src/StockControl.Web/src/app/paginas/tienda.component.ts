@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, CotizacionTiendaDto, ImagenTiendaDto, OrdenTienda, ProductoTiendaDto, TiendaPublicaDto } from '../servicios/api.service';
@@ -18,10 +18,10 @@ const ANCHO_MIN_TARJETA = 200;
 const GAP_GRILLA = 12;
 
 @Component({
-  selector: 'sc-tienda',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent, MapaComponent, NoEncontradaComponent, PieTiendaComponent, ContactoTiendaComponent, IconoComponent, PanelCarritoTiendaComponent],
-  template: `
+    selector: 'sc-tienda',
+    imports: [FormsModule, RouterLink, TemaComponent, MapaComponent, NoEncontradaComponent, PieTiendaComponent, ContactoTiendaComponent, IconoComponent, PanelCarritoTiendaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     @if (noEncontrada) {
       <sc-no-encontrada />
     }
@@ -174,6 +174,7 @@ const GAP_GRILLA = 12;
             [cotizacion]="cotizacion"
             [unidades]="unidades"
             [total]="totalCarrito"
+            [pedidoMinimo]="t.pedidoMinimo"
             [abierto]="carritoAbierto"
             (abiertoChange)="carritoAbierto = $event"
             (cambiar)="poner($event.idProducto, $event.cantidad)"

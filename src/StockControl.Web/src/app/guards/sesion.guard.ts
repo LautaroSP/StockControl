@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../servicios/api.service';
 import { SesionService } from '../servicios/sesion.service';
@@ -40,6 +40,15 @@ export const localGuard: CanActivateFn = () => {
   if (!sesion.hayToken()) return router.parseUrl('/login');
   if (!sesion.idLocal()) return router.parseUrl('/locales');
   return true;
+};
+
+export const configuracionInicialGuard: CanActivateChildFn = (_route, state) => {
+  const sesion = inject(SesionService);
+  const router = inject(Router);
+  if (sesion.rol() !== 'dueno' || sesion.configuracionGuardada()) return true;
+  const camino = state.url.split('?')[0];
+  if (camino === '/configuracion' || camino === '/activar') return true;
+  return router.parseUrl('/configuracion');
 };
 
 export const cajaGuard: CanActivateFn = () => {

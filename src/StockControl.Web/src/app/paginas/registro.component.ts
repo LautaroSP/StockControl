@@ -1,14 +1,13 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, RegistroPedidoDto } from '../servicios/api.service';
 import { SesionService } from '../servicios/sesion.service';
 
 @Component({
-  selector: 'sc-registro',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'sc-registro',
+    imports: [FormsModule, RouterLink],
+    template: `
     <div class="auth">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
@@ -72,7 +71,8 @@ import { SesionService } from '../servicios/sesion.service';
       </div>
     </div>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .captcha { margin: 4px 0 12px; min-height: 65px; }
   `
 })

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnDestroy, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -35,10 +35,10 @@ function leerGrupos(): Record<Grupo, boolean> {
 }
 
 @Component({
-  selector: 'sc-shell',
-  standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, IconoComponent, TemaComponent, CampanitaComponent, AvisoConexionComponent],
-  template: `
+    selector: 'sc-shell',
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, IconoComponent, TemaComponent, CampanitaComponent, AvisoConexionComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="app">
       <aside class="sidebar" [class.abierto]="menuAbierto">
         <sc-tema [fijo]="false" />

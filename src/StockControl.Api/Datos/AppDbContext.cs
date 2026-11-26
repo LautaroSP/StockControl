@@ -71,11 +71,13 @@ public class AppDbContext : DbContext
             e.Property(x => x.IdLocal).UseIdentityByDefaultColumn();
             e.Property(x => x.Nombre).HasMaxLength(200);
             e.Property(x => x.Activo).HasDefaultValue(true);
+            e.Property(x => x.ConfiguracionGuardada).HasDefaultValue(false);
             e.Property(x => x.EstadoAbono).HasMaxLength(40);
             e.Property(x => x.IdSuscripcionMp).HasMaxLength(64);
             e.HasIndex(x => x.IdSuscripcionMp).IsUnique().HasFilter("\"IdSuscripcionMp\" IS NOT NULL");
             e.Property(x => x.EstadoSuscripcion).HasMaxLength(20).HasDefaultValue("");
             e.Property(x => x.AliasTienda).HasMaxLength(ServicioTienda.LargoMaximoAlias);
+            e.Property(x => x.AparecerEnTiendas).HasDefaultValue(true);
             e.Property(x => x.ColorMarca).HasMaxLength(ServicioPaletaTienda.Largo);
             e.Property(x => x.ColorFondo).HasMaxLength(ServicioPaletaTienda.Largo);
             e.Property(x => x.ColorFicha).HasMaxLength(ServicioPaletaTienda.Largo);
@@ -96,6 +98,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.EnvioGratisSiempre).HasDefaultValue(false);
             e.Property(x => x.Renueva).HasDefaultValue(true);
             e.Property(x => x.ImporteGestion).HasPrecision(14, 2).HasDefaultValue(ServicioGestionTienda.ImportePorDefecto);
+            e.Property(x => x.PedidoMinimo).HasDefaultValue(0);
             e.Property(x => x.FiltroCategoriasTienda).HasMaxLength(20).HasDefaultValue(ServicioTienda.FiltroChips);
             e.Property(x => x.VersionTerminosTienda).HasMaxLength(20).HasDefaultValue("");
             e.Property(x => x.CbuTienda).HasMaxLength(ServicioTransferenciaTienda.LargoCbu).HasDefaultValue("");

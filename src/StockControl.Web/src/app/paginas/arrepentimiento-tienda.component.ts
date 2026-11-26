@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, TiendaPublicaDto } from '../servicios/api.service';
@@ -7,10 +7,10 @@ import { NoEncontradaComponent } from './no-encontrada.component';
 import { PieTiendaComponent } from '../pie-tienda.component';
 
 @Component({
-  selector: 'sc-arrepentimiento-tienda',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent],
-  template: `
+    selector: 'sc-arrepentimiento-tienda',
+    imports: [FormsModule, RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     @if (noEncontrada) {
       <sc-no-encontrada />

@@ -1,14 +1,14 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { DialogoService } from './servicios/dialogo.service';
 import { TemaService } from './servicios/tema.service';
 import { VersionService } from './servicios/version.service';
 
 @Component({
-  selector: 'sc-root',
-  standalone: true,
-  imports: [RouterOutlet],
-  template: `
+    selector: 'sc-root',
+    imports: [RouterOutlet],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     @if (version.hayActualizacion()) {
       <div class="aviso-version" role="status">
         <span>Hay una actualización disponible.</span>

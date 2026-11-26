@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, effect, untracked } from '@angular/core';
+import { Component, DestroyRef, OnInit, effect, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -18,10 +18,9 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
 };
 
 @Component({
-  selector: 'sc-panel-pedidos',
-  standalone: true,
-  imports: [FormsModule, PreferenciasAvisosComponent, IconoComponent],
-  template: `
+    selector: 'sc-panel-pedidos',
+    imports: [FormsModule, PreferenciasAvisosComponent, IconoComponent],
+    template: `
     <div class="topbar">
       <h1>Pedidos de la tienda</h1>
       <select [(ngModel)]="filtro" (ngModelChange)="cargar(1)" aria-label="Estado">
@@ -185,7 +184,8 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
       </div>
     </section>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .detalle-pedido { margin-bottom: 16px; }
     .detalle-pedido h2 { margin: 0; font-size: 18px; }
     .detalle-pedido h2 span { margin-left: 8px; vertical-align: middle; }

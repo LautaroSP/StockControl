@@ -1,12 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TemaComponent } from '../tema.component';
 
 @Component({
-  selector: 'sc-sobre-nosotros',
-  standalone: true,
-  imports: [RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-sobre-nosotros',
+    imports: [RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px;align-items:start">
       <article class="panel legal">

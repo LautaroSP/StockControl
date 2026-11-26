@@ -15,9 +15,9 @@ Los críticos de la herramienta de build (`piscina`, `tar`) no van en la imagen 
 
 ## Criterios de aceptación
 
-- [ ] `@angular/*` en una versión que `npm audit --omit=dev` no marque como alta.
-- [ ] Login, caja, tienda y contacto siguen andando después del salto.
-- [ ] No se corre `npm audit fix --force` a ciegas: el salto es un cambio de mayor, revisado.
+- [x] `@angular/*` en una versión que `npm audit --omit=dev` no marque como alta.
+- [x] Login, caja, tienda y contacto siguen andando después del salto.
+- [x] No se corre `npm audit fix --force` a ciegas: el salto es un cambio de mayor, revisado.
 
 ## Fuera
 

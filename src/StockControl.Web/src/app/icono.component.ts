@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'sc-icono',
@@ -160,6 +160,7 @@ import { Component, Input } from '@angular/core';
       }
     </svg>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     :host { display: inline-flex; flex: none; vertical-align: middle; }
     svg {

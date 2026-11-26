@@ -1,4 +1,4 @@
-import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ApiService,
@@ -20,10 +20,10 @@ interface OpcionMes {
 }
 
 @Component({
-  selector: 'sc-estadisticas',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-estadisticas',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <div>
         <h1 style="margin:0 0 6px">Estadísticas</h1>

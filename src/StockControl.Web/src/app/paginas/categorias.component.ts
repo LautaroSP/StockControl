@@ -1,13 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, CategoriaDto, PlantillaCategoriaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
 @Component({
-  selector: 'sc-categorias',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-categorias',
+    imports: [FormsModule],
+    template: `
     <div class="topbar">
       <h1>Categorías</h1>
       <button class="btn" type="button" (click)="mostrarPlantillas = !mostrarPlantillas">Plantillas</button>
@@ -59,7 +58,8 @@ import { DialogoService } from '../servicios/dialogo.service';
       sus productos la heredan, salvo los que tengan una propia. En Tienda › Configuración elegís chips o menú lateral.
     </p>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .plantillas { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
     .plantilla { text-align: left; display: grid; gap: 4px; height: auto; white-space: normal; padding: 12px; }
     tr.sub td:first-child { padding-left: 1.25rem; color: var(--ink-soft); }

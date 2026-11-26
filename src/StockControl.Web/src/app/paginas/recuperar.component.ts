@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
 
 @Component({
-  selector: 'sc-recuperar',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-recuperar',
+    imports: [FormsModule, RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">

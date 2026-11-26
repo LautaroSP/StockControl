@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
@@ -12,10 +12,10 @@ const INTERVALO_MS = 3000;
 const MAX_CONSULTAS = 40;
 
 @Component({
-  selector: 'sc-locales',
-  standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-locales',
+    imports: [DatePipe, FormsModule, RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="align-items:start;padding-top:72px">
       <div style="width:min(960px,100%)">
@@ -111,6 +111,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
   private espera: ReturnType<typeof setInterval> | null = null;
   private consultas = 0;
   private idEsperando = 0;
+  private entroSolo = false;
 
   constructor(
     private readonly api: ApiService,
@@ -180,8 +181,8 @@ export class LocalesComponent implements OnInit, OnDestroy {
     if (local.estado === 'pendiente') return;
     this.api.entrar(local.idLocal).subscribe({
       next: (r) => {
-        this.sesion.guardarLocal(r.token, local.idLocal, local.nombre);
-        const destino = local.estado === 'vencido' && this.sesion.puedeConfigurarLocal() ? '/activar' : '/caja';
+        this.sesion.guardarLocal(r.token, local.idLocal, local.nombre, r.configuracionGuardada);
+        const destino = this.sesion.inicioDelLocal(local.estado, r.configuracionGuardada);
         this.api.puestos().subscribe({
           next: (p) => {
             if (p.cantidad <= 1) {
@@ -242,6 +243,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
           this.idEsperando = 0;
           this.dejarDeEsperar();
         }
+        this.entrarSiEsLaPrimeraVez();
       },
       error: () => (this.error = 'No se pudieron cargar los locales.')
     });
@@ -266,6 +268,14 @@ export class LocalesComponent implements OnInit, OnDestroy {
       }
       this.cargar();
     }, INTERVALO_MS);
+  }
+
+  private entrarSiEsLaPrimeraVez(): void {
+    if (this.entroSolo || this.sesion.rol() !== 'dueno') return;
+    const operables = this.locales.filter((l) => l.estado !== 'pendiente');
+    if (operables.length !== 1 || operables[0].configuracionGuardada) return;
+    this.entroSolo = true;
+    this.entrar(operables[0]);
   }
 
   private dejarDeEsperar(): void {

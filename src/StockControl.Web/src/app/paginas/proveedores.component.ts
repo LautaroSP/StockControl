@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, ProveedorFormDto, ProveedorListaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
 @Component({
-  selector: 'sc-proveedores',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  template: `
+    selector: 'sc-proveedores',
+    imports: [FormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Proveedores</h1>
       <button class="btn btn-primary" type="button" (click)="nuevo()">Nuevo proveedor</button>

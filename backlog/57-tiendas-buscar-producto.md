@@ -6,7 +6,7 @@
 
 ## Qué
 
-En la home `/tiendas` hay un buscador. El comprador escribe, por ejemplo, «leche la serenisima» y ve un listado **tienda · producto · precio** de las tiendas cercanas que lo tienen publicado. Puede agregarlo al carrito de esa tienda o abrir su catálogo.
+En la home `/tiendas`, la barra de abajo del mapa es este buscador. El comprador escribe, por ejemplo, «leche la serenisima» y ve un listado **tienda · producto · precio** de las tiendas cercanas que lo tienen publicado. Puede agregarlo al carrito de esa tienda o abrir su catálogo. La dirección no va en esa barra: se pide en el popup de la 56.
 
 ## Reglas
 

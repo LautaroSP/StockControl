@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, ProveedorFichaDto, RevisionCatalogoDto } from '../servicios/api.service';
 import { descargar } from '../servicios/descargar';
@@ -6,10 +6,10 @@ import { descargar } from '../servicios/descargar';
 const MAX_BYTES = 2 * 1024 * 1024;
 
 @Component({
-  selector: 'sc-catalogo-proveedor',
-  standalone: true,
-  imports: [RouterLink],
-  template: `
+    selector: 'sc-catalogo-proveedor',
+    imports: [RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Cargar productos · {{ proveedor?.nombre }}</h1>
       <a class="btn" [routerLink]="['/proveedores', id]">Volver al proveedor</a>

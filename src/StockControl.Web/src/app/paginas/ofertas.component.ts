@@ -1,13 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, OfertaDto, OfertaPedidoDto, ProductoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
 @Component({
-  selector: 'sc-ofertas',
-  standalone: true,
-  imports: [FormsModule],
-  styles: `
+    selector: 'sc-ofertas',
+    imports: [FormsModule],
+    styles: `
     .oferta-form { margin-bottom: 16px; }
     .oferta-form h3 { margin: 22px 0 10px; font-size: 14px; color: var(--ink-soft); font-weight: 600; }
     .oferta-campos {
@@ -36,7 +35,8 @@ import { DialogoService } from '../servicios/dialogo.service';
     .oferta-titulo-lista { margin: 22px 0 8px; }
     .oferta-candidatos { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
   `,
-  template: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Ofertas</h1>
       <button class="btn btn-primary" type="button" (click)="nueva()">Nueva oferta</button>

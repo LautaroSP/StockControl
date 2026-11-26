@@ -41,7 +41,7 @@ El comprador arma un carrito, completa sus datos y genera un **pedido con retiro
 - [x] El comprador cancela su pedido desde el link.
 - [x] Tienda pausada no recibe pedidos.
 - [x] Tests xUnit: precio congelado, reserva y liberación, stock rígido, pedido de tienda pausada rechazado, el servidor ignora precios del cliente, un local no ve pedidos de otro.
-- [ ] Probado en el navegador con la base (modo oscuro y celular).
+- [x] Probado en el navegador con la base (modo oscuro y celular).
 
 ## Fuera de v1
 

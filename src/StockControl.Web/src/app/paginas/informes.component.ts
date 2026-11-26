@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -15,10 +15,10 @@ import { DetalleVentaComponent } from './detalle-venta.component';
 import { TicketComponent } from './ticket.component';
 
 @Component({
-  selector: 'sc-informes',
-  standalone: true,
-  imports: [FormsModule, TicketComponent, DetalleVentaComponent],
-  template: `
+    selector: 'sc-informes',
+    imports: [FormsModule, TicketComponent, DetalleVentaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Informes</h1>
       <div class="row">

@@ -1,13 +1,12 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { IconoComponent } from './icono.component';
 import { TemaService } from './servicios/tema.service';
 
 @Component({
-  selector: 'sc-tema',
-  standalone: true,
-  imports: [IconoComponent],
-  host: { '[class.fijo]': 'fijo' },
-  template: `
+    selector: 'sc-tema',
+    imports: [IconoComponent],
+    host: { '[class.fijo]': 'fijo' },
+    template: `
     <button
       class="tema-switch"
       type="button"
@@ -20,7 +19,8 @@ import { TemaService } from './servicios/tema.service';
       </span>
     </button>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     :host { display: inline-flex; }
     :host.fijo .tema-switch {
       position: fixed;

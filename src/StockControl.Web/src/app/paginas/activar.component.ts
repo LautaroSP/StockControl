@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
@@ -11,10 +11,10 @@ const INTERVALO_MS = 3000;
 const MAX_CONSULTAS = 40;
 
 @Component({
-  selector: 'sc-activar',
-  standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
-  template: `
+    selector: 'sc-activar',
+    imports: [DatePipe, FormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <div>
         <h1>Abono del local</h1>

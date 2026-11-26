@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, CotizacionTiendaDto, ProductoTiendaDto, TiendaPublicaDto } from '../servicios/api.service';
 import { CarritoTiendaService, MAXIMO_POR_PRODUCTO } from '../servicios/carrito-tienda.service';
@@ -12,10 +12,9 @@ import { ContactoTiendaComponent } from '../contacto-tienda.component';
 import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
 
 @Component({
-  selector: 'sc-ficha-producto-tienda',
-  standalone: true,
-  imports: [RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent, IconoComponent, ContactoTiendaComponent, PanelCarritoTiendaComponent],
-  template: `
+    selector: 'sc-ficha-producto-tienda',
+    imports: [RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent, IconoComponent, ContactoTiendaComponent, PanelCarritoTiendaComponent],
+    template: `
     @if (noEncontrado) {
       <sc-no-encontrada />
     }
@@ -98,6 +97,7 @@ import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
             [cotizacion]="cotizacion"
             [unidades]="unidades"
             [total]="totalCarrito"
+            [pedidoMinimo]="t.pedidoMinimo"
             [abierto]="carritoAbierto"
             (abiertoChange)="carritoAbierto = $event"
             (cambiar)="cambiarLinea($event.idProducto, $event.cantidad)"
@@ -106,7 +106,8 @@ import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
       </div>
     }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .tienda-ficha-consulta {
       display: flex;
       flex-direction: column;

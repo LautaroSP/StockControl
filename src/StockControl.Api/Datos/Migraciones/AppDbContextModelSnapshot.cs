@@ -1332,6 +1332,11 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<bool>("AparecerEnTiendas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("CbuTienda")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1350,6 +1355,11 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<string>("ColorMarca")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
+
+                    b.Property<bool>("ConfiguracionGuardada")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Correo")
                         .IsRequired()
@@ -1453,6 +1463,11 @@ namespace StockControl.Api.Datos.Migraciones
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<int>("PedidoMinimo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<int?>("PlazoTransferenciaHoras")
                         .HasColumnType("integer");

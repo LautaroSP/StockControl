@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, ConfiguracionTiendaDto, ImagenTiendaDto, LugarEncontradoDto, ProductoTiendaDto, VistaTienda } from '../servicios/api.service';
@@ -34,10 +34,9 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
 ];
 
 @Component({
-  selector: 'sc-config-tienda',
-  standalone: true,
-  imports: [FormsModule, IconoComponent, MapaComponent, RouterLink],
-  template: `
+    selector: 'sc-config-tienda',
+    imports: [FormsModule, IconoComponent, MapaComponent, RouterLink],
+    template: `
     <div class="topbar">
       <h1>Configuración de la tienda</h1>
     </div>
@@ -110,6 +109,10 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       <label class="field">WhatsApp <input class="wide" type="tel" maxlength="30" placeholder="011 15 1234-5678" [(ngModel)]="form.whatsApp" /></label>
       <label class="field">Mail de contacto <input class="wide" type="email" maxlength="200" placeholder="Opcional" [(ngModel)]="form.correo" /></label>
       <label class="field">Instagram <input class="wide" type="text" maxlength="120" placeholder="@usuario o link (opcional)" [(ngModel)]="form.instagram" /></label>
+      <label class="field">Pedido mínimo
+        <input class="wide" type="number" min="0" max="1000000" step="1" [(ngModel)]="form.pedidoMinimo" />
+      </label>
+      <p class="hint">Pesos enteros, de 0 a 1.000.000. 0 no exige mínimo. El envío y la gestión no cuentan.</p>
       <label class="check"><input type="checkbox" [(ngModel)]="form.haceEnvios" /> Hace envíos (si no, solo retiro en el local)</label>
       @if (form.haceEnvios) {
         <label class="check"><input type="checkbox" [(ngModel)]="form.envioGratisSiempre" /> Envío gratis siempre</label>
@@ -131,6 +134,9 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
           <input class="wide" type="number" min="0" max="500" step="0.01" placeholder="Opcional, hasta 500" [(ngModel)]="form.radioEnvioKm" />
         </label>
       }
+
+      <label class="check"><input type="checkbox" [(ngModel)]="form.aparecerEnTiendas" /> Aparecer en Tiendas cerca</label>
+      <p class="hint">Sin tildar, la tienda sigue en su link y no sale en el listado público.</p>
 
       <h2>Ubicación</h2>
       <div class="row">
@@ -257,7 +263,8 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       @if (mensaje) { <p class="meta">{{ mensaje }}</p> }
     </section>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .lista-lugares { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
     .lista-lugares .btn { text-align: left; width: 100%; }
     .bloque-gestion {
@@ -319,7 +326,9 @@ export class ConfigTiendaComponent implements OnInit {
     envioGratisSiempre: false, precioEnvioKm: null, envioMinimo: null, radioEnvioKm: null, envioGratisDesde: null,
     latitud: null, longitud: null,
     gestionACargoComprador: false, filtroCategorias: 'chips', cbu: '', aliasCbu: '', titular: '', plazoTransferenciaHoras: 24,
-    colorMarca: '', colorFondo: '', colorFicha: ''
+    pedidoMinimo: 0,
+    colorMarca: '', colorFondo: '', colorFicha: '',
+    aparecerEnTiendas: true
   };
   readonly centroPorDefecto = CENTRO_POR_DEFECTO;
   readonly plazos = PLAZOS_TRANSFERENCIA;
@@ -528,6 +537,7 @@ export class ConfigTiendaComponent implements OnInit {
     this.api.guardarConfiguracionTienda({
       ...this.form,
       alias,
+      pedidoMinimo: this.form.pedidoMinimo ?? 0,
       aceptaTerminosTienda: this.aceptaTerminosTienda
     }).subscribe({
       next: (r) => {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ConfiguracionLocalDto, CuentaMercadoPagoDto, PlantillasCartelDto, TamanoCartel } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -7,10 +7,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconoComponent } from '../icono.component';
 
 @Component({
-  selector: 'sc-configuracion',
-  standalone: true,
-  imports: [FormsModule, RouterLink, IconoComponent],
-  template: `
+    selector: 'sc-configuracion',
+    imports: [FormsModule, RouterLink, IconoComponent],
+    template: `
     <div class="topbar">
       <h1>Configuración del local</h1>
     </div>
@@ -70,7 +69,7 @@ import { IconoComponent } from '../icono.component';
         <div class="row" style="align-items:center; margin-top:8px">
           <strong style="width:80px">Puesto {{ nro }}</strong>
           @if (puesto(nro)?.listo) {
-            <a class="btn" [href]="puesto(nro)?.urlQr" target="_blank" rel="noopener">QR para imprimir</a>
+            <a class="btn" [href]="$safeNavigationMigration(puesto(nro)?.urlQr)" target="_blank" rel="noopener">QR para imprimir</a>
           } @else {
             <span class="meta">Sin QR</span>
           }
@@ -108,6 +107,9 @@ import { IconoComponent } from '../icono.component';
       }
       <p class="hint">PNG o JPG de hasta 1 MB. Se usa de fondo en ese tamaño de cartel.</p>
 
+      @if (sesion.rol() === 'dueno' && !sesion.configuracionGuardada()) {
+        <p class="hint">Ajustá el local y guardá para seguir a la caja.</p>
+      }
       <div class="row" style="margin-top:16px">
         <button class="btn btn-primary" type="button" (click)="guardar()">Guardar configuración</button>
       </div>
@@ -116,7 +118,8 @@ import { IconoComponent } from '../icono.component';
     <p class="meta" style="margin-top:16px"><sc-icono nombre="tienda" /> La tienda online se configura en <a routerLink="/mi-tienda/configuracion">Tienda</a>.</p>
     <p class="meta"><a routerLink="/terminos">Términos</a> · <a routerLink="/privacidad">Privacidad</a> · La baja del abono está en <a routerLink="/activar">Abono</a>.</p>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .lector-titulo { display: flex; align-items: center; gap: 6px; }
     .ayuda-wrap { position: relative; display: inline-flex; }
     .ayuda {
@@ -271,10 +274,16 @@ export class ConfiguracionComponent implements OnInit {
     }
     const cambioPrecios = this.form.factorGanancia !== this.original.factorGanancia || this.form.iva !== this.original.iva;
     const recalcular = cambioPrecios && await this.dialogo.confirmar('Cambiaste el factor o el IVA. ¿Querés actualizar los precios de los productos?');
+    const eraPrimera = this.sesion.rol() === 'dueno' && !this.sesion.configuracionGuardada();
     this.api.guardarConfiguracionLocal({ ...this.form, recalcularPrecios: recalcular }).subscribe({
       next: (r) => {
         this.original = { factorGanancia: this.form.factorGanancia, iva: this.form.iva };
+        this.sesion.marcarConfiguracionGuardada();
         this.error = '';
+        if (eraPrimera) {
+          void this.router.navigateByUrl('/caja');
+          return;
+        }
         this.mensaje = r.recalculados > 0 ? `Configuración guardada. Productos actualizados: ${r.recalculados}.` : 'Configuración guardada.';
       },
       error: (e) => (this.error = this.mensajeError(e, 'No se pudo guardar la configuración.'))

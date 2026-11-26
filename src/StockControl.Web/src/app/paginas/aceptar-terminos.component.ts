@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
@@ -6,10 +6,10 @@ import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
 
 @Component({
-  selector: 'sc-aceptar-terminos',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-aceptar-terminos',
+    imports: [FormsModule, RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">

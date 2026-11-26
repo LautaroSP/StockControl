@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, cajaGuard, duenoGuard, localGuard, proveedoresGuard, sesionGuard, terminosGuard, tiendaGuard } from './guards/sesion.guard';
+import { adminGuard, cajaGuard, configuracionInicialGuard, duenoGuard, localGuard, proveedoresGuard, sesionGuard, terminosGuard, tiendaGuard } from './guards/sesion.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/landing.component').then((m) => m.LandingComponent) },
@@ -13,6 +13,7 @@ export const routes: Routes = [
   { path: 'terminos-tienda-online', loadComponent: () => import('./paginas/terminos-tienda-online.component').then(m => m.TerminosTiendaOnlineComponent) },
   { path: 'privacidad', loadComponent: () => import('./paginas/privacidad.component').then(m => m.PrivacidadComponent) },
   { path: 'arrepentimiento', loadComponent: () => import('./paginas/arrepentimiento.component').then(m => m.ArrepentimientoComponent) },
+  { path: 'tiendas', loadComponent: () => import('./paginas/tiendas.component').then(m => m.TiendasComponent) },
   { path: 'aceptar', loadComponent: () => import('./paginas/aceptar-terminos.component').then(m => m.AceptarTerminosComponent), canActivate: [sesionGuard] },
   { path: 'admin', loadComponent: () => import('./paginas/admin.component').then(m => m.AdminComponent), canActivate: [adminGuard] },
   { path: 'vista-cliente', loadComponent: () => import('./paginas/vista-cliente.component').then((m) => m.VistaClienteComponent) },
@@ -28,6 +29,7 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./shell/shell.component').then((m) => m.ShellComponent),
     canActivate: [cajaGuard, terminosGuard],
+    canActivateChild: [configuracionInicialGuard],
     children: [
       { path: 'caja', loadComponent: () => import('./paginas/caja.component').then((m) => m.CajaComponent) },
       { path: 'productos', loadComponent: () => import('./paginas/productos.component').then((m) => m.ProductosComponent) },

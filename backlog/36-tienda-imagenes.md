@@ -41,13 +41,13 @@ Por cada producto publicado:
 
 ## Criterios de aceptación
 
-- [ ] Cada producto publicado tiene un apartado de imagen con el aviso de origen.
-- [ ] Con código de barras, se propone la imagen de Open Food Facts; con **Aceptar** el servidor la descarga y la guarda.
+- [x] Cada producto publicado tiene un apartado de imagen con el aviso de origen.
+- [x] Con código de barras, se propone la imagen de Open Food Facts; con **Aceptar** el servidor la descarga y la guarda.
 - [x] **Subir propia** permite cargar un archivo; se rechaza lo que no sea JPG, PNG o WebP reales o pese de más.
-- [ ] Sin código de barras o sin resultado, solo «Subir propia». *(código y tests listos; falta verlo en el navegador)*
+- [x] Sin código de barras o sin resultado, solo «Subir propia».
 - [x] Si Open Food Facts no responde, el apartado sigue funcionando.
 - [x] Hasta 2 imágenes por producto, en 250 × 300 px como máximo.
-- [ ] La atribución de la imagen aceptada se muestra en la tienda. *(código listo; falta verlo en el navegador)*
+- [x] La atribución de la imagen aceptada se muestra en la tienda.
 - [x] Una propuesta rechazada no se vuelve a ofrecer.
 - [x] Una imagen de producto no publicado o de otro local no se sirve.
 - [x] Tests xUnit: propuesta solo con código de barras, aceptar guarda con atribución, rechazar no la repite, tope de 2, tipo real inválido, peso máximo, imagen de producto no publicado no disponible, caída de la fuente no rompe.

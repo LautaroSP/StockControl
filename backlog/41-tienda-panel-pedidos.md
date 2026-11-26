@@ -46,7 +46,7 @@ El aviso que **siempre** llega es el del sistema.
 - [x] Web Push opcional por usuario.
 - [x] Botones de WhatsApp (comprador → local, local → comprador).
 - [x] Tests xUnit: transiciones válidas e inválidas, entregado = venta, notificación solo a usuarios de ese local, cancelar libera stock.
-- [ ] Probado en el navegador con la base: panel, entregar y cobrar, campanita con sonido y Web Push en compu y Android.
+- [x] Probado en el navegador con la base: panel, entregar y cobrar, campanita con sonido y Web Push en compu y Android.
 
 ## Fuera de v1
 

@@ -677,6 +677,9 @@ public class TiendaPedido
 
     public bool GestionACargoComprador { get; set; }
 
+    /// <summary>Pesos enteros. 0 no exige mínimo.</summary>
+    public decimal PedidoMinimo { get; set; }
+
     /// <summary>chips o menu.</summary>
     [MaxLength(20)]
     public string? FiltroCategorias { get; set; }
@@ -696,6 +699,9 @@ public class TiendaPedido
     /// <summary>Null: la transferencia no vence.</summary>
     [Range(1, ServicioTransferenciaTienda.PlazoMaximoHoras)]
     public int? PlazoTransferenciaHoras { get; set; }
+
+    /// <summary>Sale en /tiendas. Sin el campo, queda tildada.</summary>
+    public bool AparecerEnTiendas { get; set; } = true;
 }
 
 public class PublicarProductosPedido
@@ -806,6 +812,10 @@ public class PedidoTiendaPedido
 
     [Range(-180, 180)]
     public decimal? Longitud { get; set; }
+
+    /// <summary>Mínimo que vio el comprador al abrir la tienda. No decide el pedido.</summary>
+    [Range(0, ServicioPedidoMinimo.Maximo)]
+    public int? PedidoMinimoVisto { get; set; }
 }
 
 public class EstadoPedidoTiendaPedido

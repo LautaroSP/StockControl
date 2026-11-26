@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService, EstadoTienda, VistaTienda } from '../servicios/api.service';
 import { IconoComponent } from '../icono.component';
@@ -9,10 +9,9 @@ interface Estado {
 }
 
 @Component({
-  selector: 'sc-tienda-resumen',
-  standalone: true,
-  imports: [RouterLink, IconoComponent],
-  template: `
+    selector: 'sc-tienda-resumen',
+    imports: [RouterLink, IconoComponent],
+    template: `
     <div class="topbar">
       <h1>Tienda online</h1>
     </div>
@@ -61,7 +60,8 @@ interface Estado {
       </section>
     }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .resumen-link { align-items: center; flex-wrap: wrap; }
     .resumen-link a.grow { overflow-wrap: anywhere; }
     h2 .badge { margin-left: 8px; vertical-align: middle; }

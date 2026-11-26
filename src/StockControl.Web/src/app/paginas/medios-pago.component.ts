@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, MetodoPagoDto } from '../servicios/api.service';
@@ -6,10 +6,10 @@ import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 
 @Component({
-  selector: 'sc-medios-pago',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-medios-pago',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Medios de pago</h1>
       <button class="btn btn-primary" type="button" (click)="crear()">Nuevo medio</button>

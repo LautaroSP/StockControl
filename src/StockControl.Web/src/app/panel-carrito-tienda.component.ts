@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CotizacionTiendaDto } from './servicios/api.service';
 import { MAXIMO_POR_PRODUCTO } from './servicios/carrito-tienda.service';
@@ -6,10 +6,10 @@ import { IconoComponent } from './icono.component';
 
 /** Panel lateral del carrito en catálogo y ficha: siempre visible, se pliega con el chevron. */
 @Component({
-  selector: 'sc-panel-carrito-tienda',
-  standalone: true,
-  imports: [RouterLink, IconoComponent],
-  template: `
+    selector: 'sc-panel-carrito-tienda',
+    imports: [RouterLink, IconoComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <aside class="carrito-panel" [class.carrito-panel-plegado]="!abierto" aria-label="Carrito">
       <header class="carrito-panel-cabecera">
         @if (abierto) {
@@ -53,6 +53,13 @@ import { IconoComponent } from './icono.component';
             </ul>
           }
         </div>
+        @if (pedidoMinimo > 0) {
+          <p class="carrito-minimo">Pedido mínimo {{ precio(pedidoMinimo) }}
+            @if (cotizacion && cotizacion.lineas.length > 0 && falta > 0) {
+              <span class="error"> · Faltan {{ precio(falta) }}</span>
+            }
+          </p>
+        }
         <footer class="carrito-panel-pie">
           <span>Total <strong>{{ precio(total) }}</strong></span>
           @if (total > 0) {
@@ -63,18 +70,26 @@ import { IconoComponent } from './icono.component';
         </footer>
       }
     </aside>
-  `
+  `,
+    styles: [`.carrito-minimo { margin: 0; padding: 8px 16px 0; font-size: 13px; }`]
 })
 export class PanelCarritoTiendaComponent {
   @Input({ required: true }) alias = '';
   @Input() cotizacion: CotizacionTiendaDto | null = null;
   @Input() unidades = 0;
   @Input() total = 0;
+  @Input() pedidoMinimo = 0;
   @Input() abierto = true;
   @Output() readonly abiertoChange = new EventEmitter<boolean>();
   @Output() readonly cambiar = new EventEmitter<{ idProducto: number; cantidad: number }>();
 
   readonly maximo = MAXIMO_POR_PRODUCTO;
+
+  get falta(): number {
+    if (this.pedidoMinimo <= 0) return 0;
+    const falta = this.pedidoMinimo - this.total;
+    return falta > 0 ? falta : 0;
+  }
 
   alternar(): void {
     this.abiertoChange.emit(!this.abierto);

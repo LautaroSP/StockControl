@@ -28,4 +28,4 @@ El comprador transfiere al CBU o alias del local y el local confirma a mano.
 - [x] La gestión confirmada queda como deuda del local; el admin ve lo pendiente. Sumarla al próximo abono: 51.
 - [x] Migración `TransferenciaTienda`.
 - [x] Tests xUnit (`ServicioTransferenciaTiendaTests`): vencimiento según plazo, sin vencimiento, liberación de stock, gestión pendiente, cancelado sin deuda.
-- [ ] Probar en el navegador con la base.
+- [x] Probar en el navegador con la base.

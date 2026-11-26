@@ -62,18 +62,35 @@ export interface ConfiguracionTiendaDto {
   titular: string;
   /** Null: la transferencia no vence. */
   plazoTransferenciaHoras: number | null;
+  /** Pesos enteros. 0: sin mínimo. */
+  pedidoMinimo: number;
   /** Vacío: botones verdes de StockControl. */
   colorMarca: string | null;
   /** Vacío: fondo crema de StockControl. */
   colorFondo: string | null;
   /** Vacío: la ficha de producto queda clara. */
   colorFicha: string | null;
+  /** Sale en /tiendas. Sin tildar, el link propio sigue andando. */
+  aparecerEnTiendas: boolean;
 }
 
 export interface LugarEncontradoDto {
   nombre: string;
   latitud: number;
   longitud: number;
+}
+
+export interface TiendaCercaDto {
+  alias: string;
+  nombre: string;
+  direccion: string;
+  horario: string;
+  latitud: number;
+  longitud: number;
+  distanciaKm: number;
+  envia: boolean;
+  pedidoMinimo: number;
+  logo: string | null;
 }
 
 export interface TiendaPublicaDto {
@@ -95,6 +112,8 @@ export interface TiendaPublicaDto {
   latitud: number | null;
   longitud: number | null;
   filtroCategorias: 'chips' | 'menu';
+  /** Pesos enteros que vinieron al abrir la tienda. 0: sin mínimo. */
+  pedidoMinimo: number;
   categorias: { id: number; nombre: string; idPadre: number | null; cantidad: number }[];
 }
 
@@ -365,6 +384,7 @@ export interface LocalDto {
   diasRestantes: number;
   puedeOperarCaja: boolean;
   debito: EstadoDebito;
+  configuracionGuardada: boolean;
 }
 
 export interface AbonoDto {
@@ -824,7 +844,7 @@ export class ApiService {
   }
 
   entrar(id: number) {
-    return this.http.post<{ token: string }>(`${this.base}/locales/${id}/entrar`, {});
+    return this.http.post<{ token: string; configuracionGuardada: boolean }>(`${this.base}/locales/${id}/entrar`, {});
   }
 
   /** Una página del catálogo completo (tope 100 por página), para guardarlo en el navegador. */
@@ -1243,7 +1263,7 @@ export class ApiService {
   }
 
   guardarConfiguracionLocal(configuracion: ConfiguracionLocalDto & { recalcularPrecios: boolean }) {
-    return this.http.put<{ recalculados: number }>(`${this.base}/configuracion/local`, configuracion);
+    return this.http.put<{ recalculados: number; configuracionGuardada: boolean }>(`${this.base}/configuracion/local`, configuracion);
   }
 
   configuracionTienda() {
@@ -1268,6 +1288,16 @@ export class ApiService {
 
   buscarUbicacion(q: string) {
     return this.http.get<LugarEncontradoDto[]>(`${this.base}/configuracion/tienda/ubicacion`, { params: new HttpParams().set('q', q) });
+  }
+
+  tiendasCerca(latitud: number, longitud: number, radio: number) {
+    const params = new HttpParams().set('lat', latitud).set('lon', longitud).set('radio', radio);
+    return this.http.get<{ hayMas: boolean; items: TiendaCercaDto[] }>(`${this.base}/tiendas`, { params });
+  }
+
+  buscarLugarTiendas(provincia: string, localidad: string, calle: string, numero: string) {
+    const params = new HttpParams().set('provincia', provincia).set('localidad', localidad).set('calle', calle).set('numero', numero);
+    return this.http.get<LugarEncontradoDto[]>(`${this.base}/tiendas/ubicacion`, { params });
   }
 
   publicarProductos(ids: number[], publicado: boolean) {
@@ -1333,6 +1363,7 @@ export class ApiService {
   crearPedidoTienda(alias: string, pedido: {
     nombre: string; telefono: string; email: string; items: ItemCarritoTienda[]; medioPago: MedioPagoTienda; sitio: string;
     modalidad: string; direccionEnvio: string; latitud: number | null; longitud: number | null;
+    pedidoMinimoVisto: number;
   }) {
     return this.http.post<{ numero: number; estado: string; codigo: string; urlPago: string | null } | null>(`${this.base}/tienda/${encodeURIComponent(alias)}/pedidos`, pedido);
   }

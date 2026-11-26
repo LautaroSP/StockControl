@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ImagenProductoDto, ProductoDto, PropuestaImagenDto } from '../servicios/api.service';
 
@@ -24,10 +24,10 @@ async function achicar(archivo: File): Promise<string> {
 }
 
 @Component({
-  selector: 'sc-imagenes-tienda',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-imagenes-tienda',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Imágenes de productos</h1>
     </div>

@@ -1,6 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, LocalAdminDto, LocalPlataformaDto, MensajeContactoDto, UsuarioAdminDto, UsuarioCreadoDto } from '../servicios/api.service';
@@ -10,10 +10,10 @@ import { TemaComponent } from '../tema.component';
 import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
 
 @Component({
-  selector: 'sc-admin',
-  standalone: true,
-  imports: [DatePipe, FormsModule, GestionTiendaAdminComponent, NgTemplateOutlet, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-admin',
+    imports: [DatePipe, FormsModule, GestionTiendaAdminComponent, NgTemplateOutlet, RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="align-items:start;padding-top:72px">
       <div style="width:min(880px,100%)">

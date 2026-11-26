@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
@@ -15,10 +15,10 @@ const PANTALLAS = [
 ];
 
 @Component({
-  selector: 'sc-landing',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-landing',
+    imports: [FormsModule, RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="landing">
       <nav class="landing-nav">
         <a class="brand" href="#inicio">
@@ -30,6 +30,7 @@ const PANTALLAS = [
           <a class="enlace" href="#precio">Precio</a>
           <a class="enlace" href="#preguntas">Preguntas</a>
           <a class="enlace" routerLink="/sobre-nosotros">Nosotros</a>
+          <a class="enlace" routerLink="/tiendas">Tiendas</a>
           <a class="enlace" href="#contacto">Contacto</a>
           <a class="btn btn-ghost" routerLink="/login">Entrar</a>
           <a class="btn btn-primary" routerLink="/registro">Registrate</a>
@@ -305,6 +306,7 @@ const PANTALLAS = [
             <a routerLink="/registro">Registrate</a>
             <a routerLink="/login">Entrar</a>
             <a routerLink="/sobre-nosotros">Sobre nosotros</a>
+            <a routerLink="/tiendas">Tiendas cerca</a>
             <a href="#contacto">Contacto</a>
             <a routerLink="/terminos">Términos</a>
             <a routerLink="/privacidad">Privacidad</a>

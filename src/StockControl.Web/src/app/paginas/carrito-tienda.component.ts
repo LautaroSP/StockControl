@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, CotizacionTiendaDto, LugarEncontradoDto, MedioPagoTienda, TiendaPublicaDto } from '../servicios/api.service';
@@ -11,10 +11,9 @@ import { NoEncontradaComponent } from './no-encontrada.component';
 import { PieTiendaComponent } from '../pie-tienda.component';
 
 @Component({
-  selector: 'sc-carrito-tienda',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent, NoEncontradaComponent, MapaComponent, PieTiendaComponent],
-  template: `
+    selector: 'sc-carrito-tienda',
+    imports: [FormsModule, RouterLink, TemaComponent, NoEncontradaComponent, MapaComponent, PieTiendaComponent],
+    template: `
     @if (noEncontrada) {
       <sc-no-encontrada />
     }
@@ -148,6 +147,12 @@ import { PieTiendaComponent } from '../pie-tienda.component';
                 </ul>
                 <ul class="carrito-lineas carrito-totales">
                   <li class="carrito-total"><span>Subtotal</span><span>{{ precio(cotizacion.total) }}</span></li>
+                  @if (pedidoMinimo > 0) {
+                    <li class="carrito-total"><span>Pedido mínimo</span><span>{{ precio(pedidoMinimo) }}</span></li>
+                  }
+                  @if (faltaMinimo > 0) {
+                    <li class="carrito-total"><span class="error">Faltan</span><span class="error">{{ precio(faltaMinimo) }}</span></li>
+                  }
                   @if (modalidad === 'envio' && cotizacion.envio.disponible) {
                     <li class="carrito-total">
                       <span>Envío <span class="meta">{{ origen(cotizacion.envio.origen) }}</span></span>
@@ -178,7 +183,8 @@ import { PieTiendaComponent } from '../pie-tienda.component';
       </div>
     }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .lista-lugares { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
     .lista-lugares .btn { text-align: left; width: 100%; }
     .ayuda-wrap { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
@@ -205,6 +211,7 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
   quitados = false;
   ayudaGestion = false;
   error = '';
+  pedidoMinimo = 0;
   nombre = '';
   telefono = '';
   email = '';
@@ -238,8 +245,8 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
     if (!this.cotizacion || this.cotizacion.lineas.length === 0 || this.cotizacion.lineas.some((l) => l.maximo !== null))
       return false;
     if (this.modalidad === 'envio')
-      return !!this.cotizacion.envio?.disponible && this.direccion.trim().length >= 4 && !!this.punto;
-    return true;
+      return this.faltaMinimo <= 0 && !!this.cotizacion.envio?.disponible && this.direccion.trim().length >= 4 && !!this.punto;
+    return this.faltaMinimo <= 0;
   }
 
   get envioImporte(): number {
@@ -254,11 +261,18 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
     return (this.cotizacion?.comprador?.total ?? this.cotizacion?.total ?? 0) + this.envioImporte;
   }
 
+  get faltaMinimo(): number {
+    if (this.pedidoMinimo <= 0 || !this.cotizacion) return 0;
+    const falta = this.pedidoMinimo - this.cotizacion.total;
+    return falta > 0 ? falta : 0;
+  }
+
   ngOnInit(): void {
     this.alias = this.ruta.snapshot.paramMap.get('alias') ?? '';
     this.api.tienda(this.alias).subscribe({
       next: (t) => {
         this.tienda = t;
+        this.pedidoMinimo = t.pedidoMinimo ?? 0;
         document.title = `Carrito · ${t.nombre}`;
         if (t.vista === 'catalogo') this.cotizar();
       },
@@ -292,7 +306,8 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
       modalidad: this.modalidad,
       direccionEnvio: this.modalidad === 'envio' ? this.direccion.trim() : '',
       latitud: this.modalidad === 'envio' ? this.punto?.latitud ?? null : null,
-      longitud: this.modalidad === 'envio' ? this.punto?.longitud ?? null : null
+      longitud: this.modalidad === 'envio' ? this.punto?.longitud ?? null : null,
+      pedidoMinimoVisto: this.pedidoMinimo
     }).subscribe({
       next: (r) => {
         if (!r?.codigo) {
@@ -305,6 +320,8 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.enviando = false;
+        const nuevo = this.minimoNuevo(e);
+        if (nuevo !== null) this.pedidoMinimo = nuevo;
         this.error = this.mensajeError(e);
         this.cotizar();
       }
@@ -382,6 +399,15 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
   private mensajeError(e: { status: number; error: unknown }): string {
     if (e.status === 429) return 'Demasiados intentos. Esperá unos minutos y probá de nuevo.';
     if (e.status === 400 && typeof e.error === 'string') return e.error;
+    if (e.status === 400 && e.error && typeof e.error === 'object' && 'mensaje' in e.error)
+      return String((e.error as { mensaje: unknown }).mensaje);
     return 'No se pudo completar. Probá de nuevo.';
+  }
+
+  private minimoNuevo(e: { error: unknown }): number | null {
+    const cuerpo = e.error;
+    if (!cuerpo || typeof cuerpo !== 'object' || !('pedidoMinimo' in cuerpo)) return null;
+    const minimo = Number((cuerpo as { pedidoMinimo: unknown }).pedidoMinimo);
+    return Number.isInteger(minimo) ? minimo : null;
   }
 }

@@ -51,18 +51,18 @@ No es lo mismo que un grupo de precio (14). El grupo junta productos que tienen 
 
 ## Criterios de aceptación
 
-- [ ] Pantalla Categorías del dueño: alta, edición y baja, con la cantidad de productos de cada una.
-- [ ] Nombre obligatorio, hasta 40 caracteres, sin repetirse en el local.
-- [ ] Borrar una categoría deja sus productos sin categoría, sin borrarlos.
-- [ ] La ficha del producto permite elegir una categoría o «Sin categoría»; no es obligatoria.
-- [ ] Productos muestra la categoría efectiva en la tabla.
-- [ ] El grupo de precio puede tener categoría; el producto hereda la del grupo si no tiene propia, y la propia domina.
-- [ ] La tienda muestra las categorías con productos publicados como seleccionables; se pueden marcar varias y filtra por cualquiera de las marcadas, junto con el buscador.
-- [ ] «Todas» muestra también los productos sin categoría.
-- [ ] El filtro por grupo de precio sale de la tienda.
-- [ ] El empleado no administra categorías.
-- [ ] Requiere migración `Categorias`.
-- [ ] Tests xUnit: nombre repetido o vacío se rechaza; borrar deja los productos sin categoría; producto sin categoría es válido; no se asigna una categoría de otro local (producto ni grupo); la categoría efectiva es la del producto si la tiene, si no la del grupo, si no ninguna; borrar la categoría deja sin categoría a productos y grupos; la tienda solo lista categorías con productos publicados; filtrar por varias categorías devuelve los productos publicados de cualquiera de ellas.
+- [x] Pantalla Categorías del dueño: alta, edición y baja, con la cantidad de productos de cada una.
+- [x] Nombre obligatorio, hasta 40 caracteres, sin repetirse en el local.
+- [x] Borrar una categoría deja sus productos sin categoría, sin borrarlos.
+- [x] La ficha del producto permite elegir una categoría o «Sin categoría»; no es obligatoria.
+- [x] Productos muestra la categoría efectiva en la tabla.
+- [x] El grupo de precio puede tener categoría; el producto hereda la del grupo si no tiene propia, y la propia domina.
+- [x] La tienda muestra las categorías con productos publicados como seleccionables; se pueden marcar varias y filtra por cualquiera de las marcadas, junto con el buscador.
+- [x] «Todas» muestra también los productos sin categoría.
+- [x] El filtro por grupo de precio sale de la tienda.
+- [x] El empleado no administra categorías.
+- [x] Requiere migración `Categorias`.
+- [x] Tests xUnit: nombre repetido o vacío se rechaza; borrar deja los productos sin categoría; producto sin categoría es válido; no se asigna una categoría de otro local (producto ni grupo); la categoría efectiva es la del producto si la tiene, si no la del grupo, si no ninguna; borrar la categoría deja sin categoría a productos y grupos; la tienda solo lista categorías con productos publicados; filtrar por varias categorías devuelve los productos publicados de cualquiera de ellas.
 
 ## Fuera
 

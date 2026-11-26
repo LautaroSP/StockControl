@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -15,10 +15,10 @@ import { RecibirOrdenComponent } from './recibir-orden.component';
 import { IconoComponent } from '../icono.component';
 
 @Component({
-  selector: 'sc-proveedor',
-  standalone: true,
-  imports: [FormsModule, RouterLink, RecibirOrdenComponent, IconoComponent],
-  template: `
+    selector: 'sc-proveedor',
+    imports: [FormsModule, RouterLink, RecibirOrdenComponent, IconoComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>{{ proveedor?.nombre ?? 'Proveedor' }}</h1>
       <a class="btn" routerLink="/proveedores">Volver a Proveedores</a>

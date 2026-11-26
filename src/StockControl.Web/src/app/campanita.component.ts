@@ -1,14 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AvisoDto, ApiService } from './servicios/api.service';
 import { AvisosService } from './servicios/avisos.service';
 import { IconoComponent } from './icono.component';
 
 @Component({
-  selector: 'sc-campanita',
-  standalone: true,
-  imports: [IconoComponent],
-  template: `
+    selector: 'sc-campanita',
+    imports: [IconoComponent],
+    template: `
     <button class="campanita" type="button" (click)="alternar()" [attr.aria-expanded]="abierta"
       [attr.aria-label]="avisos.noLeidos() ? avisos.noLeidos() + ' avisos sin leer' : 'Avisos'">
       <sc-icono nombre="campana" />
@@ -32,7 +31,8 @@ import { IconoComponent } from './icono.component';
       </section>
     }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     :host { display: inline-flex; position: relative; }
     .campanita {
       position: relative;

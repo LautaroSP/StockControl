@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, OnDestroy, OnInit, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ProductoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -18,10 +18,9 @@ interface PesadaBalanza {
 const CLAVE_PUERTO = 'sc_puerto_balanza';
 
 @Component({
-  selector: 'sc-balanza-caja',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-balanza-caja',
+    imports: [FormsModule],
+    template: `
     <div class="balanza-fondo" (keydown.escape)="salir()">
       <div class="balanza-pantalla">
         <section class="balanza-col">
@@ -94,7 +93,8 @@ const CLAVE_PUERTO = 'sc_puerto_balanza';
       </div>
     </div>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .balanza-fondo {
       position: fixed;
       inset: 0;

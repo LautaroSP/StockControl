@@ -1,9 +1,10 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { VentaDetalleDto } from '../servicios/api.service';
 
 @Component({
   selector: 'sc-detalle-venta',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <table class="data">
       <thead>

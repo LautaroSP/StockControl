@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
@@ -6,10 +6,10 @@ import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
 
 @Component({
-  selector: 'sc-login',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TemaComponent],
-  template: `
+    selector: 'sc-login',
+    imports: [FormsModule, RouterLink, TemaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">
@@ -53,7 +53,7 @@ export class LoginComponent {
   ) {
     document.title = 'StockControl — entrar';
     if (sesion.hayToken())
-      router.navigateByUrl(sesion.rol() === 'admin' ? '/admin' : sesion.idLocal() ? '/caja' : '/locales');
+      router.navigateByUrl(this.destino());
   }
 
   entrar(): void {
@@ -73,5 +73,11 @@ export class LoginComponent {
         this.cargando = false;
       }
     });
+  }
+
+  private destino(): string {
+    if (this.sesion.rol() === 'admin') return '/admin';
+    if (!this.sesion.idLocal()) return '/locales';
+    return this.sesion.inicioDelLocal('', this.sesion.configuracionGuardada());
   }
 }

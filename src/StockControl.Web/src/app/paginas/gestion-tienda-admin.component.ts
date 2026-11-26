@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, GestionTiendaAdminDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
 /** Admin: gestión de la tienda por local y mes. La cobrada la separó Mercado Pago; la deuda se salda aparte. */
 @Component({
-  selector: 'sc-gestion-tienda-admin',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-gestion-tienda-admin',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <section class="panel pad" style="margin-bottom:16px">
       <div class="row">
         <strong class="grow">Gestión de la tienda</strong>

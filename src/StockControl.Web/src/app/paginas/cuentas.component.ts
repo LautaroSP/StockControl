@@ -1,13 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, CuentaDto, CuentaListaDto, MetodoPagoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
 @Component({
-  selector: 'sc-cuentas',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-cuentas',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Cuentas pendientes</h1>
       <div class="row">

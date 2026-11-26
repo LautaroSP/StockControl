@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, PedidoTiendaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -23,10 +23,9 @@ const ESTADOS: Record<PedidoTiendaDto['estado'], string> = {
 };
 
 @Component({
-  selector: 'sc-pedido-tienda',
-  standalone: true,
-  imports: [RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent, IconoComponent],
-  template: `
+    selector: 'sc-pedido-tienda',
+    imports: [RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent, IconoComponent],
+    template: `
     @if (noEncontrado) {
       <sc-no-encontrada />
     }
@@ -136,7 +135,8 @@ const ESTADOS: Record<PedidoTiendaDto['estado'], string> = {
     }
     @if (!pedido && error) { <p class="error pad">{{ error }}</p> }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .ayuda-wrap { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
     .ayuda {
       width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line);

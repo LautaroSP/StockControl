@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, CajaDetalleDto, EstadoFiscalCajaDto, CajaListaDto, GrupoUnificableDto, VentaDetalleDto, VentaListaDto } from '../servicios/api.service';
@@ -7,10 +7,10 @@ import { SesionService } from '../servicios/sesion.service';
 import { DetalleVentaComponent } from './detalle-venta.component';
 
 @Component({
-  selector: 'sc-cajas',
-  standalone: true,
-  imports: [FormsModule, RouterLink, DetalleVentaComponent],
-  template: `
+    selector: 'sc-cajas',
+    imports: [FormsModule, RouterLink, DetalleVentaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Cajas cerradas</h1>
       <a class="btn" routerLink="/informes">Ir a Informes</a>

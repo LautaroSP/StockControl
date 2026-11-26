@@ -481,7 +481,7 @@ app.MapGet("/locales", async (AppDbContext db, SesionActual sesion) =>
         items = locales.Select(l =>
         {
             var abono = ServicioAbono.Estado(l, ahora);
-            return new { l.IdLocal, l.Nombre, abono.Estado, abono.Vence, abono.DiasRestantes, abono.PuedeOperarCaja, debito = l.EstadoSuscripcion };
+            return new { l.IdLocal, l.Nombre, abono.Estado, abono.Vence, abono.DiasRestantes, abono.PuedeOperarCaja, debito = l.EstadoSuscripcion, l.ConfiguracionGuardada };
         })
     });
 }).RequireAuthorization().RequireRateLimiting("api");
@@ -779,7 +779,7 @@ app.MapPost("/locales/{id:int}/entrar", async (int id, AppDbContext db, SesionAc
     if (local.EstadoAbono == ServicioAbono.Pendiente)
         return Results.BadRequest("Este local se habilita cuando se acredite el pago.");
     var u = await db.Usuarios.IgnoreQueryFilters().FirstAsync(x => x.Id == sesion.IdUsuario);
-    return Results.Ok(new { token = jwt.Emitir(u, id) });
+    return Results.Ok(new { token = jwt.Emitir(u, id), local.ConfiguracionGuardada });
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/productos", async (AppDbContext db, SesionActual sesion, [AsParameters] FiltroProductos filtro, int pagina = 1, int tamano = 50) =>
@@ -1532,8 +1532,9 @@ app.MapPut("/configuracion/local", async (ConfiguracionLocalPedido pedido, AppDb
             recalculados++;
         }
     }
+    ConfiguracionInicial.Marcar(local);
     await db.SaveChangesAsync();
-    return Results.Ok(new { recalculados });
+    return Results.Ok(new { recalculados, configuracionGuardada = true });
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion) =>
@@ -1575,12 +1576,14 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
         mercadoPago = await PagosPedidoTienda.AceptaMercadoPago(db, local.IdLocal),
         gestion = ServicioGestionTienda.ImporteVigente(local),
         local.GestionACargoComprador,
+        local.PedidoMinimo,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         terminosTiendaVigentes = ServicioTerminosTienda.Vigente(local),
         cbu = local.CbuTienda,
         aliasCbu = local.AliasCbuTienda,
         titular = local.TitularTienda,
-        plazoTransferenciaHoras = local.PlazoTransferenciaHoras
+        plazoTransferenciaHoras = local.PlazoTransferenciaHoras,
+        local.AparecerEnTiendas
     });
 }).RequireAuthorization().RequireRateLimiting("api");
 
@@ -1602,7 +1605,9 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
         ServicioTienda.CambiarEstado(local, pedido.Estado);
         ServicioPaletaTienda.Asignar(local, pedido.ColorMarca, pedido.ColorFondo, pedido.ColorFicha);
         local.GestionACargoComprador = pedido.GestionACargoComprador;
+        ServicioPedidoMinimo.Asignar(local, pedido.PedidoMinimo);
         local.FiltroCategoriasTienda = ServicioTienda.NormalizarFiltroCategorias(pedido.FiltroCategorias);
+        local.AparecerEnTiendas = pedido.AparecerEnTiendas;
         ServicioTransferenciaTienda.AsignarDatos(local, pedido.Cbu, pedido.AliasCbu, pedido.Titular, pedido.PlazoTransferenciaHoras);
         await db.SaveChangesAsync();
         var ahoraGuardada = DateTimeOffset.UtcNow;
@@ -1736,6 +1741,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         latitud = mapa ? local.Latitud : null,
         longitud = mapa ? local.Longitud : null,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
+        pedidoMinimo = catalogo ? local.PedidoMinimo : 0,
         categorias
     });
 }).RequireRateLimiting("tienda");
@@ -1808,6 +1814,7 @@ app.MapGet("/tienda/{alias}/imagenes/{idImagen:int}", async (string alias, int i
 
 app.MapImagenesProducto();
 app.MapLogoTienda();
+app.MapTiendasCerca();
 app.MapPedidosTienda();
 app.MapOpenGraphTienda();
 app.MapPanelPedidos();

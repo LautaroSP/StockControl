@@ -79,7 +79,8 @@ public static class ServicioPedidosTienda
         string medioPago = ServicioPagoPedidoTienda.Coordinar,
         bool gestionVencida = false,
         DatosEnvio? envio = null,
-        IReadOnlyCollection<Oferta>? ofertas = null)
+        IReadOnlyCollection<Oferta>? ofertas = null,
+        int? pedidoMinimoVisto = null)
     {
         ExigirAbierta(local, ahora, gestionVencida);
         var pedido = new PedidoTienda
@@ -96,6 +97,9 @@ public static class ServicioPedidosTienda
         pedido.Lineas.AddRange(cotizacion.Lineas.Select(l => ALinea(local.IdLocal, l)));
         pedido.Subtotal = cotizacion.Total;
         pedido.Total = cotizacion.Total;
+        var avisoMinimo = ServicioPedidoMinimo.Aviso(local.PedidoMinimo, pedido.Subtotal, pedidoMinimoVisto);
+        if (avisoMinimo != null)
+            throw new PedidoMinimoInsuficiente(avisoMinimo.Mensaje, avisoMinimo.PedidoMinimo);
         if (medioPago == ServicioPagoPedidoTienda.MercadoPago)
             ConPagoPrevio(pedido, local, medioPago, ahora + ServicioPagoPedidoTienda.Plazo);
         else if (medioPago == ServicioPagoPedidoTienda.Transferencia)

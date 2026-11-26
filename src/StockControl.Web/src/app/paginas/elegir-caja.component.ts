@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { SesionService } from '../servicios/sesion.service';
@@ -6,6 +6,7 @@ import { SesionService } from '../servicios/sesion.service';
 @Component({
   selector: 'sc-elegir-caja',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="auth" style="align-items:start;padding-top:48px">
       <div style="width:min(640px,100%)">
@@ -69,7 +70,7 @@ export class ElegirCajaComponent implements OnInit {
       next: (r) => {
         this.sesion.guardarCaja(r.token, r.nroCaja);
         if (r.aviso) this.aviso = r.aviso;
-        void this.router.navigateByUrl('/caja');
+        void this.router.navigateByUrl(this.sesion.inicioDelLocal('', this.sesion.configuracionGuardada()));
       },
       error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo elegir la caja.')
     });

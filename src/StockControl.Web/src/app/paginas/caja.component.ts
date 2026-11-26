@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { RouterLink } from '@angular/router';
@@ -30,10 +30,10 @@ import { BalanzaCajaComponent } from './balanza-caja.component';
 const FIJOS = 4;
 
 @Component({
-  selector: 'sc-caja',
-  standalone: true,
-  imports: [FormsModule, RouterLink, TicketComponent, BalanzaCajaComponent],
-  template: `
+    selector: 'sc-caja',
+    imports: [FormsModule, RouterLink, TicketComponent, BalanzaCajaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Caja</h1>
       <div class="row">

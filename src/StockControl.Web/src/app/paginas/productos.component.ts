@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -8,10 +8,10 @@ import { SesionService } from '../servicios/sesion.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
 @Component({
-  selector: 'sc-productos',
-  standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, RouterLink],
-  template: `
+    selector: 'sc-productos',
+    imports: [FormsModule, NgTemplateOutlet, RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Productos</h1>
       <div class="row">

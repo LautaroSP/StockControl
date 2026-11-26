@@ -69,7 +69,7 @@ Efectivo              $ 20.000,00
 - [x] El total y los medios de pago no cambian.
 - [x] El detalle de la venta en Informes usa la misma presentación que el ticket.
 - [x] Las ventas anteriores se siguen viendo bien.
-- [ ] El ticket impreso tiene encabezado, separadores, importes alineados, total destacado y medios de pago en sección propia, en POS-58, POS-80 y A4.
+- [x] El ticket impreso tiene encabezado, separadores, importes alineados, total destacado y medios de pago en sección propia, en POS-58, POS-80 y A4.
 - [x] El código de barras no aparece en el ticket.
 - [x] Abajo de todo dice «Ticket no válido como factura».
 - [x] Test xUnit de `ServicioTicket` con combo, oferta de unidades, descuento de caja y venta sin ofertas.

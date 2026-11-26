@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, TiendaPublicaDto } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
@@ -6,10 +6,10 @@ import { NoEncontradaComponent } from './no-encontrada.component';
 import { PieTiendaComponent } from '../pie-tienda.component';
 
 @Component({
-  selector: 'sc-terminos-tienda',
-  standalone: true,
-  imports: [RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent],
-  template: `
+    selector: 'sc-terminos-tienda',
+    imports: [RouterLink, TemaComponent, NoEncontradaComponent, PieTiendaComponent],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <sc-tema />
     @if (noEncontrada) {
       <sc-no-encontrada />

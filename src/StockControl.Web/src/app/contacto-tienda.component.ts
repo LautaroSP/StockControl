@@ -1,12 +1,11 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { IconoComponent } from './icono.component';
 
 /** WhatsApp, mail e Instagram de la tienda pública. */
 @Component({
-  selector: 'sc-contacto-tienda',
-  standalone: true,
-  imports: [IconoComponent],
-  template: `
+    selector: 'sc-contacto-tienda',
+    imports: [IconoComponent],
+    template: `
     @if (whatsApp || correo || instagram) {
       <div class="tienda-contacto">
         @if (titulo) { <p class="tienda-contacto-titulo">{{ titulo }}</p> }
@@ -24,7 +23,8 @@ import { IconoComponent } from './icono.component';
       </div>
     }
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .tienda-contacto { display: flex; flex-direction: column; gap: 0.5rem; }
     .tienda-contacto-titulo { margin: 0; }
   `

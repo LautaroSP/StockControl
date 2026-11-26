@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ColaVentasService } from './servicios/cola-ventas.service';
 import { ConexionService } from './servicios/conexion.service';
 import { DialogoService } from './servicios/dialogo.service';
@@ -7,6 +7,7 @@ import { DialogoService } from './servicios/dialogo.service';
 @Component({
   selector: 'sc-aviso-conexion',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (!conexion.enLinea()) {
       <div class="aviso-abono aviso-conexion" role="status">

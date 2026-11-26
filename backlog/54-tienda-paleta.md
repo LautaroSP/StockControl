@@ -23,10 +23,10 @@ No es un editor de toda la hoja de estilos. El fondo cambia la página. La ficha
 
 ## Criterios de aceptación
 
-- [ ] En Tienda › Configuración se eligen fondo y botones, con vista previa, o se dejan vacíos para la paleta de StockControl.
+- [x] En Tienda › Configuración se eligen fondo y botones, con vista previa, o se dejan vacíos para la paleta de StockControl.
 - [x] Un color inválido o ilegible sobre el botón se rechaza. Un fondo que no se lee tampoco.
-- [ ] Catálogo, carrito y pedido usan el fondo y los botones. Las fichas de producto siguen claras.
-- [ ] Con paleta propia, el modo claro usa esos colores y el modo oscuro usa la paleta oscura de StockControl.
-- [ ] Sin paleta propia, el modo oscuro del comprador sigue.
+- [x] Catálogo, carrito y pedido usan el fondo y los botones. Las fichas de producto siguen claras.
+- [x] Con paleta propia, el modo claro usa esos colores y el modo oscuro usa la paleta oscura de StockControl.
+- [x] Sin paleta propia, el modo oscuro del comprador sigue.
 - [x] El afiche del QR sigue verde.
 - [x] Test del dominio: vacío, hex válido, hex inválido y color ilegible.

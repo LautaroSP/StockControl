@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../servicios/api.service';
 import { AvisosService } from '../servicios/avisos.service';
@@ -12,10 +12,9 @@ function mensaje(e: unknown): string {
 }
 
 @Component({
-  selector: 'sc-preferencias-avisos',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-preferencias-avisos',
+    imports: [FormsModule],
+    template: `
     <details class="panel pad preferencias-avisos">
       <summary><strong>Mis avisos</strong> <span class="meta">· sonido y avisos en este dispositivo</span></summary>
       <p class="meta">La campanita siempre avisa. Esto es solo tuyo, para este local.</p>
@@ -43,7 +42,8 @@ function mensaje(e: unknown): string {
       @if (error) { <p class="error">{{ error }}</p> }
     </details>
   `,
-  styles: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
     .preferencias-avisos { margin-bottom: 16px; }
     .preferencias-avisos summary { cursor: pointer; }
     .preferencias-avisos h3 { margin: 14px 0 6px; font-size: 14px; }

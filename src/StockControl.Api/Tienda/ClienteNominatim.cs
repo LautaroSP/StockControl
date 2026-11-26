@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using StockControl.Dominio;
 
 namespace StockControl.Api.Tienda;
 
@@ -14,9 +15,17 @@ public class ClienteNominatim
 
     public ClienteNominatim(HttpClient http) => _http = http;
 
-    public async Task<IReadOnlyList<LugarEncontrado>> Buscar(string direccion, CancellationToken cancelar)
+    public Task<IReadOnlyList<LugarEncontrado>> Buscar(string direccion, CancellationToken cancelar)
     {
         var url = $"search?format=jsonv2&countrycodes=ar&limit={MaximoResultados}&q={Uri.EscapeDataString(direccion)}";
+        return Leer(url, cancelar);
+    }
+
+    public Task<IReadOnlyList<LugarEncontrado>> Buscar(DireccionBuscada direccion, CancellationToken cancelar) =>
+        Buscar($"{direccion.Calle} {direccion.Numero}, {direccion.Localidad}, {direccion.Provincia}", cancelar);
+
+    async Task<IReadOnlyList<LugarEncontrado>> Leer(string url, CancellationToken cancelar)
+    {
         using var respuesta = await _http.GetAsync(url, cancelar);
         respuesta.EnsureSuccessStatusCode();
         return LeerLugares(await respuesta.Content.ReadAsStringAsync(cancelar));

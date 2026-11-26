@@ -1,11 +1,11 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
-  selector: 'sc-pie-tienda',
-  standalone: true,
-  imports: [RouterLink],
-  template: `
+    selector: 'sc-pie-tienda',
+    imports: [RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <footer class="tienda-pie">
       <p>
         <strong>{{ nombre }}</strong>
@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
       <p>
         <a [routerLink]="['/tienda', alias, 'terminos']">Términos de la tienda</a>
         · <a [routerLink]="['/tienda', alias, 'arrepentimiento']">Arrepentimiento</a>
+        · <a routerLink="/tiendas">Tiendas cerca</a>
       </p>
     </footer>
   `

@@ -1,12 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ComprobanteFiscalDto, ConfiguracionFiscalDto } from '../servicios/api.service';
 
 @Component({
-  selector: 'sc-facturacion',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'sc-facturacion',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
     <div class="topbar">
       <h1>Facturación electrónica (ARCA)</h1>
     </div>

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { TicketDto } from '../servicios/api.service';
 
 @Component({
@@ -10,6 +10,7 @@ import { TicketDto } from '../servicios/api.service';
     '[class.ticket-pos80]': "formato !== 'POS-58' && formato !== 'A4'",
     '[class.ticket-a4]': "formato === 'A4'"
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <header class="ticket-cabecera">
       <h1>{{ nombreLocal }}</h1>

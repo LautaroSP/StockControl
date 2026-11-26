@@ -36,7 +36,7 @@ export class PushService {
     const registro = await navigator.serviceWorker.register(TRABAJADOR);
     await navigator.serviceWorker.ready;
     const actual = await registro.pushManager.getSubscription();
-    const nueva = actual ?? await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(clavePublica) });
+    const nueva = actual ?? await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveEnBytes(clavePublica) });
     await firstValueFrom(this.api.suscribirPush(datos(nueva)));
   }
 
@@ -64,7 +64,8 @@ function datos(s: PushSubscription): SuscripcionPushDto {
   return { endpoint: s.endpoint, p256dh: json.keys?.['p256dh'] ?? '', auth: json.keys?.['auth'] ?? '' };
 }
 
-function bytes(base64Url: string): Uint8Array {
+function claveEnBytes(base64Url: string): ArrayBuffer {
   const base64 = (base64Url + '='.repeat((4 - (base64Url.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
-  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const vista = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return vista.slice().buffer;
 }

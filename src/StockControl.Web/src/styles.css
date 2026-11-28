@@ -559,6 +559,22 @@ table.data tr.clickable { cursor: pointer; }
   gap: 2mm;
 }
 .cartel {
+  position: relative;
+  container-type: size;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: #000;
+  background: #fff center / 100% 100% no-repeat;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+  font-family: var(--font);
+}
+.cartel-giro {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100cqh;
+  height: 100cqw;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -566,19 +582,15 @@ table.data tr.clickable { cursor: pointer; }
   justify-content: center;
   gap: 4mm;
   padding: 4mm;
-  overflow: hidden;
   text-align: center;
-  color: #000;
-  background: #fff center / 100% 100% no-repeat;
-  print-color-adjust: exact;
-  -webkit-print-color-adjust: exact;
-  font-family: var(--font);
+  transform: translate(-50%, -50%) rotate(90deg);
 }
-.cartel-generico { border: 0.4mm solid #000; justify-content: space-between; }
+.cartel-generico { border: 0.4mm solid #000; }
+.cartel-generico .cartel-giro { justify-content: space-between; }
 .cartel-local { font-size: 11pt; font-weight: 600; }
 .cartel-nombre { font-size: 16pt; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
 .cartel-precio { font-size: 40pt; font-weight: 800; white-space: nowrap; }
-.cartel-hoja-chico .cartel { gap: 1.5mm; padding: 1.5mm; }
+.cartel-hoja-chico .cartel-giro { gap: 1.5mm; padding: 1.5mm; }
 .cartel-hoja-chico .cartel-local { font-size: 5.5pt; }
 .cartel-hoja-chico .cartel-nombre { font-size: 7pt; }
 .cartel-hoja-chico .cartel-precio { font-size: 16pt; }

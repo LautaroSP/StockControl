@@ -63,11 +63,13 @@ const POR_HOJA: Record<TamanoCartel, number> = { grande: 6, chico: 30 };
                 [class.cartel-generico]="!carteles.plantilla"
                 [style.background-image]="carteles.plantilla ? 'url(' + carteles.plantilla + ')' : null"
               >
-                @if (!carteles.plantilla) {
-                  <div class="cartel-local">{{ carteles.nombreLocal }}</div>
-                }
-                <div class="cartel-nombre">{{ c.nombre }}</div>
-                <div class="cartel-precio">{{ precio(c.precio) }}</div>
+                <div class="cartel-giro">
+                  @if (!carteles.plantilla) {
+                    <div class="cartel-local">{{ carteles.nombreLocal }}</div>
+                  }
+                  <div class="cartel-nombre">{{ c.nombre }}</div>
+                  <div class="cartel-precio">{{ precio(c.precio) }}</div>
+                </div>
               </div>
             }
           </div>

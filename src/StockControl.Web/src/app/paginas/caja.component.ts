@@ -28,16 +28,44 @@ import { TicketComponent } from './ticket.component';
 import { BalanzaCajaComponent } from './balanza-caja.component';
 
 const FIJOS = 4;
+const SEGUNDOS_LECTOR = 10;
 
 @Component({
     selector: 'sc-caja',
     imports: [FormsModule, RouterLink, TicketComponent, BalanzaCajaComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
+    styles: `
+    .caja-titulo { display: flex; flex-direction: column; gap: 2px; }
+    .stock-aviso { margin: 0; color: var(--ink-soft); font-size: 11px; line-height: 1.2; }
+    .scanner-titulo { display: inline-flex; align-items: center; gap: 6px; }
+    .ayuda-wrap { position: relative; display: inline-flex; }
+    .ayuda {
+      width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--panel); color: var(--ink); font-weight: 700; line-height: 1; padding: 0; cursor: pointer;
+    }
+    .ayuda-texto {
+      display: none; position: absolute; z-index: 2; right: 0; top: calc(100% + 6px); width: min(280px, 70vw);
+      padding: 8px 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 8px; font-size: 13px; font-weight: 400; line-height: 1.35;
+    }
+    .ayuda-wrap:hover .ayuda-texto,
+    .ayuda-wrap:focus-within .ayuda-texto,
+    .ayuda-texto.visible { display: block; }
+  `,
     template: `
     <div class="topbar">
-      <h1>Caja</h1>
+      <div class="caja-titulo">
+        <h1>Caja</h1>
+        <p class="stock-aviso">Stock bajo en naranja</p>
+      </div>
       <div class="row">
-        <span class="meta">Stock bajo en naranja</span>
+        <span class="scanner-titulo">
+          Scanner
+          <span class="ayuda-wrap">
+            <button type="button" class="ayuda" [attr.aria-expanded]="ayudaScanner" aria-describedby="ayuda-scanner" (click)="ayudaScanner = !ayudaScanner">?</button>
+            <span id="ayuda-scanner" class="ayuda-texto" [class.visible]="ayudaScanner" role="tooltip">Cada {{ segundosLector }} segundos, el cursor se parará en el lector del scanner.</span>
+          </span>
+        </span>
         <input
           #lector
           style="width:200px"
@@ -327,6 +355,8 @@ const FIJOS = 4;
 })
 export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly fijos = FIJOS;
+  readonly segundosLector = SEGUNDOS_LECTOR;
+  ayudaScanner = false;
   @ViewChild('lector') private lector?: ElementRef<HTMLInputElement>;
   @ViewChild('chkDesc') private chkDesc?: ElementRef<HTMLElement>;
   @ViewChild('btnCobrar') private btnCobrar?: ElementRef<HTMLButtonElement>;
@@ -1360,7 +1390,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       this.focoLector();
-    }, 10000);
+    }, SEGUNDOS_LECTOR * 1000);
   }
 
   private vacio(): CarritoCaja {

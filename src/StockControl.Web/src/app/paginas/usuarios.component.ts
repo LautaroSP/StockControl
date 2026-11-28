@@ -36,7 +36,7 @@ import { SesionService } from '../servicios/sesion.service';
                   } @else {
                     <button class="btn" type="button" (click)="cambiarEstado(usuario, true)">Activar</button>
                   }
-                  <button class="btn" type="button" (click)="resetearClave(usuario)">Reset clave</button>
+                  <button class="btn" type="button" (click)="resetearClave(usuario)">Reiniciar clave</button>
                   @if (sesion.esDuenoTitular()) {
                     <button class="btn" type="button" (click)="cerrarSesiones(usuario)">Cerrar sesiones</button>
                   }

@@ -126,7 +126,7 @@ import { TicketComponent } from './ticket.component';
     </section>
     @if (detalle) {
       <div class="modal-back show">
-        <div class="modal" style="max-width:520px">
+        <div class="modal modal-venta">
           <h2 style="margin:0 0 8px;font-size:18px">Venta {{ hora(detalle.fecha) }}</h2>
            <p class="meta">
              {{ detalle.metodoPago }} · {{ dinero(detalle.total) }}

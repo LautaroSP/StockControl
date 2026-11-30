@@ -67,7 +67,8 @@ public static class EndpointsLogoTienda
     static async Task Liberar(AppDbContext db, AlmacenImagenes almacen, int idLocal, string? anterior, string? actual)
     {
         if (anterior == null || anterior == actual) return;
-        var enUso = await db.ImagenesProducto.AnyAsync(i => i.IdLocal == idLocal && i.Archivo == anterior);
+        var enUso = await db.ImagenesProducto.AnyAsync(i => i.IdLocal == idLocal && i.Archivo == anterior)
+            || await db.Locales.AnyAsync(l => l.IdLocal == idLocal && l.BannerTienda == anterior);
         if (!enUso) almacen.BorrarPropia(idLocal, anterior);
     }
 }

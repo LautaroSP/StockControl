@@ -33,6 +33,8 @@ El ticket de una venta facturada muestra CAE, vencimiento y el QR de ARCA. Anula
 
 ## Estado: parcial
 
+**Pantallas ocultas (2026-11-28):** el dueño pidió sacar Facturación del menú y de Cajas cerradas hasta revisar el encuadre legal. La ruta `/facturacion` no está publicada. El dominio, los endpoints y los tests siguen. El ticket sigue diciendo que no es factura.
+
 **Real (probado sin red):** modelo y migración `FacturaArca` (con RLS), dominio de facturación y NC, endpoints, pantalla, firma CMS del pedido WSAA, armado del XML de WSFEv1 y del QR.
 
 **Sin homologar:** el cliente `ClienteWsaa` / `ClienteWsfe` está escrito contra la especificación pero **nunca habló con ARCA**. Pendiente: certificado de StockControl en el entorno (`Arca__Certificado` y `Arca__ClavePrivada` en PEM, o `Arca__CertificadoRuta` y `Arca__ClavePrivadaRuta`; `Arca__Ambiente` = homologacion | produccion), verificar el orden de campos del SOAP (`CondicionIVAReceptorId`), el tope de consumidor final, la fecha del comprobante y la delegación con un local real. Sin certificado el API arranca igual: facturar responde «ARCA no está configurado» y las NC quedan Pendientes.

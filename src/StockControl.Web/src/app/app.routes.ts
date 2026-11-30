@@ -47,7 +47,6 @@ export const routes: Routes = [
       { path: 'informes', loadComponent: () => import('./paginas/informes.component').then((m) => m.InformesComponent) },
       { path: 'cajas', loadComponent: () => import('./paginas/cajas.component').then((m) => m.CajasComponent) },
       { path: 'medios-pago', loadComponent: () => import('./paginas/medios-pago.component').then((m) => m.MediosPagoComponent) },
-      { path: 'facturacion', loadComponent: () => import('./paginas/facturacion.component').then((m) => m.FacturacionComponent), canActivate: [tiendaGuard] },
       { path: 'usuarios', loadComponent: () => import('./paginas/usuarios.component').then((m) => m.UsuariosComponent) },
       { path: 'configuracion', loadComponent: () => import('./paginas/configuracion.component').then((m) => m.ConfiguracionComponent) },
       {

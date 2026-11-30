@@ -34,6 +34,31 @@ import { DialogoService } from '../servicios/dialogo.service';
     .oferta-acciones { display: flex; gap: 10px; margin-top: 22px; }
     .oferta-titulo-lista { margin: 22px 0 8px; }
     .oferta-candidatos { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .oferta-eti { display: none; }
+    @media (max-width: 980px) {
+      .tabla-ofertas thead { display: none; }
+      .tabla-ofertas, .tabla-ofertas tbody { display: block; width: 100%; }
+      .tabla-ofertas tr {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+        width: 100%; padding: 12px; border-bottom: 1px solid var(--table-row);
+      }
+      .tabla-ofertas td { display: block; border: 0; padding: 0; min-width: 0; width: auto; }
+      .tabla-ofertas td:nth-child(1), .tabla-ofertas td:nth-child(2) {
+        flex: 1 1 100%; overflow-wrap: anywhere;
+      }
+      .tabla-ofertas td:nth-child(1) { font-weight: 650; }
+      .tabla-ofertas td:nth-child(3), .tabla-ofertas td:nth-child(4), .tabla-ofertas td:nth-child(5) {
+        flex: 0 1 auto;
+      }
+      .tabla-ofertas td.num {
+        display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+        flex: 1 1 100%; width: auto; white-space: normal;
+      }
+      .tabla-ofertas td[colspan] { flex: 1 1 100%; }
+      .oferta-eti {
+        display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft);
+      }
+    }
   `,
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
@@ -140,7 +165,7 @@ import { DialogoService } from '../servicios/dialogo.service';
       </section>
     }
     <section class="panel">
-      <table class="data">
+      <table class="data tabla-ofertas">
         <thead><tr><th>Producto</th><th>Oferta</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           @for (o of ofertas; track o.id) {
@@ -150,9 +175,9 @@ import { DialogoService } from '../servicios/dialogo.service';
                 {{ o.descripcion }}
                 @if (opciones(o); as texto) { <div class="meta">{{ texto }}</div> }
               </td>
-              <td>{{ fecha(o.fechaDesde) }}</td>
-              <td>{{ o.sinFin ? 'Sin fin' : fecha(o.fechaHasta) }}</td>
-              <td>
+              <td><span class="oferta-eti">Desde</span>{{ fecha(o.fechaDesde) }}</td>
+              <td><span class="oferta-eti">Hasta</span>{{ o.sinFin ? 'Sin fin' : fecha(o.fechaHasta) }}</td>
+              <td><span class="oferta-eti">Estado</span>
                 @if (o.vigente) { <span class="badge badge-aviso">Vigente</span> } @else { <span class="meta">{{ o.fechaHasta < hoy ? 'Terminó' : 'Programada' }}</span> }
               </td>
               <td class="num">

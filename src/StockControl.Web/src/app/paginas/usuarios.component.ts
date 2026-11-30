@@ -18,17 +18,17 @@ import { SesionService } from '../servicios/sesion.service';
       @if (!cargando && usuarios.length === 0) {
         <p class="meta">No hay usuarios.</p>
       }
-      <table class="data">
+      <table class="data tabla-usuarios">
         <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Locales</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           @for (usuario of usuarios; track usuario.id) {
             <tr>
-              <td>{{ usuario.nombre }}</td>
-              <td>{{ usuario.nombreUsuario }}</td>
-              <td>{{ etiquetaRol(usuario.rol) }}</td>
-              <td>{{ nombresLocales(usuario) }}</td>
-              <td>{{ usuario.activo ? 'Activo' : 'Inactivo' }}</td>
-              <td class="num">
+              <td data-etiqueta="Nombre">{{ usuario.nombre }}</td>
+              <td data-etiqueta="Usuario">{{ usuario.nombreUsuario }}</td>
+              <td data-etiqueta="Rol">{{ etiquetaRol(usuario.rol) }}</td>
+              <td data-etiqueta="Locales">{{ nombresLocales(usuario) }}</td>
+              <td data-etiqueta="Estado">{{ usuario.activo ? 'Activo' : 'Inactivo' }}</td>
+              <td class="num acciones">
                 @if (puedeEditar(usuario)) {
                   <button class="btn" type="button" (click)="editar(usuario)">Editar</button>
                   @if (usuario.activo) {

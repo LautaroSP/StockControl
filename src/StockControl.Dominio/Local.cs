@@ -22,6 +22,10 @@ public class Local
     public string? ColorFicha { get; set; }
     /// <summary>Archivo del logo, ya achicado. Null: la ficha de datos no muestra logo.</summary>
     public string? LogoTienda { get; set; }
+    /// <summary>Archivo del banner de punta a punta. Null: la tienda no muestra banner.</summary>
+    public string? BannerTienda { get; set; }
+    /// <summary>estirado, centrado, izquierda o derecha. Ver ServicioBannerTienda.</summary>
+    public string AjusteBanner { get; set; } = ServicioBannerTienda.Centrado;
     public string EstadoTienda { get; set; } = ServicioTienda.Inactiva;
     public string Direccion { get; set; } = "";
     public string Horario { get; set; } = "";

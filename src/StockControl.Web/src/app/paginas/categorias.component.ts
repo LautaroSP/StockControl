@@ -39,7 +39,7 @@ import { DialogoService } from '../servicios/dialogo.service';
               <td>{{ categoria.idPadre ? '↳ ' : '' }}{{ categoria.nombre }}</td>
               <td class="num">{{ categoria.cantidadProductos }}</td>
               <td class="num">{{ categoria.cantidadGrupos }}</td>
-              <td class="num">
+              <td class="num acciones">
                 @if (!categoria.idPadre) {
                   <button class="btn" type="button" (click)="crear(categoria.id)">Subcategoría</button>
                 }
@@ -63,6 +63,31 @@ import { DialogoService } from '../servicios/dialogo.service';
     .plantillas { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
     .plantilla { text-align: left; display: grid; gap: 4px; height: auto; white-space: normal; padding: 12px; }
     tr.sub td:first-child { padding-left: 1.25rem; color: var(--ink-soft); }
+    @media (max-width: 980px) {
+      :host { display: block; min-width: 0; max-width: 100%; }
+      table.data, table.data thead, table.data tbody { display: block; width: 100%; max-width: 100%; }
+      table.data thead tr, table.data tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 4.8rem 4rem;
+        align-items: center;
+        width: 100%;
+      }
+      table.data tbody tr { border-bottom: 1px solid var(--table-row); padding: 8px 0; }
+      table.data th:nth-child(4) { display: none; }
+      table.data th, table.data td {
+        width: auto; min-width: 0; border: 0;
+        white-space: normal; overflow-wrap: break-word;
+        padding: 6px;
+      }
+      table.data th { letter-spacing: 0; }
+      table.data td.acciones {
+        grid-column: 1 / -1;
+        display: flex; flex-wrap: wrap; gap: 6px;
+        width: auto; padding-top: 2px;
+      }
+      table.data td.acciones .btn { white-space: nowrap; max-width: 100%; }
+      table.data td[colspan] { grid-column: 1 / -1; }
+    }
   `
 })
 export class CategoriasComponent implements OnInit {

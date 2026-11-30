@@ -22,7 +22,7 @@ const RUTAS_GRUPO: Record<Grupo, string[]> = {
   reportes: ['/informes', '/cajas', '/estadisticas'],
   tienda: ['/mi-tienda'],
   administracion: ['/proveedores', '/usuarios'],
-  configuracion: ['/configuracion', '/medios-pago', '/facturacion', '/activar']
+  configuracion: ['/configuracion', '/medios-pago', '/activar']
 };
 
 function leerGrupos(): Record<Grupo, boolean> {
@@ -131,9 +131,6 @@ function leerGrupos(): Record<Grupo, boolean> {
                 }
                 @if (sesion.esDueno()) {
                   <a routerLink="/medios-pago" routerLinkActive="active"><sc-icono nombre="medios" /> Medios de pago</a>
-                }
-                @if (sesion.puedeConfigurarLocal()) {
-                  <a routerLink="/facturacion" routerLinkActive="active"><sc-icono nombre="configuracion" /> Facturación</a>
                 }
                 @if (sesion.puedeConfigurarLocal()) {
                   <a routerLink="/activar" routerLinkActive="active"><sc-icono nombre="abono" /> Abono</a>

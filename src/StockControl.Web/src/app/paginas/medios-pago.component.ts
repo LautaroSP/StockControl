@@ -16,13 +16,13 @@ import { SesionService } from '../servicios/sesion.service';
     </div>
     @if (error) { <p class="error">{{ error }}</p> }
     <section class="panel">
-      <table class="data">
+      <table class="data tabla-medios">
         <thead><tr><th>Descripción</th><th>Cobro</th><th>Descuento %</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           @for (medio of medios; track medio.id) {
             <tr>
               <td>{{ medio.descripcion }}</td>
-              <td>
+              <td><span class="eti">Cobro</span>
                 <select [ngModel]="medio.integracion || 'manual'" (ngModelChange)="integracion(medio, $event)">
                   <option value="manual">Manual</option>
                   <option value="qr_impreso">QR impreso</option>
@@ -30,10 +30,10 @@ import { SesionService } from '../servicios/sesion.service';
                   <option value="point">Point</option>
                 </select>
               </td>
-              <td>
-                <input type="number" min="0" max="99" style="width:72px" [ngModel]="medio.descuentoPorcentaje || 0" (change)="descuento(medio, $event)" />
+              <td><span class="eti">Descuento %</span>
+                <input class="descuento-medio" type="number" min="0" max="99" [ngModel]="medio.descuentoPorcentaje || 0" (change)="descuento(medio, $event)" />
               </td>
-              <td>{{ medio.activo ? 'Activo' : 'Inactivo' }}</td>
+              <td><span class="eti">Estado</span>{{ medio.activo ? 'Activo' : 'Inactivo' }}</td>
               <td class="num">
                 @if (medio.activo) {
                   <button class="btn" type="button" (click)="editar(medio)">Editar</button>

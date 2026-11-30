@@ -21,6 +21,33 @@ interface LineaForm {
     .combo-linea { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; }
     .combo-acciones { display: flex; gap: 10px; margin-top: 22px; }
     .combo-candidatos { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+    .combo-etiqueta { display: none; }
+    @media (max-width: 980px) {
+      :host { display: block; min-width: 0; max-width: 100%; }
+      .tabla-combos, .tabla-combos tbody { display: block; width: 100%; max-width: 100%; }
+      .tabla-combos thead { display: none; }
+      .tabla-combos tr {
+        display: flex; flex-wrap: wrap; align-items: flex-start; width: 100%; max-width: 100%;
+        border-bottom: 1px solid var(--table-row);
+      }
+      .tabla-combos td { display: block; border-bottom: 0; min-width: 0; width: auto; }
+      .tabla-combos td:nth-child(1), .tabla-combos td:nth-child(2) {
+        flex: 1 1 12rem; overflow-wrap: anywhere;
+      }
+      .tabla-combos td:nth-child(3), .tabla-combos td:nth-child(4),
+      .tabla-combos td:nth-child(5), .tabla-combos td:nth-child(6) {
+        flex: 0 0 auto; white-space: nowrap;
+      }
+      .tabla-combos td.combo-botones {
+        display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 12rem; width: auto;
+        white-space: normal; justify-content: flex-end;
+      }
+      .tabla-combos .combo-etiqueta {
+        display: block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft);
+      }
+      .tabla-combos td[colspan] { flex: 1 1 100%; }
+      .tabla-combos tr:hover td { background: var(--table-hover); }
+    }
   `,
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
@@ -74,18 +101,18 @@ interface LineaForm {
       </section>
     }
     <section class="panel">
-      <table class="data">
+      <table class="data tabla-combos">
         <thead><tr><th>Combo</th><th>Productos</th><th class="num">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           @for (c of combos; track c.id) {
             <tr>
-              <td>{{ c.nombre }}</td>
-              <td>@for (l of c.lineas; track l.idProducto) { <div>{{ l.cantidad }} × {{ l.nombre }}</div> }</td>
-              <td class="num">{{ dinero(c.precioTotal) }}</td>
-              <td>{{ fecha(c.fechaDesde) }}</td>
-              <td>{{ c.sinFin ? 'Sin fin' : fecha(c.fechaHasta) }}</td>
-              <td>@if (c.vigente) { <span class="badge badge-aviso">Vigente</span> } @else { <span class="meta">{{ c.fechaHasta < hoy ? 'Terminó' : 'Programado' }}</span> }</td>
-              <td class="num">
+              <td><span class="combo-etiqueta">Combo</span>{{ c.nombre }}</td>
+              <td><span class="combo-etiqueta">Productos</span>@for (l of c.lineas; track l.idProducto) { <div>{{ l.cantidad }} × {{ l.nombre }}</div> }</td>
+              <td class="num"><span class="combo-etiqueta">Precio</span>{{ dinero(c.precioTotal) }}</td>
+              <td><span class="combo-etiqueta">Desde</span>{{ fecha(c.fechaDesde) }}</td>
+              <td><span class="combo-etiqueta">Hasta</span>{{ c.sinFin ? 'Sin fin' : fecha(c.fechaHasta) }}</td>
+              <td><span class="combo-etiqueta">Estado</span>@if (c.vigente) { <span class="badge badge-aviso">Vigente</span> } @else { <span class="meta">{{ c.fechaHasta < hoy ? 'Terminó' : 'Programado' }}</span> }</td>
+              <td class="num combo-botones">
                 <button class="btn" type="button" (click)="editar(c)">Editar</button>
                 <button class="btn btn-danger" type="button" (click)="borrar(c)">Borrar</button>
               </td>

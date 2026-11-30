@@ -816,6 +816,7 @@ app.MapGet("/productos", async (AppDbContext db, SesionActual sesion, [AsParamet
             p.FechaModificacion,
             p.UsuarioModificacion,
             p.Publicado,
+            p.Destacado,
             p.Descripcion,
             publicable = ServicioCatalogoTienda.PuedePublicar(p),
             nombreGrupo = p.IdGrupoProducto == 0
@@ -1554,6 +1555,8 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
         colorFondo = local.ColorFondo,
         colorFicha = local.ColorFicha,
         logo = local.LogoTienda,
+        banner = local.BannerTienda,
+        ajusteBanner = ServicioBannerTienda.AjusteGuardado(local.AjusteBanner),
         estado = local.EstadoTienda,
         vista = ServicioTienda.Vista(local, ahoraTienda, gestionVencida),
         motivoCierre = ServicioTienda.MotivoCierre(local, ahoraTienda, gestionVencida),
@@ -1700,8 +1703,37 @@ app.MapPut("/productos/publicados/lista", async ([AsParameters] FiltroProductos 
         .Where(p => p.Publicado != pedido.Publicado);
     if (pedido.Publicado)
         consulta = ServicioCatalogoTienda.Publicables(consulta);
-    var actualizados = await consulta.ExecuteUpdateAsync(s => s.SetProperty(p => p.Publicado, pedido.Publicado));
+    var actualizados = pedido.Publicado
+        ? await consulta.ExecuteUpdateAsync(s => s.SetProperty(p => p.Publicado, true))
+        : await consulta.ExecuteUpdateAsync(s => s.SetProperty(p => p.Publicado, false).SetProperty(p => p.Destacado, false));
     return Results.Ok(new { actualizados });
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPut("/productos/destacados", async (DestacarProductosPedido pedido, AppDbContext db, SesionActual sesion) =>
+{
+    if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
+    var ids = pedido.Ids.Distinct().ToList();
+    if (ids.Count == 0) return Results.BadRequest("Elegí al menos un producto.");
+    if (ids.Count > ServicioCatalogoTienda.MaximoPorVez)
+        return Results.BadRequest($"Máximo {ServicioCatalogoTienda.MaximoPorVez} productos por vez.");
+    var productos = await db.Productos.Where(p => ids.Contains(p.Id)).ToListAsync();
+    var destacados = await db.Productos.CountAsync(p => p.Destacado && p.Publicado);
+    try
+    {
+        foreach (var producto in productos)
+        {
+            var ya = producto.Destacado;
+            ServicioCatalogoTienda.Destacar(producto, pedido.Destacado, destacados);
+            if (pedido.Destacado && !ya && producto.Destacado) destacados++;
+        }
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+    await db.SaveChangesAsync();
+    return Results.Ok(new { actualizados = productos.Count });
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos alcance, SesionActual sesion) =>
@@ -1714,12 +1746,26 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
     var mapa = catalogo && ServicioTienda.MuestraMapa(local);
     sesion.IdLocal = local.IdLocal;
     List<CategoriaTienda> categorias = [];
+    List<ProductoTienda> destacados = [];
     if (catalogo)
     {
         var cats = await db.Categorias.AsNoTracking().Where(c => c.IdLocal == local.IdLocal).Take(maxPagina).ToListAsync();
         var gruposCat = await db.GrupoProductos.AsNoTracking().ToListAsync();
         var publicados = await ServicioCatalogoTienda.Publicados(db.Productos.AsNoTracking(), db.GrupoProductos.AsNoTracking(), local.IdLocal, null, null).ToListAsync();
         categorias = ServicioCatalogoTienda.CategoriasConPublicados(cats, publicados, gruposCat);
+        var marcados = await ServicioCatalogoTienda.Destacados(db.Productos.AsNoTracking(), local.IdLocal).ToListAsync();
+        if (marcados.Count > 0)
+        {
+            var idsMarcados = marcados.Select(p => p.Id).ToList();
+            var idsGrupo = marcados.Select(p => p.IdGrupoProducto).Where(id => id != 0).Distinct().ToList();
+            var grupos = await db.GrupoProductos.AsNoTracking().Where(g => idsGrupo.Contains(g.IdGrupoProducto)).ToDictionaryAsync(g => g.IdGrupoProducto);
+            var imagenes = await db.ImagenesProducto.AsNoTracking().Where(i => idsMarcados.Contains(i.IdProducto)).ToListAsync();
+            var reservado = await ReservasTienda.DelLocal(db, local.IdLocal);
+            var hoyDestacados = DiaArgentina.Hoy(ahoraVista);
+            var ofertas = await OfertasVigentes.DeTienda(db, local.IdLocal, hoyDestacados).Where(o => idsMarcados.Contains(o.IdProducto)).ToListAsync();
+            destacados = marcados.Select(p => ServicioCatalogoTienda.AProductoTienda(
+                p, grupos.GetValueOrDefault(p.IdGrupoProducto), imagenes, reservado, ofertas, hoyDestacados)).ToList();
+        }
     }
     return Results.Ok(new
     {
@@ -1728,6 +1774,9 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         colorFondo = local.ColorFondo,
         colorFicha = local.ColorFicha,
         logo = local.LogoTienda,
+        banner = catalogo ? local.BannerTienda : null,
+        ajusteBanner = ServicioBannerTienda.AjusteGuardado(local.AjusteBanner),
+        destacados,
         textoClaro = ServicioPaletaTienda.TextoClaro(local.ColorFondo),
         textoClaroFicha = ServicioPaletaTienda.TextoClaro(local.ColorFicha),
         nombre = local.Nombre,
@@ -1814,6 +1863,7 @@ app.MapGet("/tienda/{alias}/imagenes/{idImagen:int}", async (string alias, int i
 
 app.MapImagenesProducto();
 app.MapLogoTienda();
+app.MapBannerTienda();
 app.MapTiendasCerca();
 app.MapPedidosTienda();
 app.MapOpenGraphTienda();

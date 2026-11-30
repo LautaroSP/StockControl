@@ -17,7 +17,7 @@ import { DialogoService } from '../servicios/dialogo.service';
       <p class="error">{{ error }}</p>
     }
     <section class="panel">
-      <table class="data">
+      <table class="data tabla-proveedores">
         <thead>
           <tr>
             <th>Nombre</th>
@@ -34,11 +34,11 @@ import { DialogoService } from '../servicios/dialogo.service';
           @for (p of proveedores; track p.id) {
             <tr>
               <td><a [routerLink]="['/proveedores', p.id]">{{ p.nombre }}</a></td>
-              <td>{{ p.tipoProductos }}</td>
-              <td>{{ p.telefono }}</td>
-              <td class="num">{{ p.cantidadProductos }}</td>
-              <td>{{ p.ultimaOrden ? fecha(p.ultimaOrden) : '—' }}</td>
-              <td>{{ p.activo ? 'Activo' : 'Inactivo' }}</td>
+              <td><span class="eti">Tipo de productos</span>{{ p.tipoProductos }}</td>
+              <td><span class="eti">WhatsApp</span>{{ p.telefono }}</td>
+              <td class="num"><span class="eti">Productos</span>{{ p.cantidadProductos }}</td>
+              <td><span class="eti">Última orden</span>{{ p.ultimaOrden ? fecha(p.ultimaOrden) : '—' }}</td>
+              <td><span class="eti">Estado</span>{{ p.activo ? 'Activo' : 'Inactivo' }}</td>
               <td>
                 @if (p.activo) {
                   <a class="btn btn-primary" style="text-decoration:none" [routerLink]="['/proveedores', p.id]" fragment="orden">Nueva orden</a>

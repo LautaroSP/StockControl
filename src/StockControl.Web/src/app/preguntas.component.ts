@@ -27,7 +27,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
       </details>
       <details class="panel">
         <summary>¿La tienda online tiene costo?</summary>
-        <p>Viene con el abono. Por cada pedido online hay un cargo de gestión, y el local elige si lo paga el comprador.</p>
+        <p>Es gratis: viene con el abono y no se cobra aparte. Por cada pedido concretado hay una gestión de $ 500. El dueño elige si la paga él o el comprador. Un pedido cancelado no la paga.</p>
       </details>
       <details class="panel">
         <summary>¿Hay que instalar algo?</summary>

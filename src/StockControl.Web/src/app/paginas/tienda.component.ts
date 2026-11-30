@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -16,10 +17,13 @@ import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
 const FILAS_POR_CARGA = 4;
 const ANCHO_MIN_TARJETA = 200;
 const GAP_GRILLA = 12;
+const ANCHO_TARJETA_CARRUSEL = 220;
+const HUECO_CARRUSEL = 12;
+const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
 
 @Component({
     selector: 'sc-tienda',
-    imports: [FormsModule, RouterLink, TemaComponent, MapaComponent, NoEncontradaComponent, PieTiendaComponent, ContactoTiendaComponent, IconoComponent, PanelCarritoTiendaComponent],
+    imports: [NgTemplateOutlet, FormsModule, RouterLink, TemaComponent, MapaComponent, NoEncontradaComponent, PieTiendaComponent, ContactoTiendaComponent, IconoComponent, PanelCarritoTiendaComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
     @if (noEncontrada) {
@@ -27,6 +31,11 @@ const GAP_GRILLA = 12;
     }
     @if (tienda; as t) {
       <div class="tienda" [class.tienda-con-carrito]="t.vista === 'catalogo' && carritoAbierto" [class.tienda-marca]="!!propio(t.colorMarca)" [class.tienda-fondo]="!!propio(t.colorFondo)" [class.tienda-ficha]="!!propio(t.colorFicha)" [style.--acento]="propio(t.colorMarca)" [style.--fondo]="propio(t.colorFondo)" [style.--tinta]="propio(t.colorFondo) ? tinta(t) : null" [style.--ficha]="propio(t.colorFicha)" [style.--tinta-ficha]="propio(t.colorFicha) ? tintaFicha(t) : null">
+        @if (t.vista === 'catalogo' && t.banner) {
+          <div class="tienda-banner" [class.estirado]="t.ajusteBanner === 'estirado'" [class.centrado]="t.ajusteBanner === 'centrado'" [class.izquierda]="t.ajusteBanner === 'izquierda'" [class.derecha]="t.ajusteBanner === 'derecha'">
+            <img [src]="urlBanner(t.banner)" alt="" />
+          </div>
+        }
         <header class="tienda-cabecera">
           <h1>{{ t.nombre }}</h1>
           <div class="row">
@@ -85,6 +94,27 @@ const GAP_GRILLA = 12;
             </div>
           }
 
+          @if (destacados.length > 0) {
+            <section class="tienda-destacados" aria-roledescription="carrusel" aria-label="Productos destacados"
+                     (mouseenter)="pausaCarrusel = true" (mouseleave)="pausaCarrusel = false"
+                     (focusin)="pausaCarrusel = true" (focusout)="pausaCarrusel = false">
+              <h2>Productos destacados</h2>
+              <div class="carrusel">
+                <button class="carrusel-flecha" type="button" aria-label="Anterior" [disabled]="topeCarrusel === 0" (click)="moverCarrusel(-1)">‹</button>
+                <div class="carrusel-ventana">
+                  <ul class="carrusel-pista" [style.transform]="'translateX(-' + indiceCarrusel * pasoCarrusel + 'px)'">
+                    @for (p of destacados; track p.id) {
+                      <li class="panel">
+                        <ng-container [ngTemplateOutlet]="tarjeta" [ngTemplateOutletContext]="{ p: p }" />
+                      </li>
+                    }
+                  </ul>
+                </div>
+                <button class="carrusel-flecha" type="button" aria-label="Siguiente" [disabled]="topeCarrusel === 0" (click)="moverCarrusel(1)">›</button>
+              </div>
+            </section>
+          }
+
           <div class="tienda-cuerpo" [class.tienda-cuerpo-menu]="t.filtroCategorias === 'menu' && t.categorias.length > 0">
             @if (t.filtroCategorias === 'menu' && t.categorias.length > 0) {
               <aside class="tienda-menu-categorias" aria-label="Categorías">
@@ -117,9 +147,7 @@ const GAP_GRILLA = 12;
               @if (productos.length === 0 && !cargando) {
                 <p class="meta">{{ busqueda || categorias.size ? 'No hay productos con esa búsqueda.' : 'Todavía no hay productos publicados.' }}</p>
               }
-              <ul class="tienda-productos">
-                @for (p of productos; track p.id) {
-                  <li class="panel">
+              <ng-template #tarjeta let-p="p">
                     @if (fotoActual(p); as foto) {
                       @if (fotoRota(foto.id)) {
                         <span class="tienda-foto tienda-foto-vacia">Sin imagen</span>
@@ -158,6 +186,11 @@ const GAP_GRILLA = 12;
                     } @else {
                       <button class="btn btn-primary" type="button" [disabled]="!p.hayStock" (click)="poner(p.id, 1)">Agregar</button>
                     }
+              </ng-template>
+              <ul class="tienda-productos">
+                @for (p of productos; track p.id) {
+                  <li class="panel">
+                    <ng-container [ngTemplateOutlet]="tarjeta" [ngTemplateOutletContext]="{ p: p }" />
                   </li>
                 }
               </ul>
@@ -188,6 +221,11 @@ export class TiendaComponent implements OnInit, OnDestroy {
   tienda: TiendaPublicaDto | null = null;
   noEncontrada = false;
   productos: ProductoTiendaDto[] = [];
+  destacados: ProductoTiendaDto[] = [];
+  indiceCarrusel = 0;
+  pausaCarrusel = false;
+  readonly pasoCarrusel = PASO_CARRUSEL;
+  private timerCarrusel?: ReturnType<typeof setInterval>;
   fotoElegida: Record<number, number> = {};
   private fotosRotas = new Set<number>();
   busqueda = '';
@@ -204,7 +242,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
   unidades = 0;
   cantidades: Record<number, number> = {};
   cotizacion: CotizacionTiendaDto | null = null;
-  carritoAbierto = true;
+  carritoAbierto = !window.matchMedia('(max-width: 800px)').matches;
   readonly maximo = MAXIMO_POR_PRODUCTO;
   readonly tinta = tintaDe;
   readonly tintaFicha = tintaDeFicha;
@@ -267,8 +305,12 @@ export class TiendaComponent implements OnInit, OnDestroy {
     this.api.tienda(this.alias).subscribe({
       next: (t) => {
         this.tienda = t;
+        this.destacados = t.destacados ?? [];
         document.title = t.nombre;
-        if (t.vista === 'catalogo') this.cargar();
+        if (t.vista === 'catalogo') {
+          this.cargar();
+          setTimeout(() => this.programarCarrusel());
+        }
       },
       error: (e) => {
         if (e.status === 404) this.noEncontrada = true;
@@ -279,6 +321,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.espera);
+    clearInterval(this.timerCarrusel);
     document.title = this.tituloAnterior;
   }
 
@@ -309,6 +352,33 @@ export class TiendaComponent implements OnInit, OnDestroy {
     else elegidas.add(id);
     this.categorias = elegidas;
     this.buscar();
+  }
+
+  @HostListener('window:resize')
+  alRedimensionar(): void {
+    if (this.indiceCarrusel > this.topeCarrusel) this.indiceCarrusel = this.topeCarrusel;
+  }
+
+  get topeCarrusel(): number {
+    const ventana = document.querySelector('.carrusel-ventana') as HTMLElement | null;
+    const ancho = ventana?.clientWidth || Math.max(ANCHO_TARJETA_CARRUSEL, window.innerWidth - 140);
+    const cupos = Math.max(1, Math.floor((ancho + HUECO_CARRUSEL) / PASO_CARRUSEL));
+    return Math.max(0, this.destacados.length - cupos);
+  }
+
+  moverCarrusel(delta: number): void {
+    const tope = this.topeCarrusel;
+    if (tope === 0) return;
+    this.indiceCarrusel = (this.indiceCarrusel + delta + tope + 1) % (tope + 1);
+  }
+
+  private programarCarrusel(): void {
+    clearInterval(this.timerCarrusel);
+    if (this.destacados.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.timerCarrusel = setInterval(() => {
+      if (this.pausaCarrusel || document.visibilityState === 'hidden' || this.topeCarrusel === 0) return;
+      this.indiceCarrusel = (this.indiceCarrusel + 1) % (this.topeCarrusel + 1);
+    }, 4500);
   }
 
   @HostListener('window:scroll')
@@ -386,6 +456,10 @@ export class TiendaComponent implements OnInit, OnDestroy {
 
   urlLogo(logo: string): string {
     return this.api.urlLogoTienda(this.alias, logo);
+  }
+
+  urlBanner(banner: string): string {
+    return this.api.urlBannerTienda(this.alias, banner);
   }
 
   precio(n: number): string {

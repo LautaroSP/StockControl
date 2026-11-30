@@ -81,13 +81,31 @@ Estados: **sí** · **no** · **parcial** (hay código, no cierra la tarjeta).
 | 65 | 64 | [Recuperar contraseña](64-recuperar-clave.md) | sí | `/recuperar` desde el login. Dueño y socio: link de un uso por mail, 10 minutos, hash en la base, corta sesiones. Respuesta igual exista o no la cuenta. El empleado sigue con el reseteo del dueño. Requiere migración `RecuperarClave` |
 | 66 | 65 | [Aumento: redondeo, vista previa y deshacer](65-aumento-redondeo-deshacer.md) | sí | Redondeo siempre para arriba a 10, 50 o 100 (solo precio). Vista previa antes de aplicar. Historial por aumento. Deshacer solo el último, sin pisar lo tocado después. Requiere migración `AumentoHistorial` (aplicar a la base) |
 | 67 | 66 | [Aumento por proveedor y lista en Excel](66-aumento-proveedor-excel.md) | sí | Alcance proveedor. Excel por código de barras, costo por pack ÷ unidades, precio con factor del local o el propio. No crea productos ni suma stock |
-| 68 | 67 | [Factura electrónica (ARCA)](67-factura-arca.md) | parcial | Monotributo, Factura C, certificado delegado a StockControl. Por venta o global desde Cajas cerradas; dueño y socio. Falta: homologar el cliente WSAA/WSFEv1 con certificado real, confirmar el tope, CAE y QR en el ticket, botón al cerrar |
+| 68 | 67 | [Factura electrónica (ARCA)](67-factura-arca.md) | parcial | Pantallas ocultas hasta revisar lo legal (menú y Cajas). El código sigue. Falta: homologar WSAA/WSFEv1, tope, CAE y QR en el ticket |
 | 69 | 68 | [Caja sin conexión](68-caja-sin-conexion.md) | sí | Efectivo y medios manuales sin internet, IndexedDB, sincroniza sin duplicar. El cierre espera a sincronizar. Sin service worker: la app tiene que haber cargado antes con red |
 | 71 | 70 | [Tienda: ofertas, dos columnas y ficha](70-tienda-ofertas-ficha.md) | sí | Ofertas marcadas «también en la tienda», ficha con descripción opcional, orden, vista previa del link con logo, aviso de tienda cerrada por abono |
 | 72 | 71 | [Configuración inicial](71-configuracion-inicial.md) | sí | La primera vez que el dueño entra a un local abre Configuración. Guardar deja el paso hecho y va a la caja. Los locales que ya operaban quedan marcados. Requiere migración `ConfiguracionInicial` |
+| 73 | 72 | [Tienda: banner y destacados](72-tienda-banner-destacados.md) | sí | Banner 1080 × 360 arriba de todo (estirado, centrado, izquierda o derecha) y carrusel de hasta 10 publicados. Se marcan en Productos. Requiere migración `BannerYDestacados` |
+| 74 | 73 | [Caja: no saltar al lector](73-caja-movil-volver-arriba.md) | sí | En ≤980 px el foco del scanner no mueve el scroll. Botón flotante Volver arriba. El escritorio sigue igual |
+| 75 | 74 | [Categorías en el celular](74-categorias-movil.md) | sí | La fila cabe: Subcategoría, Editar y Eliminar no quedan afuera |
+| 76 | 75 | [Ofertas en el celular](75-ofertas-movil.md) | sí | Editar y Borrar entran en el ancho |
+| 77 | 76 | [Combos en el celular](76-combos-movil.md) | sí | Editar y Borrar entran en el ancho |
+| 78 | 77 | [Informes: detalle en el celular](77-informes-detalle-movil.md) | sí | El cuadro de la venta y Reimprimir, Copiar, Anular y Cerrar entran en la pantalla |
+| 79 | 78 | [Cajas: listado en el celular](78-cajas-listado-movil.md) | sí | Puesto, fecha, quién, tickets y total se leen enteros |
+| 80 | 79 | [Cajas: detalle en el celular](79-cajas-detalle-movil.md) | sí | Ver detalles y la lista de ventas de la caja entran en la pantalla |
+| 81 | 80 | [Estadísticas: pestañas en el celular](80-estadisticas-pestanas-movil.md) | sí | Rendimiento general y Ventas del día, juntas y del mismo tamaño |
+| 82 | 81 | [Estadísticas: sacar stock bajo](81-estadisticas-sin-stock-bajo.md) | sí | Se va el bloque Stock bajo actual, en escritorio y celular. El filtro de Productos queda |
+| 83 | 82 | [Menú: chevron](82-menu-chevron.md) | sí | La flecha de los grupos usa el color del texto del menú |
+| 84 | 83 | [Proveedores en el celular](83-proveedores-movil.md) | sí | La fila y Nueva orden entran en el ancho |
+| 85 | 84 | [Usuarios en el celular](84-usuarios-movil.md) | sí | Editar, Desactivar, Reiniciar clave y Cerrar sesiones entran en el ancho |
+| 86 | 85 | [Medios de pago en el celular](85-medios-pago-movil.md) | sí | Cobro, descuento y Editar o Desactivar entran en el ancho |
 
 ## Log
 
+- 2026-11-30 · 73–85 · sí · En el celular la caja no salta al lector y tiene Volver arriba. Categorías, ofertas, combos, proveedores, usuarios y medios entran en el ancho. El detalle de Informes y el de Cajas también. En Estadísticas las dos vistas van juntas y sale Stock bajo actual. La flecha del menú usa el color del texto. Siguiente sigue en 57
+- 2026-11-30 · 73–85 · no · Alta de la revisión mobile: la caja no salta al lector y suma Volver arriba; categorías, ofertas, combos, proveedores, usuarios y medios dejan de salirse; el detalle de Informes y el de Cajas entran en la pantalla; en Estadísticas las dos vistas se acomodan y sale Stock bajo actual; la flecha del menú pasa al color del texto
+- 2026-11-30 · 72 Tienda: banner y destacados · sí · Banner de punta a punta (1080 × 360, estirado o al tamaño real) arriba de la ficha y el mapa. Carrusel de hasta 10 publicados, fichas de 220 px, flechas y avance solo. Columna Destacado en Productos. Requiere migración `BannerYDestacados`
+- 2026-11-28 · 67 Factura electrónica (ARCA) · parcial · Pantallas ocultas (menú Configuración y Cajas cerradas) hasta revisar el encuadre legal. La ruta `/facturacion` no se publica. Dominio, endpoints y tests quedan
 - 2026-11-26 · 56 Tiendas: cerca tuyo · sí · `/tiendas` con mapa, popup de lugar (ubicación actual o dirección) y grilla de fichas. `AparecerEnTiendas` nace tildada. Función `tiendas_publicas`. Tope 30. La barra de productos queda para la 57. Requiere migración `TiendasCerca`
 - 2026-11-26 · 56 Tiendas: cerca tuyo · ajuste · Al entrar sin lugar guardado, un popup pide la ubicación actual o una dirección. La barra bajo el mapa es el buscador de productos (57). Las tiendas van en una grilla de fichas
 - 2026-11-26 · 71 Configuración inicial · sí · `Local.ConfiguracionGuardada`. Nace en falso (registro, alta, contratar); la migración marca los que ya existen. El dueño entra a `/configuracion` hasta guardar; el primer guardado abre la caja. Socio y empleado no se redirigen. Requiere migración `ConfiguracionInicial`. Falta probar el ingreso en el navegador (Docker sigue con la imagen anterior)

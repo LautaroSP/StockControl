@@ -23,7 +23,7 @@ const PANTALLAS = [
       <nav class="landing-nav">
         <a class="brand" href="#inicio">
           <strong>StockControl</strong>
-          <span>Caja y stock en el navegador</span>
+          <span>Caja, stock y tienda online</span>
         </a>
         <div class="nav-public">
           <a class="enlace" href="#recorrido">La app</a>
@@ -41,21 +41,19 @@ const PANTALLAS = [
       <main id="inicio">
         <section class="hero">
           <div>
-            <p class="eyebrow">7 días gratuitos</p>
-            <h1>Registrate y tené tu prueba gratuita.</h1>
+            <h1>Controlá tu negocio desde un solo lugar.</h1>
             <p class="lead">
-              Cargá productos, cobrá en el carrito, mirá las estadísticas y sumá empleados.
-              La caja tiene pasarela de Mercado Pago: generás un QR para el cobro, cobrás con el Point o usás un QR impreso.
-              Tiene modo claro y modo oscuro, y lo podés usar desde el celular.
-              Siete días para probar un local. Después, el abono se cobra con Mercado Pago.
+              Administrá tus ventas, stock, empleados y cuentas pendientes.
+              Cobrá con Mercado Pago y ofrecé tus productos desde tu propia tienda online.
             </p>
-            <div class="marca-mp">
-              <img class="logo-mp logo-mp-color" src="mercadopago.svg" alt="Mercado Pago" />
-              <img class="logo-mp logo-mp-pluma" src="mercadopago-claro.svg" alt="Mercado Pago" />
-            </div>
+            <ul class="promesas">
+              <li>7 días gratis</li>
+              <li>Sin instalar nada</li>
+              <li>Desde PC o celular</li>
+            </ul>
             <div class="row" style="margin-top:18px">
               <a class="btn btn-primary" routerLink="/registro" style="padding:12px 16px;font-size:15px">Crear cuenta gratis</a>
-              <a class="btn" routerLink="/login">Ya tengo cuenta</a>
+              <a class="btn" href="#recorrido">Ver cómo funciona</a>
             </div>
             <p class="meta" style="margin-top:14px">Un local durante la prueba. $ 14.999 por mes si seguís.</p>
           </div>
@@ -155,6 +153,19 @@ const PANTALLAS = [
         </section>
 
         <section class="features" aria-label="Qué incluye">
+          <h2 class="features-titulo">Caja, stock y tienda online</h2>
+          <article class="panel feat feat-principal">
+            <h3>Caja</h3>
+            <p>El carrito del mostrador: código, cantidades y total. Cobrá en efectivo o con Mercado Pago. Al cerrar la caja queda el resumen del turno.</p>
+          </article>
+          <article class="panel feat feat-principal">
+            <h3>Stock</h3>
+            <p>Cada producto tiene costo, precio y stock. Al cobrar, el stock baja. Si lo dejás rígido, no se vende lo que no hay.</p>
+          </article>
+          <article class="panel feat feat-principal">
+            <h3>Tienda online</h3>
+            <p>Una página con tu catálogo, el mapa y los pedidos. Está incluida en el abono. Solo se cobra una gestión por cada pedido concretado.</p>
+          </article>
           <article class="panel feat">
             <div class="marca-mp">
               <img class="logo-mp logo-mp-color" src="mercadopago.svg" alt="Mercado Pago" />
@@ -162,10 +173,6 @@ const PANTALLAS = [
             </div>
             <h3>Pasarela de pago</h3>
             <p>En el mostrador generás un QR para esa venta, cobrás con el Point o dejás un QR impreso en el puesto. Conectás la cuenta del local una vez. Ese dinero es de la venta, aparte del abono.</p>
-          </article>
-          <article class="panel feat">
-            <h3>Tienda online</h3>
-            <p>Cada local tiene su página con el catálogo. El comprador arma el carrito, elige retiro o envío y paga con Mercado Pago, transferencia o al recibir. Los pedidos te avisan en la app.</p>
           </article>
           <article class="panel feat">
             <h3>Ofertas y combos</h3>
@@ -206,8 +213,17 @@ const PANTALLAS = [
         </section>
 
         <section class="bloque" id="tienda">
-          <h2>Abrí tu tienda online gratis</h2>
-          <p class="lead" style="margin-top:0">Así la ve quien compra. Los datos de abajo son de ejemplo.</p>
+          <h2>Tu negocio también está abierto en Internet.</h2>
+          <p class="lead" style="margin-top:0">La tienda online es gratis. Viene con el abono del local y no se cobra aparte.</p>
+          <ul class="plan-lista">
+            <li>Catálogo de productos.</li>
+            <li>Pedidos desde el celular.</li>
+            <li>Retiro en el local o envío.</li>
+            <li>Medios de pago disponibles.</li>
+            <li>Información y ubicación del comercio.</li>
+          </ul>
+          <p>Por cada pedido concretado hay una gestión de $ 500. El dueño elige si la paga él o el comprador. Un pedido cancelado no la paga. Si el pedido es menor que $ 500, la gestión es el importe del pedido.</p>
+          <p class="meta">Así la ve quien compra. Los datos de abajo son de ejemplo.</p>
           <div class="muestra" aria-hidden="true">
             <div class="muestra-cabecera">
               <strong>Almacén del barrio</strong>
@@ -330,17 +346,25 @@ const PANTALLAS = [
 
         <section class="bloque" id="precio">
           <div class="panel pad">
-            <h2>La prueba y el abono</h2>
-            <p class="lead" style="margin-top:0">¡Tus primeros 7 días son gratis!</p>
-            <p>Si te gusta, te quedás por tan solo</p>
+            <p class="eyebrow">Plan comercial</p>
+            <h2>Un solo plan, todo lo necesario.</h2>
             <div class="price">$ 14.999 <small>/ mes por local</small></div>
+            <p class="meta">Los primeros 7 días son gratis, en un local. Después se abona el mes.</p>
+            <ul class="plan-lista">
+              <li>Caja y control de stock.</li>
+              <li>Empleados, sin cargo extra.</li>
+              <li>Estadísticas y cierre de caja.</li>
+              <li>Tienda online incluida.</li>
+              <li>Cobro con Mercado Pago en el mostrador.</li>
+              <li>Proveedores y cuentas pendientes.</li>
+            </ul>
+            <p>La tienda no suma otro abono. Por cada pedido concretado se cobra una gestión de $ 500, y el dueño elige si la paga él o el comprador.</p>
+            <p>Otro local es otro abono de $ 14.999, sin prueba. Se paga el mes o el débito automático con Mercado Pago, o se habla con <a href="#contacto">ventas</a>. Si el abono vence, ese local no puede cobrar hasta renovarlo.</p>
             <div class="marca-mp">
               <img class="logo-mp logo-mp-color" src="mercadopago.svg" alt="Mercado Pago" />
               <img class="logo-mp logo-mp-pluma" src="mercadopago-claro.svg" alt="Mercado Pago" />
             </div>
-            <p>Podés abonar desde Mercado Pago o, si no, contactándote con <a href="#contacto">ventas</a>.</p>
-            <p class="meta">Pago del mes o débito automático. Si el abono vence, ese local no puede cobrar hasta renovarlo.</p>
-            <a class="btn btn-primary" routerLink="/registro" style="margin-top:8px">Registrate y empezá la prueba</a>
+            <a class="btn btn-primary" routerLink="/registro" style="margin-top:8px">Probar gratis durante 7 días</a>
           </div>
         </section>
 
@@ -382,7 +406,7 @@ const PANTALLAS = [
       <footer class="site-foot" id="terminos">
         <h2>Términos y condiciones</h2>
         <div class="terminos">
-          <p>StockControl es el servicio de caja y stock. La prueba dura 7 días, en un local. Después, el abono es $ 14.999 por mes.</p>
+          <p>StockControl es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después, el abono es $ 14.999 por mes. La tienda está incluida: cada pedido concretado tiene una gestión de $ 500, a cargo del dueño o del comprador.</p>
           <p><a routerLink="/terminos">Leer los términos</a> y la <a routerLink="/privacidad">política de privacidad</a>.</p>
         </div>
         <div class="foot-row">
@@ -441,7 +465,7 @@ export class LandingComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    document.title = 'StockControl — caja y stock para tu local';
+    document.title = 'StockControl — caja, stock y tienda online';
     this.api.contactoVentas().subscribe({
       next: (r) => {
         this.telefono = r.telefono;

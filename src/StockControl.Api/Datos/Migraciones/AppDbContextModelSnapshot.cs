@@ -1321,6 +1321,13 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<string>("AjusteBanner")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("centrado");
+
                     b.Property<string>("AliasCbuTienda")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1336,6 +1343,10 @@ namespace StockControl.Api.Datos.Migraciones
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
+
+                    b.Property<string>("BannerTienda")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("CbuTienda")
                         .IsRequired()
@@ -2170,6 +2181,11 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<string>("Descripcion")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("Destacado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTimeOffset?>("FechaModificacion")
                         .HasColumnType("timestamp with time zone");

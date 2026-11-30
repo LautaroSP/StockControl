@@ -97,6 +97,56 @@ public class ServicioCatalogoTiendaTests
     }
 
     [Fact]
+    public void Ocultar_un_destacado_lo_saca_del_carrusel()
+    {
+        var producto = Producto(1);
+        producto.Destacado = true;
+
+        ServicioCatalogoTienda.Publicar(producto, false);
+
+        Assert.False(producto.Publicado);
+        Assert.False(producto.Destacado);
+    }
+
+    [Fact]
+    public void Destacar_sin_publicar_se_rechaza()
+    {
+        var producto = Producto(1, publicado: false);
+
+        Assert.Throws<ErrorNegocio>(() => ServicioCatalogoTienda.Destacar(producto, true, 0));
+        Assert.False(producto.Destacado);
+    }
+
+    [Fact]
+    public void Destacar_el_onceavo_se_rechaza_y_repetir_uno_no_suma()
+    {
+        var nuevo = Producto(11);
+        var ya = Producto(1);
+        ya.Destacado = true;
+
+        Assert.Throws<ErrorNegocio>(() => ServicioCatalogoTienda.Destacar(nuevo, true, ServicioCatalogoTienda.MaximoDestacados));
+        Assert.False(nuevo.Destacado);
+
+        ServicioCatalogoTienda.Destacar(ya, true, ServicioCatalogoTienda.MaximoDestacados);
+        Assert.True(ya.Destacado);
+
+        ServicioCatalogoTienda.Destacar(ya, false, ServicioCatalogoTienda.MaximoDestacados);
+        Assert.False(ya.Destacado);
+    }
+
+    [Fact]
+    public void Destacados_son_los_publicados_marcados_hasta_diez()
+    {
+        var productos = Enumerable.Range(1, 12).Select(id => Producto(id, nombre: $"P{id:00}")).ToArray();
+        foreach (var producto in productos) producto.Destacado = true;
+        productos[11].Publicado = false;
+
+        var ids = ServicioCatalogoTienda.Destacados(productos.AsQueryable(), 1).Select(p => p.Id).ToList();
+
+        Assert.Equal(Enumerable.Range(1, 10), ids);
+    }
+
+    [Fact]
     public void Busca_por_nombre_sin_importar_mayusculas()
     {
         var productos = new[] { Producto(1, nombre: "Coca Cola 1.5 lt"), Producto(2, nombre: "Pepsi") };

@@ -19,6 +19,8 @@ public class Producto
     public DateTimeOffset? FechaModificacion { get; set; }
     public string UsuarioModificacion { get; set; } = "";
     public bool Publicado { get; set; }
+    /// <summary>Sale en el carrusel de la tienda. Como máximo ServicioCatalogoTienda.MaximoDestacados, y solo si está publicado.</summary>
+    public bool Destacado { get; set; }
     /// <summary>Texto plano opcional para la ficha de la tienda. Hasta ServicioCatalogoTienda.LargoMaximoDescripcion.</summary>
     public string? Descripcion { get; set; }
 

@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ApiService, ConfiguracionTiendaDto, ImagenTiendaDto, LugarEncontradoDto, ProductoTiendaDto, VistaTienda } from '../servicios/api.service';
+import { AjusteBanner, ApiService, ConfiguracionTiendaDto, ImagenTiendaDto, LugarEncontradoDto, ProductoTiendaDto, VistaTienda } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { IconoComponent } from '../icono.component';
 import { MapaComponent, Ubicacion } from '../mapa.component';
@@ -9,6 +9,8 @@ import { BOTON_STOCK, FICHA_STOCK, FONDO_STOCK, hexDe, textoClaro } from '../ser
 
 const CENTRO_POR_DEFECTO: Ubicacion = { latitud: -34.603722, longitud: -58.381592 };
 const LADO_LOGO = 200;
+const ANCHO_BANNER = 1080;
+const ALTO_BANNER = 360;
 const MAXIMO_BYTES_LOGO = 20 * 1024 * 1024;
 
 async function achicarLogo(archivo: File): Promise<string> {
@@ -21,6 +23,19 @@ async function achicarLogo(archivo: File): Promise<string> {
   contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
   imagen.close();
   return lienzo.toDataURL('image/png');
+}
+
+async function achicarBanner(archivo: File): Promise<string> {
+  const imagen = await createImageBitmap(archivo);
+  const escala = Math.min(1, ANCHO_BANNER / imagen.width, ALTO_BANNER / imagen.height);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.max(1, Math.round(imagen.width * escala));
+  lienzo.height = Math.max(1, Math.round(imagen.height * escala));
+  const contexto = lienzo.getContext('2d')!;
+  contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+  imagen.close();
+  const png = archivo.type === 'image/png';
+  return lienzo.toDataURL(png ? 'image/png' : 'image/jpeg', png ? undefined : 0.85);
 }
 
 const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
@@ -163,7 +178,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         <p class="meta">Sin ubicación no hay mapa ni dirección en la tienda.</p>
       }
 
-      <p class="meta">Productos publicados: {{ publicados }}. Se eligen en Productos.</p>
+      <p class="meta">Productos publicados: {{ publicados }}. Se eligen en Productos. Hasta 10 pueden ir destacados: salen en el carrusel, arriba del catálogo.</p>
 
       <h2>Logo</h2>
       <p class="hint">Se achica para entrar en 200 × 200, sin deformarlo. Queda centrado en la ficha de dirección, arriba del texto y del botón.</p>
@@ -179,6 +194,30 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
           <button class="btn" type="button" (click)="quitarLogo()" [disabled]="subiendoLogo">Quitar logo</button>
         }
       </div>
+
+      <h2>Banner</h2>
+      <p class="hint">Arriba de todo, de punta a punta. Entra en 1080 × 360, sin agrandarlo ni deformarlo. Un PNG transparente (un logo) se ve al tamaño real. Una foto puede estirarse a todo el ancho.</p>
+      @if (banner && aliasGuardado) {
+        <div class="banner-previa" [class.estirado]="ajusteBanner === 'estirado'" [class.centrado]="ajusteBanner === 'centrado'" [class.izquierda]="ajusteBanner === 'izquierda'" [class.derecha]="ajusteBanner === 'derecha'">
+          <img [src]="urlBanner()" alt="Banner de la tienda" />
+        </div>
+      }
+      <div class="row">
+        <label class="btn">
+          {{ subiendoBanner ? 'Subiendo…' : 'Subir banner' }}
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="subirBanner($event)" [disabled]="subiendoBanner" />
+        </label>
+        @if (banner) {
+          <button class="btn" type="button" (click)="quitarBanner()" [disabled]="subiendoBanner">Quitar banner</button>
+        }
+      </div>
+      <fieldset class="ajuste-banner">
+        <legend>Cómo se muestra</legend>
+        <label class="check"><input type="radio" name="ajusteBanner" [checked]="ajusteBanner === 'estirado'" [disabled]="!banner || subiendoBanner" (change)="guardarAjuste('estirado')" /> Estirado, de punta a punta</label>
+        <label class="check"><input type="radio" name="ajusteBanner" [checked]="ajusteBanner === 'centrado'" [disabled]="!banner || subiendoBanner" (change)="guardarAjuste('centrado')" /> Centrado, tamaño real</label>
+        <label class="check"><input type="radio" name="ajusteBanner" [checked]="ajusteBanner === 'izquierda'" [disabled]="!banner || subiendoBanner" (change)="guardarAjuste('izquierda')" /> Izquierda, tamaño real</label>
+        <label class="check"><input type="radio" name="ajusteBanner" [checked]="ajusteBanner === 'derecha'" [disabled]="!banner || subiendoBanner" (change)="guardarAjuste('derecha')" /> Derecha, tamaño real</label>
+      </fieldset>
 
       <h2>Personalizar Tienda Online</h2>
       <p class="hint paleta-ayuda">Vacío es la paleta de StockControl. El fondo es la página, la ficha es la carta del producto y el texto de esa carta se lee sobre ese color.</p>
@@ -318,6 +357,18 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
     .vista-ficha .vista-atribucion { color: color-mix(in srgb, currentColor 72%, transparent); }
     .vista-pie { margin: 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 40%, transparent); font-size: 12px; }
     .logo-previa { max-width: 200px; max-height: 200px; object-fit: contain; display: block; margin: 0 0 12px; }
+    .banner-previa {
+      margin: 0 0 12px; display: flex; align-items: center; overflow: hidden;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 8px; max-height: 120px;
+    }
+    .banner-previa.estirado { height: 96px; }
+    .banner-previa.estirado img { width: 100%; height: 100%; object-fit: fill; }
+    .banner-previa.centrado { justify-content: center; }
+    .banner-previa.izquierda { justify-content: flex-start; }
+    .banner-previa.derecha { justify-content: flex-end; }
+    .banner-previa:not(.estirado) img { max-width: 100%; max-height: 120px; width: auto; height: auto; }
+    .ajuste-banner { border: 0; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+    .ajuste-banner legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
   `
 })
 export class ConfigTiendaComponent implements OnInit {
@@ -339,6 +390,9 @@ export class ConfigTiendaComponent implements OnInit {
   aliasGuardado = '';
   logo: string | null = null;
   subiendoLogo = false;
+  banner: string | null = null;
+  ajusteBanner: AjusteBanner = 'centrado';
+  subiendoBanner = false;
   vista: VistaTienda | null = null;
   publicados = 0;
   muestra: ProductoTiendaDto | null = null;
@@ -361,8 +415,10 @@ export class ConfigTiendaComponent implements OnInit {
   ngOnInit(): void {
     this.api.configuracionTienda().subscribe({
       next: (r) => {
-        const { vista, publicados, conImagen, mercadoPago, gestion, terminosTiendaVigentes, logo, ...form } = r;
+        const { vista, publicados, conImagen, mercadoPago, gestion, terminosTiendaVigentes, logo, banner, ajusteBanner, ...form } = r;
         this.logo = logo;
+        this.banner = banner;
+        this.ajusteBanner = ajusteBanner || 'centrado';
         this.form = { ...form, colorMarca: form.colorMarca ?? '', colorFondo: form.colorFondo ?? '', colorFicha: form.colorFicha ?? '' };
         this.aliasGuardado = form.alias;
         this.vista = vista;
@@ -409,6 +465,76 @@ export class ConfigTiendaComponent implements OnInit {
       error: (e) => {
         this.subiendoLogo = false;
         this.error = this.mensajeError(e, 'No se pudo subir el logo.');
+      }
+    });
+  }
+
+  urlBanner(): string {
+    return this.banner && this.aliasGuardado ? this.api.urlBannerTienda(this.aliasGuardado, this.banner) : '';
+  }
+
+  async subirBanner(evento: Event): Promise<void> {
+    const input = evento.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
+    if (archivo.size > MAXIMO_BYTES_LOGO) {
+      this.error = 'La imagen no puede superar 20 MB.';
+      return;
+    }
+    this.subiendoBanner = true;
+    this.error = '';
+    let imagen: string;
+    try {
+      imagen = await achicarBanner(archivo);
+    } catch {
+      this.subiendoBanner = false;
+      this.error = 'No se pudo leer la imagen. Probá con JPG o PNG.';
+      return;
+    }
+    this.api.subirBannerTienda(imagen, this.ajusteBanner).subscribe({
+      next: (r) => {
+        this.banner = r.banner;
+        this.ajusteBanner = r.ajusteBanner;
+        this.subiendoBanner = false;
+        this.mensaje = 'Banner guardado.';
+      },
+      error: (e) => {
+        this.subiendoBanner = false;
+        this.error = this.mensajeError(e, 'No se pudo subir el banner.');
+      }
+    });
+  }
+
+  guardarAjuste(ajuste: AjusteBanner): void {
+    if (!this.banner || ajuste === this.ajusteBanner) return;
+    const anterior = this.ajusteBanner;
+    this.ajusteBanner = ajuste;
+    this.api.guardarAjusteBanner(ajuste).subscribe({
+      next: (r) => {
+        this.ajusteBanner = r.ajusteBanner;
+        this.error = '';
+        this.mensaje = 'Banner actualizado.';
+      },
+      error: (e) => {
+        this.ajusteBanner = anterior;
+        this.error = this.mensajeError(e, 'No se pudo guardar cómo se muestra el banner.');
+      }
+    });
+  }
+
+  quitarBanner(): void {
+    this.subiendoBanner = true;
+    this.api.quitarBannerTienda().subscribe({
+      next: () => {
+        this.banner = null;
+        this.ajusteBanner = 'centrado';
+        this.subiendoBanner = false;
+        this.mensaje = 'Banner quitado.';
+      },
+      error: (e) => {
+        this.subiendoBanner = false;
+        this.error = this.mensajeError(e, 'No se pudo quitar el banner.');
       }
     });
   }

@@ -128,7 +128,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
   enCarrito = 0;
   unidades = 0;
   cotizacion: CotizacionTiendaDto | null = null;
-  carritoAbierto = true;
+  carritoAbierto = !window.matchMedia('(max-width: 800px)').matches;
   readonly maximo = MAXIMO_POR_PRODUCTO;
   readonly tinta = tintaDe;
   readonly tintaFicha = tintaDeFicha;

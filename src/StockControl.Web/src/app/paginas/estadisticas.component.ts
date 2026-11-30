@@ -1,10 +1,9 @@
-import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ApiService,
   ItemComparacionLocalDto,
   ItemMixPagoDto,
-  ItemStockBajoDto,
   ItemTopProductoDto,
   ItemVentaDelDiaDto,
   ItemVentaGrupoDto,
@@ -120,15 +119,15 @@ interface OpcionMes {
       </div>
 
       <section class="panel pad">
-        <div class="toolbar" style="padding:0 0 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+        <div class="toolbar barra-dia">
           <div>
             <strong>Productos vendidos hoy en todas las cajas</strong>
             <span class="meta" style="margin-left:8px">Ordenado por mayor cantidad de ventas</span>
           </div>
           <input
+            class="busqueda-dia"
             type="search"
             placeholder="Buscar por código o producto..."
-            style="width:260px"
             [(ngModel)]="filtroBusquedaDia"
           />
         </div>
@@ -136,13 +135,13 @@ interface OpcionMes {
         @if (ventasDiaFiltradas().length === 0) {
           <p class="meta" style="margin-top:8px">No se registraron ventas para los filtros actuales hoy.</p>
         } @else {
-          <table class="data">
+          <table class="data tabla-dia">
             <thead>
               <tr>
-                <th style="width:140px">Código</th>
+                <th class="col-codigo">Código</th>
                 <th>Nombre del producto</th>
-                <th class="num" style="width:180px">Cantidad de ventas</th>
-                <th class="num" style="width:160px">Stock restante</th>
+                <th class="num col-cant"><span class="solo-ancho">Cantidad de ventas</span><span class="solo-angosto">Cant.</span></th>
+                <th class="num col-stock"><span class="solo-ancho">Stock restante</span><span class="solo-angosto">Stock</span></th>
               </tr>
             </thead>
             <tbody>
@@ -372,9 +371,7 @@ interface OpcionMes {
         </div>
       </div>
 
-      <div class="split">
-        <!-- Ventas por Grupo de Precio -->
-        <section class="panel pad">
+      <section class="panel pad">
           <strong>Ventas por grupo de precio</strong>
           @if (resumen.ventasPorGrupo.length === 0) {
             <p class="meta" style="margin-top:8px">No hay ventas registradas.</p>
@@ -401,52 +398,10 @@ interface OpcionMes {
             </table>
           }
         </section>
-
-        <!-- Stock Bajo Actual -->
-        <section class="panel pad">
-          <div style="display:flex; justify-content:space-between; align-items:center">
-            <strong>Stock bajo actual</strong>
-            <span class="meta">{{ resumen.stockBajo.length }} en alerta</span>
-          </div>
-          @if (resumen.stockBajo.length === 0) {
-            <p class="meta" style="margin-top:8px">Todos los productos cuentan con stock superior al umbral.</p>
-          } @else {
-            <table class="data" style="margin-top:8px">
-              <thead>
-                <tr>
-                  @if (localSeleccionado === 'todos') {
-                    <th>Local</th>
-                  }
-                  <th>Código</th>
-                  <th>Producto</th>
-                  <th class="num">Stock</th>
-                  <th class="num">Umbral</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (b of stockVisible(); track b.idProducto) {
-                  <tr>
-                    @if (localSeleccionado === 'todos') {
-                      <td class="meta">{{ b.nombreLocal }}</td>
-                    }
-                    <td><code>{{ b.codigo }}</code></td>
-                    <td>{{ b.nombre }}</td>
-                    <td class="num" style="color:var(--danger); font-weight:bold">{{ b.cantidad }}</td>
-                    <td class="num meta">{{ b.umbral }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            @if (stockTope < resumen.stockBajo.length) {
-              <div #masStock style="height:1px"></div>
-            }
-          }
-        </section>
-      </div>
     }
   `
 })
-export class EstadisticasComponent implements OnInit, AfterViewChecked, OnDestroy {
+export class EstadisticasComponent implements OnInit {
   pestana: 'general' | 'dia' = 'dia';
   vistaTop: 'unidades' | 'dinero' = 'unidades';
 
@@ -463,11 +418,6 @@ export class EstadisticasComponent implements OnInit, AfterViewChecked, OnDestro
 
   cargando = false;
   error = '';
-  stockTope = 50;
-
-  @ViewChild('masStock') private masStock?: ElementRef<HTMLElement>;
-  private observador?: IntersectionObserver;
-  private elementoObservado?: HTMLElement;
 
   deuda: DeudaDto = { total: 0, porCliente: [] };
   resumen: ResumenEstadisticasDto = {
@@ -492,18 +442,12 @@ export class EstadisticasComponent implements OnInit, AfterViewChecked, OnDestro
 
   constructor(
     private readonly api: ApiService,
-    private readonly zona: NgZone,
     readonly sesion: SesionService
   ) {
     this.armarMeses();
   }
 
   ngOnInit(): void {
-    const raiz = document.querySelector('.main');
-    this.observador = new IntersectionObserver((entradas) => {
-      if (!entradas.some((e) => e.isIntersecting)) return;
-      this.zona.run(() => this.masStockBajo());
-    }, { root: raiz instanceof Element ? raiz : null, rootMargin: '160px' });
     this.localSeleccionado = this.sesion.idLocal() || '';
     this.api.locales().subscribe({
       next: ({ items: ls }) => {
@@ -517,40 +461,6 @@ export class EstadisticasComponent implements OnInit, AfterViewChecked, OnDestro
         this.cargar();
       }
     });
-  }
-
-  ngAfterViewChecked(): void {
-    const el = this.masStock?.nativeElement;
-    if (el === this.elementoObservado) return;
-    if (this.elementoObservado) this.observador?.unobserve(this.elementoObservado);
-    this.elementoObservado = el;
-    if (el) this.observador?.observe(el);
-  }
-
-  ngOnDestroy(): void {
-    this.observador?.disconnect();
-  }
-
-  stockVisible(): ItemStockBajoDto[] {
-    return this.resumen.stockBajo.slice(0, this.stockTope);
-  }
-
-  private masStockBajo(): void {
-    const total = this.resumen.stockBajo.length;
-    if (this.stockTope >= total) return;
-    this.stockTope = Math.min(this.stockTope + 50, total);
-    setTimeout(() => this.seguirSiSigueVisible());
-  }
-
-  private seguirSiSigueVisible(): void {
-    const el = this.masStock?.nativeElement;
-    if (!el || this.stockTope >= this.resumen.stockBajo.length) return;
-    const raiz = document.querySelector('.main');
-    const limite = raiz instanceof HTMLElement
-      ? raiz.getBoundingClientRect().bottom + 160
-      : window.innerHeight + 160;
-    if (el.getBoundingClientRect().top > limite) return;
-    this.masStockBajo();
   }
 
   armarMeses(): void {
@@ -620,7 +530,6 @@ export class EstadisticasComponent implements OnInit, AfterViewChecked, OnDestro
     this.api.estadisticas(params).subscribe({
       next: (resp) => {
         this.cargando = false;
-        this.stockTope = 50;
         this.resumen = resp.resumen || {
           totalVendido: 0,
           cantidadTickets: 0,

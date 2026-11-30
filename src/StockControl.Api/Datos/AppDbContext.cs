@@ -82,6 +82,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.ColorFondo).HasMaxLength(ServicioPaletaTienda.Largo);
             e.Property(x => x.ColorFicha).HasMaxLength(ServicioPaletaTienda.Largo);
             e.Property(x => x.LogoTienda).HasMaxLength(ServicioImagenesTienda.LargoMaximoArchivo);
+            e.Property(x => x.BannerTienda).HasMaxLength(ServicioImagenesTienda.LargoMaximoArchivo);
+            e.Property(x => x.AjusteBanner).HasMaxLength(20).HasDefaultValue(ServicioBannerTienda.Centrado);
             e.HasIndex(x => x.AliasTienda).IsUnique().HasFilter("\"AliasTienda\" IS NOT NULL");
             e.Property(x => x.EstadoTienda).HasMaxLength(20).HasDefaultValue(ServicioTienda.Inactiva);
             e.Property(x => x.Direccion).HasMaxLength(ServicioTienda.LargoMaximoDato).HasDefaultValue("");
@@ -150,6 +152,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.ValorGanancia).HasPrecision(14, 2);
             e.Property(x => x.UsuarioModificacion).HasMaxLength(80);
             e.Property(x => x.Descripcion).HasMaxLength(500);
+            e.Property(x => x.Destacado).HasDefaultValue(false);
             e.HasIndex(x => new { x.IdLocal, x.Publicado });
             e.HasOne<Categoria>().WithMany().HasForeignKey(x => x.IdCategoria).OnDelete(DeleteBehavior.SetNull);
             e.Ignore(x => x.EsGenerico);

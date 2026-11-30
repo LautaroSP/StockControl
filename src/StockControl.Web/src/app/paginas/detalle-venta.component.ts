@@ -22,11 +22,11 @@ import { VentaDetalleDto } from '../servicios/api.service';
           @for (l of t.lineas; track $index; let i = $index) {
             <tr>
               <td>{{ l.nombre }}@if (l.nota) { <span class="meta"> · {{ l.nota }}</span> }</td>
-              <td class="num">{{ l.cantidad }} × {{ dinero(l.precio) }}</td>
+              <td class="num"><span class="eti-det">Cant × precio</span>{{ l.cantidad }} × {{ dinero(l.precio) }}</td>
               @if (verCosto) {
-                <td class="num">{{ costo(i) }}</td>
+                <td class="num"><span class="eti-det">Costo</span>{{ costo(i) }}</td>
               }
-              <td class="num">{{ dinero(l.subTotal) }}</td>
+              <td class="num"><span class="eti-det">Subt</span>{{ dinero(l.subTotal) }}</td>
             </tr>
             @if (l.ahorro) {
               <tr>

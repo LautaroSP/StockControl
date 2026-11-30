@@ -21,12 +21,39 @@ public static class ServicioCatalogoTienda
     public static IQueryable<Producto> Publicables(IQueryable<Producto> productos) =>
         productos.Where(p => !p.ProductoSector && !p.Codigo.ToUpper().StartsWith("GENERIC-"));
 
+    public const int MaximoDestacados = 10;
+
     public static void Publicar(Producto producto, bool publicado)
     {
         if (publicado && !PuedePublicar(producto))
             throw new ErrorNegocio($"«{producto.Nombre}» no se puede publicar: sector y genérico no tienen precio fijo.");
         producto.Publicado = publicado;
+        if (!publicado) producto.Destacado = false;
     }
+
+    /// <summary>Marca o saca el carrusel. <paramref name="destacadosDelLocal"/> son los que ya están, sin contar este si ya lo estaba.</summary>
+    public static void Destacar(Producto producto, bool destacado, int destacadosDelLocal)
+    {
+        if (!destacado)
+        {
+            producto.Destacado = false;
+            return;
+        }
+        if (producto.Destacado) return;
+        if (!producto.Publicado || !PuedePublicar(producto))
+            throw new ErrorNegocio($"«{producto.Nombre}» tiene que estar publicado para destacarlo.");
+        if (destacadosDelLocal >= MaximoDestacados)
+            throw new ErrorNegocio($"La tienda admite hasta {MaximoDestacados} productos destacados.");
+        producto.Destacado = true;
+    }
+
+    /// <summary>Publicados marcados, por nombre, con tope.</summary>
+    public static IQueryable<Producto> Destacados(IQueryable<Producto> productos, int idLocal) =>
+        Publicables(productos)
+            .Where(p => p.IdLocal == idLocal && p.Publicado && p.Destacado)
+            .OrderBy(p => p.Nombre)
+            .ThenBy(p => p.Id)
+            .Take(MaximoDestacados);
 
     /// <summary>Publicados del local. Con categorías, solo los que tienen alguna de ellas como categoría efectiva.</summary>
     public static IQueryable<Producto> Publicados(

@@ -712,6 +712,31 @@ public class PublicarProductosPedido
     public bool Publicado { get; set; }
 }
 
+public class DestacarProductosPedido
+{
+    [Required, MinLength(1), MaxLength(ServicioCatalogoTienda.MaximoPorVez)]
+    public List<int> Ids { get; set; } = new();
+
+    public bool Destacado { get; set; }
+}
+
+public class BannerTiendaPedido
+{
+    /// <summary>Base64 de la imagen (acepta el prefijo data:image/...;base64,).</summary>
+    [Required]
+    public string Imagen { get; set; } = "";
+
+    /// <summary>estirado, centrado, izquierda o derecha. Vacío: centrado.</summary>
+    [MaxLength(20)]
+    public string? Ajuste { get; set; }
+}
+
+public class AjusteBannerPedido
+{
+    [Required, MaxLength(20)]
+    public string Ajuste { get; set; } = "";
+}
+
 /// <summary>0 en IdCategoria = sin categoría propia.</summary>
 public class AsignarCategoriaProductosPedido
 {

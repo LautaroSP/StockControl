@@ -16,7 +16,11 @@ public static class ProcesadorImagen
     public static ImagenPreparada PrepararLogo(byte[] origen) =>
         Preparar(origen, ServicioLogoTienda.Dimensiones);
 
-    static ImagenPreparada Preparar(byte[] origen, Func<int, int, (int Ancho, int Alto)> medidas)
+    /// <summary>El PNG de un logo conserva el fondo transparente.</summary>
+    public static ImagenPreparada PrepararBanner(byte[] origen) =>
+        Preparar(origen, ServicioBannerTienda.Dimensiones, transparencia: true);
+
+    static ImagenPreparada Preparar(byte[] origen, Func<int, int, (int Ancho, int Alto)> medidas, bool transparencia = false)
     {
         ServicioImagenesTienda.TipoReal(origen);
         using var datos = SKData.CreateCopy(origen);
@@ -26,9 +30,12 @@ public static class ProcesadorImagen
         using var leida = SKBitmap.Decode(codec) ?? throw new ErrorNegocio("No se pudo leer la imagen.");
         using var derecha = Orientar(leida, giro);
         var (ancho, alto) = medidas(derecha.Width, derecha.Height);
+        var destino = transparencia
+            ? new SKImageInfo(ancho, alto, SKColorType.Rgba8888, SKAlphaType.Premul)
+            : new SKImageInfo(ancho, alto);
         using var final = ancho == derecha.Width && alto == derecha.Height
             ? derecha.Copy()
-            : derecha.Resize(new SKImageInfo(ancho, alto), SKFilterQuality.High);
+            : derecha.Resize(destino, SKFilterQuality.High);
         if (final == null) throw new ErrorNegocio("No se pudo achicar la imagen.");
         using var imagen = SKImage.FromBitmap(final);
         using var codificada = imagen.Encode(SKEncodedImageFormat.Webp, Calidad)

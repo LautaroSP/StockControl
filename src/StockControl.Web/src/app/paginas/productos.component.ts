@@ -85,13 +85,14 @@ import { DialogoService } from '../servicios/dialogo.service';
             <th>Última modificación</th>
             @if (sesion.puedeConfigurarLocal()) {
               <th>Tienda</th>
+              <th>Destacado</th>
             }
           </tr>
         </thead>
         <tbody>
           @if (agrupar && sesion.esDueno()) {
             @for (seccion of secciones; track seccion.nombre) {
-              <tr><th colspan="11"><button class="colapsar" type="button" (click)="alternarSeccion(seccion.nombre)"><span class="flecha" [class.abierta]="!seccionesCerradas.has(seccion.nombre)">▸</span>{{ seccion.nombre }} ({{ seccion.productos.length }})</button></th></tr>
+              <tr><th colspan="12"><button class="colapsar" type="button" (click)="alternarSeccion(seccion.nombre)"><span class="flecha" [class.abierta]="!seccionesCerradas.has(seccion.nombre)">▸</span>{{ seccion.nombre }} ({{ seccion.productos.length }})</button></th></tr>
               @if (!seccionesCerradas.has(seccion.nombre)) {
                 @for (p of seccion.productos; track p.id) {
                   <ng-container [ngTemplateOutlet]="filaProducto" [ngTemplateOutletContext]="{ p: p }" />
@@ -125,6 +126,7 @@ import { DialogoService } from '../servicios/dialogo.service';
               <td><ng-container [ngTemplateOutlet]="celdaModificacion" [ngTemplateOutletContext]="{ p: p }" /></td>
               @if (sesion.puedeConfigurarLocal()) {
                 <td><ng-container [ngTemplateOutlet]="celdaTienda" [ngTemplateOutletContext]="{ p: p }" /></td>
+                <td><ng-container [ngTemplateOutlet]="celdaDestacado" [ngTemplateOutletContext]="{ p: p }" /></td>
               }
             </tr>
           }
@@ -146,6 +148,7 @@ import { DialogoService } from '../servicios/dialogo.service';
           <td><ng-container [ngTemplateOutlet]="celdaModificacion" [ngTemplateOutletContext]="{ p: p }" /></td>
           @if (sesion.puedeConfigurarLocal()) {
             <td><ng-container [ngTemplateOutlet]="celdaTienda" [ngTemplateOutletContext]="{ p: p }" /></td>
+            <td><ng-container [ngTemplateOutlet]="celdaDestacado" [ngTemplateOutletContext]="{ p: p }" /></td>
           }
         </tr>
       </ng-template>
@@ -162,6 +165,12 @@ import { DialogoService } from '../servicios/dialogo.service';
                [attr.aria-label]="'Publicar ' + p.nombre + ' en la tienda'"
                [title]="p.publicable ? 'Publicar en la tienda' : 'Sector y genérico no se publican'"
                (click)="$event.stopPropagation()" (change)="publicar(p, $any($event.target).checked)" />
+      </ng-template>
+      <ng-template #celdaDestacado let-p="p">
+        <input type="checkbox" [checked]="!!p.destacado" [disabled]="!p.publicado"
+               [attr.aria-label]="'Destacar ' + p.nombre"
+               title="Hasta 10 publicados. Sale en el carrusel de la tienda."
+               (click)="$event.stopPropagation()" (change)="destacar(p, $any($event.target).checked)" />
       </ng-template>
     </section>
     @if (sesion.esDueno()) {
@@ -589,11 +598,26 @@ export class ProductosComponent implements OnInit {
     this.api.publicarProductos([p.id], publicado).subscribe({
       next: () => {
         p.publicado = publicado;
+        if (!publicado) p.destacado = false;
         this.error = '';
         this.mostrar(publicado ? 'Publicado en la tienda' : 'Oculto en la tienda');
       },
       error: (err) => {
         this.error = typeof err.error === 'string' ? err.error : 'No se pudo cambiar la publicación.';
+        this.cargar();
+      }
+    });
+  }
+
+  destacar(p: ProductoDto, destacado: boolean): void {
+    this.api.destacarProductos([p.id], destacado).subscribe({
+      next: () => {
+        p.destacado = destacado;
+        this.error = '';
+        this.mostrar(destacado ? 'Destacado en la tienda' : 'Fuera de destacados');
+      },
+      error: (err) => {
+        this.error = typeof err.error === 'string' ? err.error : 'No se pudo cambiar el destacado.';
         this.cargar();
       }
     });

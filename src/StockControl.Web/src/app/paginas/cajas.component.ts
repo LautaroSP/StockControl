@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ApiService, CajaDetalleDto, EstadoFiscalCajaDto, CajaListaDto, GrupoUnificableDto, VentaDetalleDto, VentaListaDto } from '../servicios/api.service';
+import { ApiService, CajaDetalleDto, CajaListaDto, GrupoUnificableDto, VentaDetalleDto, VentaListaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { DetalleVentaComponent } from './detalle-venta.component';
@@ -16,7 +16,7 @@ import { DetalleVentaComponent } from './detalle-venta.component';
       <a class="btn" routerLink="/informes">Ir a Informes</a>
     </div>
     <section class="panel" style="margin-bottom:16px">
-      <div class="toolbar" style="padding:12px">
+      <div class="toolbar filtros-cajas" style="padding:12px">
         <input type="text" inputmode="numeric" placeholder="dd/mm/aaaa" [(ngModel)]="desde" />
         <input type="text" inputmode="numeric" placeholder="dd/mm/aaaa" [(ngModel)]="hasta" />
         <select [(ngModel)]="quien">
@@ -53,7 +53,7 @@ import { DetalleVentaComponent } from './detalle-venta.component';
         <p class="meta" style="padding:0 12px 12px">No hay cajas con esos filtros.</p>
       }
       @if (total > 0) {
-        <table class="data">
+        <table class="data lista-cierres">
           <thead>
             <tr>
               <th>Puesto</th>
@@ -75,6 +75,17 @@ import { DetalleVentaComponent } from './detalle-venta.component';
             }
           </tbody>
         </table>
+        <div class="lista-cierres-movil">
+          @for (c of items; track c.idCierre) {
+            <button class="ficha-cierre" type="button" (click)="abrir(c.idCierre)">
+              <span><span class="eti">Puesto</span>{{ c.nroCaja }}</span>
+              <span><span class="eti">Fecha</span>{{ fechaHora(c.fecha) }}</span>
+              <span><span class="eti">Quién</span>{{ c.nombreCierre }}</span>
+              <span><span class="eti">Tickets</span>{{ c.cantidadVentas }}</span>
+              <span><span class="eti">Total</span>{{ dinero(c.total) }}</span>
+            </button>
+          }
+        </div>
       }
     </section>
 
@@ -104,28 +115,13 @@ import { DetalleVentaComponent } from './detalle-venta.component';
             }
           </tbody>
         </table>
-        @if (sesion.puedeConfigurarLocal() && estadoFiscal) {
-          <div class="toolbar" style="padding:12px">
-            <strong style="font-size:14px">Factura electrónica</strong>
-            <span class="meta">
-              {{ estadoFiscal.facturadas }} facturadas · {{ estadoFiscal.sinFacturar }} sin facturar ({{ dinero(estadoFiscal.totalSinFacturar) }})
-            </span>
-            @if (estadoFiscal.sinFacturar > 0) {
-              <button class="btn" type="button" [disabled]="facturando" (click)="facturar('venta')">Una factura por venta</button>
-              <button class="btn btn-primary" type="button" [disabled]="facturando" (click)="facturar('global')">Una factura por la caja</button>
-            }
-          </div>
-          @if (mensajeFiscal) {
-            <p class="meta" style="padding:0 12px 12px">{{ mensajeFiscal }}</p>
-          }
-        }
         <div class="toolbar" style="padding:12px">
           <strong style="font-size:14px">Ventas de esta caja</strong>
         </div>
         @if (ventas.length === 0) {
           <p class="meta" style="padding:0 12px 12px">No hay ventas en este cierre.</p>
         } @else {
-          <table class="data">
+          <table class="data tabla-ventas-caja">
             <thead>
               <tr>
                 <th>Hora</th>
@@ -151,14 +147,14 @@ import { DetalleVentaComponent } from './detalle-venta.component';
 
     @if (venta) {
       <div class="modal-back show">
-        <div class="modal" style="max-width:520px">
+        <div class="modal modal-venta-caja">
           <h2 style="margin:0 0 8px;font-size:18px">Venta {{ hora(venta.fecha) }}</h2>
           <p class="meta">
             {{ venta.metodoPago }} · {{ dinero(venta.total) }}
             @if (venta.esTiendaOnline) { · <span class="badge">Tienda online</span> }
           </p>
           <sc-detalle-venta [venta]="venta" [verCosto]="sesion.esDueno()" />
-          <div class="row" style="margin-top:12px">
+          <div class="row cierre-modal" style="margin-top:12px">
             <button class="btn grow" type="button" (click)="venta = null">Cerrar</button>
           </div>
         </div>
@@ -181,9 +177,6 @@ export class CajasComponent implements OnInit {
   venta: VentaDetalleDto | null = null;
   error = '';
   cargando = false;
-  estadoFiscal: EstadoFiscalCajaDto | null = null;
-  mensajeFiscal = '';
-  facturando = false;
 
   constructor(private readonly api: ApiService, readonly sesion: SesionService, private readonly dialogo: DialogoService) {}
 
@@ -284,7 +277,6 @@ export class CajasComponent implements OnInit {
         this.detalle = d;
         this.venta = null;
         this.cargarVentas(idCierre);
-        this.cargarEstadoFiscal(idCierre);
       },
       error: () => (this.error = 'No se pudo abrir el detalle.')
     });
@@ -312,41 +304,8 @@ export class CajasComponent implements OnInit {
     return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   }
 
-  cargarEstadoFiscal(idCierre: number): void {
-    this.estadoFiscal = null;
-    this.mensajeFiscal = '';
-    if (!this.sesion.puedeConfigurarLocal()) return;
-    this.api.estadoFiscalCaja(idCierre).subscribe({
-      next: (e) => (this.estadoFiscal = e),
-      error: () => (this.estadoFiscal = null)
-    });
-  }
-
-  async facturar(modo: 'venta' | 'global'): Promise<void> {
-    const idCierre = this.detalle?.idCierre;
-    if (idCierre == null || this.facturando) return;
-    const texto = modo === 'global' ? 'una sola factura C por el total de las ventas sin facturar' : 'una factura C por cada venta sin facturar';
-    if (!await this.dialogo.confirmar(`¿Emitir ${texto}?`)) return;
-    this.facturando = true;
-    this.mensajeFiscal = '';
-    this.api.facturarCaja(idCierre, modo).subscribe({
-      next: (r) => {
-        const pendientes = r.comprobantes.filter((c) => c.estado === 'Pendiente').length;
-        const rechazados = r.comprobantes.filter((c) => c.estado === 'Rechazado').length;
-        this.mensajeFiscal = `${r.comprobantes.length} comprobantes · ${pendientes} pendientes · ${rechazados} rechazados · ${r.omitidas.length} ventas omitidas.`;
-        this.facturando = false;
-        this.cargarEstadoFiscal(idCierre);
-      },
-      error: (err) => {
-        this.mensajeFiscal = typeof err.error === 'string' ? err.error : 'No se pudo facturar.';
-        this.facturando = false;
-      }
-    });
-  }
-
   cerrarDetalle(): void {
     this.detalle = null;
-    this.estadoFiscal = null;
     this.ventas = [];
     this.venta = null;
   }

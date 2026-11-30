@@ -51,6 +51,18 @@ const SEGUNDOS_LECTOR = 10;
     .ayuda-wrap:hover .ayuda-texto,
     .ayuda-wrap:focus-within .ayuda-texto,
     .ayuda-texto.visible { display: block; }
+    @media (max-width: 980px) {
+      .volver-arriba {
+        position: fixed;
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        z-index: 15;
+        background: var(--panel);
+        color: var(--ink);
+        border-color: var(--line);
+        box-shadow: var(--shadow);
+      }
+    }
   `,
     template: `
     <div class="topbar">
@@ -348,6 +360,9 @@ const SEGUNDOS_LECTOR = 10;
     </div>
     }
     <div class="toast" [class.show]="toast">{{ toast }}</div>
+    @if (mostrarVolverArriba) {
+      <button class="btn volver-arriba" type="button" (click)="volverArriba()">Volver arriba</button>
+    }
     @if (ticket) {
       <sc-ticket [ticket]="ticket" [nombreLocal]="nombreTicket" [formato]="formatoTicket" [pendiente]="ticketPendiente" />
     }
@@ -357,6 +372,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly fijos = FIJOS;
   readonly segundosLector = SEGUNDOS_LECTOR;
   ayudaScanner = false;
+  mostrarVolverArriba = false;
   @ViewChild('lector') private lector?: ElementRef<HTMLInputElement>;
   @ViewChild('chkDesc') private chkDesc?: ElementRef<HTMLElement>;
   @ViewChild('btnCobrar') private btnCobrar?: ElementRef<HTMLButtonElement>;
@@ -658,9 +674,16 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.relojVista = setInterval(() => this.emitirVista(), 250);
   }
 
+  @HostListener('window:scroll')
+  @HostListener('window:resize')
+  alMoverVentana(): void {
+    this.actualizarVolverArriba();
+  }
+
   ngAfterViewInit(): void {
     this.focoLector();
     this.reiniciarOcio();
+    this.actualizarVolverArriba();
   }
 
   ngOnDestroy(): void {
@@ -1360,9 +1383,35 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     campo.select();
   }
 
+  volverArriba(): void {
+    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });
+  }
+
   private focoLector(): void {
     if (!this.puedeRobarFoco()) return;
-    this.lector?.nativeElement.focus();
+    const lector = this.lector?.nativeElement;
+    if (!lector) return;
+    if (!this.vistaAngosta()) {
+      lector.focus();
+      return;
+    }
+    const y = window.scrollY;
+    lector.focus({ preventScroll: true });
+    this.reponerScroll(y);
+    requestAnimationFrame(() => this.reponerScroll(y));
+  }
+
+  private vistaAngosta(): boolean {
+    return window.matchMedia('(max-width: 980px)').matches;
+  }
+
+  private reponerScroll(y: number): void {
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+
+  private actualizarVolverArriba(): void {
+    this.mostrarVolverArriba = this.vistaAngosta() && window.scrollY > 0;
   }
 
   private focoMedio(): void {

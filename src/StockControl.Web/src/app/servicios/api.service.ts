@@ -24,6 +24,8 @@ export interface ProductoDto {
   puedeModificarPrecio?: boolean;
   publicado?: boolean;
   publicable?: boolean;
+  /** Carrusel de la tienda. Hasta 10, y solo si está publicado. */
+  destacado?: boolean;
   /** Texto de la ficha de la tienda. Al guardar: vacío la borra. */
   descripcion?: string | null;
 }
@@ -33,6 +35,9 @@ export type OrdenTienda = 'nombre' | 'precio';
 export type EstadoTienda = 'inactiva' | 'activa' | 'pausada';
 
 export type VistaTienda = 'catalogo' | 'pausada' | 'cerrada';
+
+/** estirado llena el ancho. El resto muestra la imagen a su tamaño. */
+export type AjusteBanner = 'estirado' | 'centrado' | 'izquierda' | 'derecha';
 
 export interface ConfiguracionTiendaDto {
   alias: string;
@@ -100,6 +105,9 @@ export interface TiendaPublicaDto {
   colorFondo: string | null;
   colorFicha: string | null;
   logo: string | null;
+  banner: string | null;
+  ajusteBanner: AjusteBanner;
+  destacados: ProductoTiendaDto[];
   textoClaro: boolean;
   textoClaroFicha: boolean;
   vista: VistaTienda;
@@ -1267,7 +1275,7 @@ export class ApiService {
   }
 
   configuracionTienda() {
-    return this.http.get<ConfiguracionTiendaDto & { vista: VistaTienda | null; motivoCierre: 'abono' | 'gestion' | null; avisoCierre: string | null; publicados: number; conImagen: number; mercadoPago: boolean; gestion: number; terminosTiendaVigentes: boolean; logo: string | null }>(`${this.base}/configuracion/tienda`);
+    return this.http.get<ConfiguracionTiendaDto & { vista: VistaTienda | null; motivoCierre: 'abono' | 'gestion' | null; avisoCierre: string | null; publicados: number; conImagen: number; mercadoPago: boolean; gestion: number; terminosTiendaVigentes: boolean; logo: string | null; banner: string | null; ajusteBanner: AjusteBanner }>(`${this.base}/configuracion/tienda`);
   }
 
   subirLogoTienda(imagen: string) {
@@ -1280,6 +1288,22 @@ export class ApiService {
 
   urlLogoTienda(alias: string, logo: string): string {
     return `${this.base}/tienda/${encodeURIComponent(alias)}/logo?v=${encodeURIComponent(logo)}`;
+  }
+
+  subirBannerTienda(imagen: string, ajuste: AjusteBanner) {
+    return this.http.put<{ banner: string; ajusteBanner: AjusteBanner }>(`${this.base}/configuracion/tienda/banner`, { imagen, ajuste });
+  }
+
+  guardarAjusteBanner(ajuste: AjusteBanner) {
+    return this.http.put<{ ajusteBanner: AjusteBanner }>(`${this.base}/configuracion/tienda/banner/ajuste`, { ajuste });
+  }
+
+  quitarBannerTienda() {
+    return this.http.delete<void>(`${this.base}/configuracion/tienda/banner`);
+  }
+
+  urlBannerTienda(alias: string, banner: string): string {
+    return `${this.base}/tienda/${encodeURIComponent(alias)}/banner?v=${encodeURIComponent(banner)}`;
   }
 
   guardarConfiguracionTienda(tienda: ConfiguracionTiendaDto) {
@@ -1302,6 +1326,10 @@ export class ApiService {
 
   publicarProductos(ids: number[], publicado: boolean) {
     return this.http.put<{ actualizados: number }>(`${this.base}/productos/publicados`, { ids, publicado });
+  }
+
+  destacarProductos(ids: number[], destacado: boolean) {
+    return this.http.put<{ actualizados: number }>(`${this.base}/productos/destacados`, { ids, destacado });
   }
 
   asignarCategoriaProductos(ids: number[], idCategoria: number) {

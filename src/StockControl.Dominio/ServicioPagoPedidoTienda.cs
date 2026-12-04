@@ -122,4 +122,39 @@ public static class ServicioPagoPedidoTienda
         ServicioPedidosTienda.Anular(pedido, ahora);
         pedido.EstadoPago = Reembolsado;
     }
+
+    /// <summary>Resultado del reintegro por arrepentimiento: si hay que llamar a Mercado Pago y si anular la deuda de gestión.</summary>
+    public record ReintegroArrepentimiento(bool ReembolsarMp, bool AnularGestion);
+
+    /// <summary>
+    /// Pedido pagado y sin entregar: cancela con reembolso (libera stock).
+    /// Entregado o transferencia/efectivo: marca reembolsado sin tocar el stock ni la venta.
+    /// </summary>
+    public static ReintegroArrepentimiento ReintegrarPorArrepentimiento(PedidoTienda pedido, DateTimeOffset ahora)
+    {
+        var anularGestion = ServicioGestionTienda.GeneraDeuda(pedido) || pedido.EstadoPago == Pagado && pedido.Gestion > 0
+            && pedido.MedioPago is Transferencia or Coordinar;
+        if (pedido.MedioPago == MercadoPago && pedido.EstadoPago == Pagado)
+        {
+            if (pedido.Estado != ServicioPedidosTienda.Entregado && pedido.Estado != ServicioPedidosTienda.Cancelado)
+            {
+                CancelarConReembolso(pedido, ahora);
+                return new ReintegroArrepentimiento(true, false);
+            }
+
+            pedido.EstadoPago = Reembolsado;
+            pedido.Actualizado = ahora;
+            return new ReintegroArrepentimiento(true, false);
+        }
+
+        if (pedido.EstadoPago == Pagado)
+        {
+            pedido.EstadoPago = Reembolsado;
+            pedido.Actualizado = ahora;
+        }
+        else if (pedido.Estado != ServicioPedidosTienda.Cancelado && pedido.Estado != ServicioPedidosTienda.Entregado)
+            ServicioPedidosTienda.Anular(pedido, ahora);
+
+        return new ReintegroArrepentimiento(false, anularGestion);
+    }
 }

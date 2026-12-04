@@ -31,11 +31,12 @@ public static class AvisosMercadoPago
             return;
         }
 
-        ServicioAbono.ValidarPagoMp(pago.Estado, pago.Moneda, pago.Importe);
+        ServicioAbono.ValidarPagoMp(pago.Estado, pago.Moneda, pago.Importe, abono.Importe);
         var local = await db.Locales.FirstAsync(l => l.IdLocal == abono.IdLocal);
         if (abono.Origen == Abono.OrigenMp)
             ServicioAbono.ValidarPagoManual(local);
         ServicioAbono.Acreditar(local, abono, pago.Fecha ?? DateTimeOffset.UtcNow, id);
+        await MarcarDescuentoUsado(db, local.IdLocal, abono, pago.Fecha ?? DateTimeOffset.UtcNow);
         await db.SaveChangesAsync();
     }
 
@@ -55,14 +56,48 @@ public static class AvisosMercadoPago
         if (cobro.EstadoPago != "approved" || cobro.IdPago == null) return;
         var local = await db.Locales.FirstOrDefaultAsync(l => l.IdSuscripcionMp == cobro.IdSuscripcion);
         if (local == null || !ServicioAbono.RenuevaConDebito(local)) return;
-        if (await db.Abonos.IgnoreQueryFilters().AnyAsync(a => a.IdPagoMp == cobro.IdPago)) return;
-
-        ServicioAbono.ValidarPagoMp(cobro.EstadoPago, cobro.Moneda, cobro.Importe);
-        if (local.EstadoSuscripcion == ServicioAbono.DebitoPendiente)
-            local.EstadoSuscripcion = ServicioAbono.DebitoActivo;
-        var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenDebito, DateTimeOffset.UtcNow);
-        db.Abonos.Add(abono);
-        ServicioAbono.Acreditar(local, abono, cobro.Fecha ?? DateTimeOffset.UtcNow, cobro.IdPago);
+        var mensual = (await ConsultaPlanes.Todos(db)).FirstOrDefault(p => p.Tipo == PlanAbono.Mensual);
+        var ya = await db.Abonos.IgnoreQueryFilters().AnyAsync(a => a.IdPagoMp == cobro.IdPago);
+        if (!ya)
+        {
+            ServicioAbono.ValidarCobroDebito(cobro.EstadoPago, cobro.Moneda, cobro.Importe);
+            if (local.EstadoSuscripcion == ServicioAbono.DebitoPendiente)
+                local.EstadoSuscripcion = ServicioAbono.DebitoActivo;
+            var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenDebito, DateTimeOffset.UtcNow, cobro.Importe, 1, mensual?.Id);
+            db.Abonos.Add(abono);
+            ServicioAbono.Acreditar(local, abono, cobro.Fecha ?? DateTimeOffset.UtcNow, cobro.IdPago);
+            await db.SaveChangesAsync();
+            var descuento = await MarcarDescuentoUsado(db, local.IdLocal, abono, cobro.Fecha ?? DateTimeOffset.UtcNow);
+            if (descuento != null && cobro.IdPago != null)
+            {
+                var rebaja = ServicioCortes.Importe(descuento, mensual, cobro.Importe);
+                if (rebaja > 0)
+                {
+                    try { await mp.ReembolsarPago(cobro.IdPago, rebaja); }
+                    catch (Exception) { /* queda pendiente para el admin */ }
+                }
+                await db.SaveChangesAsync();
+            }
+        }
+        if (mensual == null || local.IdSuscripcionMp == null || local.EstadoSuscripcion is ServicioAbono.SinDebito or ServicioAbono.DebitoCancelado)
+            return;
+        var cobrados = ServicioPlanes.MesesCobrados(await ConsultaPlanes.Aprobados(db, local.IdLocal), mensual);
+        if (!ServicioPlanes.CortarDebito(mensual, cobrados, cobro.Importe)) return;
+        await mp.CancelarSuscripcion(local.IdSuscripcionMp);
+        local.EstadoSuscripcion = ServicioAbono.DebitoCancelado;
         await db.SaveChangesAsync();
+    }
+
+    private static async Task<DescuentoAbono?> MarcarDescuentoUsado(AppDbContext db, int idLocal, Abono abono, DateTimeOffset ahora)
+    {
+        var pendientes = await db.DescuentosAbono.IgnoreQueryFilters()
+            .Where(d => d.IdLocal == idLocal && d.Estado == DescuentoAbono.Pendiente)
+            .OrderBy(d => d.Creado)
+            .ToListAsync();
+        var descuento = ServicioCortes.Siguiente(pendientes);
+        if (descuento == null) return null;
+        ServicioCortes.Usar(descuento, abono, ahora);
+        abono.Descuento = Math.Max(abono.Descuento, ServicioCortes.Importe(descuento, null, abono.Importe));
+        return descuento;
     }
 }

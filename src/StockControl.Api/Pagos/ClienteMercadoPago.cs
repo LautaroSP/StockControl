@@ -46,7 +46,7 @@ public class ClienteMercadoPago
                 {
                     title = abono.Origen == Abono.OrigenGestion
                         ? $"StockControl · {nombreLocal} · gestión de la tienda"
-                        : $"StockControl · {nombreLocal} · 1 mes",
+                        : $"StockControl · {nombreLocal} · {(abono.Meses > 1 ? abono.Meses + " meses" : "1 mes")}",
                     quantity = 1,
                     unit_price = abono.Importe,
                     currency_id = "ARS"
@@ -68,13 +68,13 @@ public class ClienteMercadoPago
             Texto(json, "external_reference"), Fecha(json, "date_approved"));
     }
 
-    public async Task<SuscripcionMp> CrearSuscripcion(Local local, string mailPagador, DateTimeOffset inicio)
+    public async Task<SuscripcionMp> CrearSuscripcion(Local local, string mailPagador, DateTimeOffset inicio, decimal importe)
     {
         var recurrencia = new Dictionary<string, object>
         {
             ["frequency"] = 1,
             ["frequency_type"] = "months",
-            ["transaction_amount"] = ServicioAbono.PrecioMensual,
+            ["transaction_amount"] = importe,
             ["currency_id"] = "ARS"
         };
         if (inicio > DateTimeOffset.UtcNow.AddMinutes(5))
@@ -100,6 +100,19 @@ public class ClienteMercadoPago
 
     public async Task CancelarSuscripcion(string id) =>
         await Enviar(HttpMethod.Put, $"preapproval/{Uri.EscapeDataString(id)}", new { status = "cancelled" });
+
+    /// <summary>Sin monto: reembolso total. Con monto: parcial (descuento por corte).</summary>
+    public async Task ReembolsarPago(string idPago, decimal? monto = null)
+    {
+        object cuerpo = monto is { } m and > 0 ? new { amount = m } : new { };
+        await Enviar(HttpMethod.Post, $"v1/payments/{Uri.EscapeDataString(idPago)}/refunds", cuerpo);
+    }
+
+    public async Task ActualizarImporteSuscripcion(string id, decimal importe) =>
+        await Enviar(HttpMethod.Put, $"preapproval/{Uri.EscapeDataString(id)}", new
+        {
+            auto_recurring = new { transaction_amount = importe }
+        });
 
     public async Task<CobroSuscripcionMp> ObtenerCobroSuscripcion(string id)
     {

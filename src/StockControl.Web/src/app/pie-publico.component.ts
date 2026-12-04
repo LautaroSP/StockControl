@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
           <a routerLink="/terminos">Términos</a>
           <a routerLink="/privacidad">Privacidad</a>
           <a routerLink="/arrepentimiento">Botón de arrepentimiento</a>
+          <a href="https://www.argentina.gob.ar/economia/industria-y-comercio/defensadelconsumidor" target="_blank" rel="noopener">Defensa del consumidor</a>
         </nav>
       </div>
     </footer>

@@ -64,6 +64,11 @@ export const routes: Routes = [
         loadComponent: () => import('./paginas/activar.component').then((m) => m.ActivarComponent),
         canActivate: [proveedoresGuard]
       },
+      {
+        path: 'abono/constancia/:id',
+        loadComponent: () => import('./paginas/constancia-abono.component').then((m) => m.ConstanciaAbonoComponent),
+        canActivate: [proveedoresGuard]
+      },
       { path: '', redirectTo: 'caja', pathMatch: 'full' }
     ]
   },

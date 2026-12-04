@@ -439,4 +439,118 @@ public class ServicioEstadisticasTests
         Assert.Empty(res.VentasDelDia);
         Assert.Empty(res.VentasPorGrupo);
     }
+
+    [Fact]
+    public void Estadisticas_lista_linea_vendida_bajo_el_costo()
+    {
+        var prod = CrearProducto(1, 1, "COCA", "Coca", 10, 1500, costo: 1000);
+        var venta = CrearVenta(1, 1, 800, detalles:
+        [
+            new() { Codigo = "COCA", Nombre = "Coca", Cantidad = 1, Precio = 800, Costo = 1000, SubTotal = 800 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [prod], [], [CrearLocal(1, "Central")]);
+
+        var item = Assert.Single(res.VendidosAPerdida);
+        Assert.Equal("COCA", item.Codigo);
+        Assert.Equal(1, item.Cantidad);
+        Assert.Equal(800, item.Cobrado);
+        Assert.Equal(200, item.Perdida);
+    }
+
+    [Fact]
+    public void Estadisticas_no_lista_linea_sin_costo()
+    {
+        var venta = CrearVenta(1, 1, 500, detalles:
+        [
+            new() { Codigo = "P1", Nombre = "Sin costo", Cantidad = 1, Precio = 500, Costo = null, SubTotal = 500 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [], [], [CrearLocal(1, "Central")]);
+
+        Assert.Empty(res.VendidosAPerdida);
+    }
+
+    [Fact]
+    public void Estadisticas_no_lista_venta_al_costo()
+    {
+        var prod = CrearProducto(1, 1, "COCA", "Coca", 10, 1500, costo: 1000);
+        var venta = CrearVenta(1, 1, 1000, detalles:
+        [
+            new() { Codigo = "COCA", Nombre = "Coca", Cantidad = 1, Precio = 1000, Costo = 1000, SubTotal = 1000 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [prod], [], [CrearLocal(1, "Central")]);
+
+        Assert.Empty(res.VendidosAPerdida);
+    }
+
+    [Fact]
+    public void Estadisticas_suma_solo_las_unidades_a_perdida_del_producto()
+    {
+        var prod = CrearProducto(1, 1, "COCA", "Coca", 10, 1500, costo: 1000);
+        var venta = CrearVenta(1, 1, 3100, detalles:
+        [
+            new() { Codigo = "COCA", Nombre = "Coca", Cantidad = 2, Precio = 800, Costo = 1000, SubTotal = 1600 },
+            new() { Codigo = "COCA", Nombre = "Coca", Cantidad = 1, Precio = 1500, Costo = 1000, SubTotal = 1500 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [prod], [], [CrearLocal(1, "Central")]);
+
+        var item = Assert.Single(res.VendidosAPerdida);
+        Assert.Equal(2, item.Cantidad);
+        Assert.Equal(1600, item.Cobrado);
+        Assert.Equal(400, item.Perdida);
+    }
+
+    [Fact]
+    public void Estadisticas_ordena_vendidos_a_perdida_por_perdida_mayor()
+    {
+        var a = CrearProducto(1, 1, "A", "Alfa", 10, 1000, costo: 800);
+        var b = CrearProducto(2, 1, "B", "Beta", 10, 1000, costo: 900);
+        var venta = CrearVenta(1, 1, 1100, detalles:
+        [
+            new() { Codigo = "A", Nombre = "Alfa", Cantidad = 1, Precio = 700, Costo = 800, SubTotal = 700 },
+            new() { Codigo = "B", Nombre = "Beta", Cantidad = 1, Precio = 400, Costo = 900, SubTotal = 400 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [a, b], [], [CrearLocal(1, "Central")]);
+
+        Assert.Equal(2, res.VendidosAPerdida.Count);
+        Assert.Equal("B", res.VendidosAPerdida[0].Codigo);
+        Assert.Equal(500, res.VendidosAPerdida[0].Perdida);
+        Assert.Equal("A", res.VendidosAPerdida[1].Codigo);
+        Assert.Equal(100, res.VendidosAPerdida[1].Perdida);
+    }
+
+    [Fact]
+    public void Estadisticas_sin_perdida_devuelve_lista_vacia()
+    {
+        var prod = CrearProducto(1, 1, "COCA", "Coca", 10, 1500, costo: 1000);
+        var venta = CrearVenta(1, 1, 1500, detalles:
+        [
+            new() { Codigo = "COCA", Nombre = "Coca", Cantidad = 1, Precio = 1500, Costo = 1000, SubTotal = 1500 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [prod], [], [CrearLocal(1, "Central")]);
+
+        Assert.Empty(res.VendidosAPerdida);
+    }
+
+    [Fact]
+    public void Estadisticas_a_perdida_ignora_pagos_de_cuenta_y_genericos()
+    {
+        var venta = CrearVenta(1, 1, 1200, detalles:
+        [
+            new() { Codigo = "CUENTA-1", Nombre = "Pago", Cantidad = 1, Precio = 500, Costo = 800, SubTotal = 500 },
+            new() { Codigo = "GENERIC-1", Nombre = "Varios", Cantidad = 1, Precio = 400, Costo = 700, SubTotal = 400 },
+            new() { Codigo = "COCA", Nombre = "Coca", Cantidad = 1, Precio = 300, Costo = 500, SubTotal = 300 }
+        ]);
+
+        var res = ServicioEstadisticas.Calcular([venta], [], [CrearProducto(1, 1, "COCA", "Coca", 5, 1500, 500)], [], [CrearLocal(1, "Central")]);
+
+        var item = Assert.Single(res.VendidosAPerdida);
+        Assert.Equal("COCA", item.Codigo);
+        Assert.Equal(200, item.Perdida);
+    }
 }

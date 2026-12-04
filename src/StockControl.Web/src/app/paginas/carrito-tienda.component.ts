@@ -110,10 +110,14 @@ import { PieTiendaComponent } from '../pie-tienda.component';
                 }
                 @switch (medioPago) {
                   @case ('mercadopago') { <p class="meta">Te llevamos a Mercado Pago. Tenés 30 minutos para pagar; si no, el pedido se cancela solo.</p> }
-                  @case ('transferencia') { <p class="meta">Al confirmar ves el CBU o alias del local. El local confirma cuando le llega la transferencia.</p> }
+                  @case ('transferencia') {
+                    <p class="meta">Al confirmar ves el CBU o alias del local. El local confirma cuando le llega la transferencia.</p>
+                    <p class="meta">Si hay que devolver el pago, la devolución la hace el local a mano.</p>
+                  }
                   @default { <p class="meta">{{ modalidad === 'envio' ? 'El pago se coordina con el local y se paga al recibir.' : 'El pago se coordina con el local y se paga al retirar.' }}</p> }
                 }
                 @if (error) { <p class="error">{{ error }}</p> }
+                <p class="meta">Tus datos se usan para este pedido. Los guarda StockControl por cuenta de {{ t.nombre }}. <a routerLink="/privacidad">Ver privacidad</a>.</p>
                 <button class="btn btn-charge" type="submit" [disabled]="enviando || !puedeConfirmar">
                   {{ enviando ? 'Enviando…' : medioPago === 'mercadopago' ? 'Pagar ' + precio(total) : 'Confirmar pedido' }}
                 </button>
@@ -179,7 +183,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
             </div>
           }
         }
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
       </div>
     }
   `,

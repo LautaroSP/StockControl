@@ -190,6 +190,9 @@ public class OfertaPedido
     public bool PermiteNoAplicarEnCaja { get; set; }
 
     public bool EnTienda { get; set; }
+
+    /// <summary>Confirmó el aviso de precio bajo el costo. Sin esto, la API responde 409.</summary>
+    public bool ConfirmaBajoCosto { get; set; }
 }
 
 public class ComboPedido
@@ -274,6 +277,22 @@ public class ContratarLocalPedido
 {
     public string Nombre { get; set; } = "";
     public bool AceptaTerminos { get; set; }
+    public int IdPlan { get; set; }
+}
+
+public class ElegirPlanPedido
+{
+    public int IdPlan { get; set; }
+}
+
+public class PlanPedido
+{
+    public string Nombre { get; set; } = "";
+    public decimal PrecioMes { get; set; }
+    public decimal PrecioDespues { get; set; }
+    public int Meses { get; set; }
+    public bool Activo { get; set; } = true;
+    public string Clave { get; set; } = "";
 }
 
 public class AceptarTerminosPedido
@@ -295,8 +314,32 @@ public class ArrepentimientoPedido
     [MaxLength(2000)]
     public string Mensaje { get; set; } = "";
 
+    public int? IdLocal { get; set; }
+    public int? NumeroPedido { get; set; }
+
     /// <summary>Campo oculto contra bots: una persona lo deja vacío.</summary>
     public string? Sitio { get; set; }
+}
+
+public class ResolverArrepentimientoPedido
+{
+    /// <summary>reintegrar o rechazar.</summary>
+    public string Accion { get; set; } = "";
+    [MaxLength(500)]
+    public string Motivo { get; set; } = "";
+    [MaxLength(500)]
+    public string Nota { get; set; } = "";
+    public bool AMano { get; set; }
+    public string Clave { get; set; } = "";
+}
+
+public class CortePedido
+{
+    public DateTimeOffset Inicio { get; set; }
+    public DateTimeOffset Fin { get; set; }
+    [MaxLength(200)]
+    public string Descripcion { get; set; } = "";
+    public string Clave { get; set; } = "";
 }
 
 public class AltaLocalAdminPedido
@@ -686,6 +729,10 @@ public class TiendaPedido
 
     /// <summary>Obligatorio al pasar la tienda a activa si todavía no aceptó los términos vigentes.</summary>
     public bool AceptaTerminosTienda { get; set; }
+
+    /// <summary>CUIT del local para la tienda pública. Sin él no se publica.</summary>
+    [MaxLength(13)]
+    public string? Cuit { get; set; }
 
     [MaxLength(30)]
     public string? Cbu { get; set; }

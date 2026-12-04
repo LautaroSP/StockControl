@@ -332,4 +332,121 @@ public class ServicioOfertasTests
         Assert.True(Permisos.PuedeAdministrarOfertas(Roles.Dueno));
         Assert.False(Permisos.PuedeAdministrarOfertas(Roles.Empleado));
     }
+
+    private static Oferta APrecio(decimal precio) =>
+        new() { Id = 1, IdProducto = 1, Tipo = TipoOferta.Precio, PrecioUnidad = precio, FechaDesde = Hoy, FechaHasta = Hoy };
+
+    [Fact]
+    public void Oferta_a_precio_rechaza_precio_cero()
+    {
+        Assert.Throws<ErrorNegocio>(() => ServicioOfertas.Validar(APrecio(0), Comun(), []));
+    }
+
+    [Fact]
+    public void Oferta_a_precio_rechaza_precio_igual_o_mayor_a_la_lista()
+    {
+        var ex = Assert.Throws<ErrorNegocio>(() => ServicioOfertas.Validar(APrecio(1500), Comun(precio: 1500), []));
+        Assert.Contains("menor al precio", ex.Message);
+        Assert.Throws<ErrorNegocio>(() => ServicioOfertas.Validar(APrecio(1600), Comun(precio: 1500), []));
+    }
+
+    [Fact]
+    public void Oferta_a_precio_deja_en_cero_lleva_paga_y_porcentaje()
+    {
+        var oferta = APrecio(900);
+        oferta.Porcentaje = 20;
+        oferta.Lleva = 3;
+        oferta.Paga = 2;
+
+        ServicioOfertas.Validar(oferta, Comun(), []);
+
+        Assert.Equal(0, oferta.Porcentaje);
+        Assert.Equal(0, oferta.Lleva);
+        Assert.Equal(0, oferta.Paga);
+        Assert.Equal(900, oferta.PrecioUnidad);
+    }
+
+    [Theory]
+    [InlineData(1, 900)]
+    [InlineData(3, 2700)]
+    public void Oferta_a_precio_cobra_ese_precio_desde_la_primera_unidad(int cantidad, decimal total)
+    {
+        var r = Cobrar(Comun(precio: 1500, costo: 1000), cantidad, APrecio(900));
+
+        Assert.Equal(total, r.Total);
+        Assert.Equal(900, r.Lineas[0].Precio);
+    }
+
+    [Fact]
+    public void Oferta_a_precio_no_cambia_precio_ni_costo_del_producto()
+    {
+        var prod = Comun(precio: 1500, costo: 1000);
+
+        Cobrar(prod, 2, APrecio(900));
+
+        Assert.Equal(1500, prod.Precio);
+        Assert.Equal(1000, prod.Costo);
+    }
+
+    [Fact]
+    public void Oferta_a_precio_describe_a_pesos()
+    {
+        Assert.Equal("a $900", ServicioOfertas.Descripcion(APrecio(900)));
+        Assert.Equal("a $900", Cobrar(Comun(), 1, APrecio(900)).Lineas[0].DescripcionOferta);
+    }
+
+    [Fact]
+    public void BajoCosto_es_verdadero_con_precio_menor_al_costo()
+    {
+        Assert.True(ServicioOfertas.BajoCosto(APrecio(800), Comun(costo: 1000)));
+    }
+
+    [Fact]
+    public void BajoCosto_es_falso_con_precio_igual_al_costo()
+    {
+        Assert.False(ServicioOfertas.BajoCosto(APrecio(1000), Comun(costo: 1000)));
+    }
+
+    [Fact]
+    public void BajoCosto_es_falso_sin_costo_cargado()
+    {
+        Assert.False(ServicioOfertas.BajoCosto(APrecio(800), Comun(costo: 0)));
+    }
+
+    [Fact]
+    public void BajoCosto_es_falso_en_otros_tipos()
+    {
+        Assert.False(ServicioOfertas.BajoCosto(Descuento(50), Comun(costo: 1000)));
+        Assert.False(ServicioOfertas.BajoCosto(PrecioPor(TipoOferta.PrecioDesde, 3, 100), Comun(costo: 1000)));
+    }
+
+    [Fact]
+    public void Cobrar_con_oferta_a_precio_bajo_costo_guarda_costo_y_subtotal()
+    {
+        var r = Cobrar(Comun(precio: 1500, costo: 1000), 2, APrecio(800));
+
+        Assert.Equal(1000, r.Lineas[0].Costo);
+        Assert.Equal(1600, r.Lineas[0].SubTotal);
+        Assert.Equal(800, r.Lineas[0].Precio);
+    }
+
+    [Fact]
+    public void Cobrar_con_oferta_a_precio_bajo_costo_y_descuento_de_caja_no_baja_mas()
+    {
+        var r = Cobrar(Comun(precio: 1500, costo: 1000), 1, APrecio(800), descuento: 50);
+
+        Assert.Equal(800, r.Total);
+    }
+
+    [Fact]
+    public void Cobrar_al_costo_anula_la_oferta_a_precio_si_esta_marcada()
+    {
+        var oferta = APrecio(800);
+        oferta.AnulaConAlCosto = true;
+
+        var r = Cobrar(Comun(precio: 1500, costo: 1000), 1, oferta, alCosto: true);
+
+        Assert.Equal(1000, r.Total);
+        Assert.Equal("", r.Lineas[0].DescripcionOferta);
+    }
 }

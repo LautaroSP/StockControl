@@ -19,14 +19,18 @@ import { PieTiendaComponent } from '../pie-tienda.component';
       <div class="tienda">
         <article class="panel legal">
           <h1>Arrepentimiento</h1>
-          <p>El vendedor es {{ t.nombre }}. El pedido queda para el local. El reintegro, si ya pagaste, lo hace el local.</p>
+          <p>El vendedor es {{ t.nombre }}. Tenés 10 días corridos desde la compra o, si ya se entregó, desde la entrega.</p>
+          <p>Lo que cobró el local lo devuelve el local. Si pagaste gestión a StockControl, esa parte la devuelve StockControl.</p>
           @if (codigo) {
             <p>Tu trámite es <strong>{{ codigo }}</strong>. Guardalo.</p>
           } @else {
             <form (ngSubmit)="enviar()">
               <label class="field">Nombre <input class="wide" type="text" name="nombre" maxlength="120" [(ngModel)]="nombre" /></label>
               <label class="field">Mail <input class="wide" type="email" name="correo" maxlength="200" [(ngModel)]="correo" /></label>
-              <label class="field">Mensaje <textarea class="wide" name="mensaje" rows="4" maxlength="2000" [(ngModel)]="mensaje"></textarea></label>
+              <label class="field">Número de pedido <input class="wide" type="number" name="numeroPedido" min="1" required [(ngModel)]="numeroPedido" /></label>
+              <label class="field">Mensaje <span class="meta">No hace falta explicar el motivo.</span>
+                <textarea class="wide" name="mensaje" rows="4" maxlength="2000" [(ngModel)]="mensaje"></textarea>
+              </label>
               <input class="campo-oculto" type="text" name="sitio" [(ngModel)]="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" />
               @if (error) { <p class="error">{{ error }}</p> }
               <button class="btn btn-primary" type="submit" [disabled]="enviando">{{ enviando ? 'Enviando...' : 'Pedir el arrepentimiento' }}</button>
@@ -34,7 +38,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
           }
           <p class="meta"><a [routerLink]="['/tienda', alias]">Volver a la tienda</a></p>
         </article>
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
       </div>
     }
   `
@@ -45,6 +49,7 @@ export class ArrepentimientoTiendaComponent implements OnInit {
   alias = '';
   nombre = '';
   correo = '';
+  numeroPedido: number | null = null;
   mensaje = '';
   sitio = '';
   codigo = '';
@@ -66,13 +71,18 @@ export class ArrepentimientoTiendaComponent implements OnInit {
   }
 
   enviar(): void {
+    if (this.numeroPedido == null || this.numeroPedido < 1) {
+      this.error = 'Indicá el número de pedido.';
+      return;
+    }
     this.error = '';
     this.enviando = true;
     this.api.pedirArrepentimientoTienda(this.alias, {
       nombre: this.nombre,
       correo: this.correo,
       mensaje: this.mensaje,
-      sitio: this.sitio
+      sitio: this.sitio,
+      numeroPedido: this.numeroPedido
     }).subscribe({
       next: (r) => {
         this.enviando = false;

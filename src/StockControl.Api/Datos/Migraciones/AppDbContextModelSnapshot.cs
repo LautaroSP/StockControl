@@ -62,13 +62,27 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<int?>("IdPlan")
+                        .HasColumnType("integer");
+
                     b.Property<string>("IdPreferenciaMp")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<decimal>("Descuento")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<decimal>("Importe")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
+
+                    b.Property<int>("Meses")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("Origen")
                         .IsRequired()
@@ -133,6 +147,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<DateTimeOffset>("Creado")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool?>("DentroDePlazo")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -140,7 +157,13 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("pendiente");
 
+                    b.Property<int?>("IdAbono")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IdPedidoTienda")
                         .HasColumnType("integer");
 
                     b.Property<string>("Local")
@@ -150,6 +173,9 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("MailEnviado")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Mensaje")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -157,19 +183,213 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(2000)")
                         .HasDefaultValue("");
 
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasDefaultValue("");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Nota")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasDefaultValue("");
+
+                    b.Property<DateTimeOffset?>("Resuelto")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResueltoPor")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasDefaultValue("");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Codigo")
                         .IsUnique();
 
+                    b.HasIndex("IdPedidoTienda");
+
                     b.HasIndex("IdLocal", "Estado");
 
                     b.ToTable("Arrepentimientos", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.CambioPrecio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("IdPlan")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PrecioDespues")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<decimal>("PrecioDespuesAntes")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<decimal>("PrecioMes")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<decimal>("PrecioMesAntes")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdPlan", "Fecha");
+
+                    b.ToTable("CambiosPrecio", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.CorteServicio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Creado")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("");
+
+                    b.Property<DateTimeOffset>("Fin")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("Inicio")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CortesServicio", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.DescuentoAbono", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Creado")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("pendiente");
+
+                    b.Property<int?>("IdAbono")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdCorte")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Porcentaje")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UsadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdLocal", "Estado");
+
+                    b.HasIndex("IdLocal", "IdCorte")
+                        .IsUnique();
+
+                    b.ToTable("DescuentosAbono", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.LecturaCambioPrecio", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("IdCambio")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdUsuario")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdCambio", "IdUsuario", "IdLocal")
+                        .IsUnique();
+
+                    b.ToTable("LecturasCambioPrecio", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.PrecioPactado", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("HastaVence")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("IdCambio")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdPlan")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdLocal", "IdPlan");
+
+                    b.ToTable("PreciosPactados", (string)null);
                 });
 
             modelBuilder.Entity("StockControl.Dominio.AumentoHistorial", b =>
@@ -2091,6 +2311,50 @@ namespace StockControl.Api.Datos.Migraciones
                         .IsUnique();
 
                     b.ToTable("PedidosTienda", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.PlanAbono", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Meses")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PrecioDespues")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<decimal>("PrecioMes")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Tipo")
+                        .IsUnique()
+                        .HasFilter("\"Tipo\" <> 'promo'");
+
+                    b.ToTable("PlanesAbono", (string)null);
                 });
 
             modelBuilder.Entity("StockControl.Dominio.PlantillaCartel", b =>

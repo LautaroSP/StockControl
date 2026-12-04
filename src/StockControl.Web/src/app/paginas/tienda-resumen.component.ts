@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ApiService, EstadoTienda, VistaTienda } from '../servicios/api.service';
+import { ApiService, ArrepentimientoTiendaDto, EstadoTienda, VistaTienda } from '../servicios/api.service';
 import { IconoComponent } from '../icono.component';
 
 interface Estado {
@@ -53,7 +53,11 @@ interface Estado {
           <h2>Arrepentimientos</h2>
           <ul>
             @for (a of arrepentimientos; track a.codigo) {
-              <li><strong>{{ a.codigo }}</strong> · {{ a.nombre }} · {{ a.correo }} @if (a.mensaje) { — {{ a.mensaje }} }</li>
+              <li>
+                <strong>{{ a.codigo }}</strong> · {{ a.nombre }} · {{ estadoTramite(a.estado) }}
+                @if (diasTramite(a); as dias) { · {{ dias }} }
+                · <a routerLink="/mi-tienda/pedidos" [queryParams]="a.idPedidoTienda ? { id: a.idPedidoTienda } : null">Ver pedidos</a>
+              </li>
             }
           </ul>
         }
@@ -78,7 +82,7 @@ export class TiendaResumenComponent implements OnInit {
   cargada = false;
   error = '';
   mensaje = '';
-  arrepentimientos: { codigo: string; nombre: string; correo: string; mensaje: string }[] = [];
+  arrepentimientos: ArrepentimientoTiendaDto[] = [];
 
   constructor(private readonly api: ApiService) {}
 
@@ -107,6 +111,18 @@ export class TiendaResumenComponent implements OnInit {
     if (this.vista === 'pausada') return { texto: 'Pausada', clase: 'badge-aviso' };
     if (this.vista === 'catalogo') return { texto: 'Activa', clase: '' };
     return { texto: 'Apagada', clase: 'badge-aviso' };
+  }
+
+  estadoTramite(estado: string): string {
+    if (estado === 'reintegrado') return 'Reintegrado';
+    if (estado === 'rechazado') return 'Rechazado';
+    return 'Pendiente';
+  }
+
+  diasTramite(a: ArrepentimientoTiendaDto): string {
+    if (a.diasRestantes == null) return a.dentroDePlazo === false ? 'Fuera de plazo' : '';
+    if (a.diasRestantes === 0) return 'Vence hoy';
+    return a.diasRestantes === 1 ? 'Queda 1 día' : `Quedan ${a.diasRestantes} días`;
   }
 
   link(): string {

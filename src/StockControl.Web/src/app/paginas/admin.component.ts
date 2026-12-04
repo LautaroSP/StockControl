@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ApiService, LocalAdminDto, LocalPlataformaDto, MensajeContactoDto, UsuarioAdminDto, UsuarioCreadoDto } from '../servicios/api.service';
+import { ApiService, ArrepentimientoAdminDto, CorteAdminDto, LocalAdminDto, LocalPlataformaDto, MensajeContactoDto, PlanPublico, ResolverArrepentimientoDto, UsuarioAdminDto, UsuarioCreadoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
@@ -103,11 +103,53 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
           </div>
         </section>
 
+        <section class="panel pad" style="margin-bottom:16px">
+          <h2 style="margin:0 0 8px;font-size:16px">Precios</h2>
+          <p class="meta">El mensual y el anual se ven en el inicio. Una promo activa suma una tarjeta y una opción al pagar.</p>
+          @for (p of planes; track p.id) {
+            <div class="panel" style="padding:12px;margin-top:8px">
+              <strong>{{ p.tipo === 'promo' ? 'Promo' : p.nombre }}</strong>
+              <div class="row">
+                <label class="field grow" style="margin:0">Nombre <input class="wide" type="text" maxlength="40" [(ngModel)]="p.nombre" /></label>
+                <label class="field" style="margin:0">$ / mes <input class="wide" type="number" min="1" [(ngModel)]="p.precioMes" /></label>
+                @if (p.tipo === 'anual') {
+                  <label class="field" style="margin:0">Meses <input class="wide" type="number" min="1" max="36" [(ngModel)]="p.meses" /></label>
+                } @else {
+                  <label class="field" style="margin:0">Meses a ese precio <input class="wide" type="number" min="1" max="36" [(ngModel)]="p.meses" /></label>
+                  <label class="field" style="margin:0">Después, $ / mes <input class="wide" type="number" min="0" [(ngModel)]="p.precioDespues" /></label>
+                }
+                @if (p.tipo !== 'mensual') {
+                  <label class="check"><input type="checkbox" [(ngModel)]="p.activo" /> Publicada</label>
+                }
+                <button class="btn" type="button" (click)="guardarPlan(p)" [disabled]="ocupado">Guardar</button>
+              </div>
+              @if (p.tipo === 'anual') {
+                <p class="meta">Se cobra $ {{ pesos(p.precioMes * p.meses) }} una vez y no se renueva solo.</p>
+              }
+            </div>
+          }
+          <h3 style="margin:16px 0 8px;font-size:15px">Nueva promo</h3>
+          <div class="row">
+            <label class="field grow" style="margin:0">Nombre <input class="wide" type="text" maxlength="40" [(ngModel)]="promoNombre" /></label>
+            <label class="field" style="margin:0">$ / mes <input class="wide" type="number" min="1" [(ngModel)]="promoPrecio" /></label>
+            <label class="field" style="margin:0">Meses <input class="wide" type="number" min="1" max="36" [(ngModel)]="promoMeses" /></label>
+            <label class="field" style="margin:0">Después, $ / mes <input class="wide" type="number" min="0" [(ngModel)]="promoDespues" /></label>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="field" style="margin:0;min-width:180px">
+              Clave maestra
+              <input class="wide" type="password" [(ngModel)]="clavePlanes" autocomplete="off" />
+            </label>
+            <button class="btn btn-primary" type="button" (click)="crearPromo()" [disabled]="ocupado">Agregar promo</button>
+          </div>
+        </section>
+
         <div class="row" style="margin:0 0 8px">
           <button class="btn" type="button" [class.btn-primary]="vista === 'usuarios'" (click)="vista = 'usuarios'">Usuarios</button>
           <button class="btn" type="button" [class.btn-primary]="vista === 'locales'" (click)="vista = 'locales'">Locales</button>
           <button class="btn" type="button" [class.btn-primary]="vista === 'contacto'" (click)="verContacto()">Contacto</button>
           <button class="btn" type="button" [class.btn-primary]="vista === 'arrepentimiento'" (click)="verArrepentimiento()">Arrepentimiento</button>
+          <button class="btn" type="button" [class.btn-primary]="vista === 'cortes'" (click)="verCortes()">Cortes</button>
           <button class="btn" type="button" [class.btn-primary]="vista === 'gestion'" (click)="vista = 'gestion'">Gestión tienda</button>
         </div>
 
@@ -118,7 +160,7 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
         @if (vista === 'arrepentimiento') {
           <section class="panel pad" style="margin-bottom:16px">
             <strong>Pedidos de arrepentimiento del abono</strong>
-            <p class="meta">Quedan pendientes. El reintegro lo hacés vos.</p>
+            <p class="meta">Pendiente, reintegrado o rechazado. Cada cambio manda un mail.</p>
             @if (arrepentimientos.length === 0) {
               <p class="meta">No hay pedidos.</p>
             } @else {
@@ -128,7 +170,59 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
                     <strong>{{ a.codigo }}</strong> · {{ a.nombre }} · {{ a.correo }}
                     @if (a.local) { · {{ a.local }} }
                     <span class="meta"> · {{ a.creado | date: 'dd/MM HH:mm' }} · {{ a.estado }}</span>
+                    <span class="meta"> · {{ plazo(a) }}</span>
+                    <span class="meta"> · {{ a.mailEnviado ? 'Mail enviado' : 'El mail no salió' }}</span>
+                    @if (a.idAbono) { <span class="meta"> · pago {{ a.idAbono }}</span> }
                     @if (a.mensaje) { <p>{{ a.mensaje }}</p> }
+                    @if (a.motivo) { <p class="meta">Motivo: {{ a.motivo }}</p> }
+                    @if (a.nota) { <p class="meta">Nota: {{ a.nota }}</p> }
+                    @if (a.estado === 'pendiente') {
+                      <div class="row">
+                        <button class="btn btn-primary" type="button" [disabled]="ocupado" (click)="reintegrar(a)">Reintegrar</button>
+                        <button class="btn" type="button" [disabled]="ocupado" (click)="rechazar(a)">Rechazar</button>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        @if (vista === 'cortes') {
+          <section class="panel pad" style="margin-bottom:16px">
+            <strong>Cortes del servicio</strong>
+            <p class="meta">Más de 48 h: 25 %. Más de 72 h: 50 %. Más de 5 días: 75 %. Más de 7 días: el mes siguiente es gratis.</p>
+            <div class="row">
+              <label class="field" style="margin:0">
+                Inicio
+                <input class="wide" type="datetime-local" [(ngModel)]="corteInicio" />
+              </label>
+              <label class="field" style="margin:0">
+                Fin
+                <input class="wide" type="datetime-local" [(ngModel)]="corteFin" />
+              </label>
+              <label class="field grow" style="margin:0">
+                Descripción
+                <input class="wide" type="text" maxlength="200" [(ngModel)]="corteDescripcion" />
+              </label>
+              <label class="field" style="margin:0;min-width:180px">
+                Clave maestra
+                <input class="wide" type="password" [(ngModel)]="claveCorte" autocomplete="off" />
+              </label>
+              <button class="btn btn-primary" type="button" (click)="crearCorte()" [disabled]="ocupado">Registrar corte</button>
+            </div>
+            @if (cortes.length === 0) {
+              <p class="meta">No hay cortes.</p>
+            } @else {
+              <ul>
+                @for (c of cortes; track c.id) {
+                  <li>
+                    <strong>{{ c.inicio | date: 'dd/MM/yyyy HH:mm' }} – {{ c.fin | date: 'dd/MM/yyyy HH:mm' }}</strong>
+                    · {{ c.porcentaje }} %
+                    · {{ c.pendientes }} {{ c.pendientes === 1 ? 'pendiente' : 'pendientes' }}
+                    · {{ c.usados }} {{ c.usados === 1 ? 'usado' : 'usados' }}
+                    @if (c.descripcion) { <span class="meta"> · {{ c.descripcion }}</span> }
                   </li>
                 }
               </ul>
@@ -351,12 +445,23 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
 export class AdminComponent implements OnInit {
   usuarios: UsuarioAdminDto[] = [];
   locales: LocalPlataformaDto[] = [];
-  vista: 'usuarios' | 'locales' | 'contacto' | 'gestion' | 'arrepentimiento' = 'usuarios';
-  arrepentimientos: { codigo: string; nombre: string; correo: string; local: string; mensaje: string; estado: string; creado: string }[] = [];
+  vista: 'usuarios' | 'locales' | 'contacto' | 'gestion' | 'arrepentimiento' | 'cortes' = 'usuarios';
+  arrepentimientos: ArrepentimientoAdminDto[] = [];
+  cortes: CorteAdminDto[] = [];
+  corteInicio = '';
+  corteFin = '';
+  corteDescripcion = '';
+  claveCorte = '';
   mensajes: MensajeContactoDto[] = [];
   formularioActivo = true;
   totalMes = 0;
-  precioMensual = 14999;
+  precioMensual = 20000;
+  planes: PlanPublico[] = [];
+  promoNombre = '';
+  promoPrecio = 15000;
+  promoMeses = 1;
+  promoDespues = 20000;
+  clavePlanes = '';
   localesPagos = 0;
   telefono = '';
   emailContacto = '';
@@ -397,6 +502,7 @@ export class AdminComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    this.cargarPlanes();
   }
 
   alternar(id: number): void {
@@ -587,6 +693,37 @@ export class AdminComponent implements OnInit {
     this.cargarMensajes();
   }
 
+  verCortes(): void {
+    this.vista = 'cortes';
+    this.ocupado = true;
+    this.api.cortesAdmin().subscribe({
+      next: (items) => {
+        this.cortes = items;
+        this.ocupado = false;
+      },
+      error: (err) => this.fallo(err)
+    });
+  }
+
+  crearCorte(): void {
+    const inicio = this.aIso(this.corteInicio);
+    const fin = this.aIso(this.corteFin);
+    if (!inicio || !fin) {
+      this.error = 'Completá inicio y fin del corte.';
+      return;
+    }
+    this.ocupado = true;
+    this.error = '';
+    this.api.crearCorte({ inicio, fin, descripcion: this.corteDescripcion.trim(), clave: this.claveCorte }).subscribe({
+      next: (r) => {
+        this.claveCorte = '';
+        this.aviso = `Corte cargado: ${r.porcentaje} % en ${r.locales} ${r.locales === 1 ? 'local' : 'locales'}.`;
+        this.verCortes();
+      },
+      error: (err) => this.fallo(err)
+    });
+  }
+
   verArrepentimiento(): void {
     this.vista = 'arrepentimiento';
     this.ocupado = true;
@@ -595,6 +732,47 @@ export class AdminComponent implements OnInit {
         this.arrepentimientos = items;
         this.ocupado = false;
       },
+      error: (err) => this.fallo(err)
+    });
+  }
+
+  plazo(a: ArrepentimientoAdminDto): string {
+    if (a.dentroDePlazo === true) {
+      if (a.diasRestantes == null) return 'Dentro de plazo';
+      if (a.diasRestantes === 0) return 'Dentro de plazo · vence hoy';
+      return a.diasRestantes === 1 ? 'Dentro de plazo · queda 1 día' : `Dentro de plazo · quedan ${a.diasRestantes} días`;
+    }
+    return a.dentroDePlazo === false ? 'Fuera de plazo' : 'Sin plazo calculado';
+  }
+
+  async reintegrar(item: ArrepentimientoAdminDto): Promise<void> {
+    const modo = await this.dialogo.elegir('¿Cómo reintegrás este pago?', 'Por Mercado Pago', 'A mano');
+    if (!modo) return;
+    const aMano = modo === 'otro';
+    let nota = '';
+    if (aMano) {
+      const pedida = await this.dialogo.pedir('Nota del reintegro a mano');
+      if (!pedida?.trim()) return;
+      nota = pedida.trim();
+    }
+    const clave = await this.dialogo.pedir('Clave maestra', '', true);
+    if (!clave) return;
+    this.resolverArrepentimiento(item.codigo, { accion: 'reintegrar', nota, aMano, clave });
+  }
+
+  async rechazar(item: ArrepentimientoAdminDto): Promise<void> {
+    const motivo = await this.dialogo.pedir('Motivo del rechazo');
+    if (!motivo?.trim()) return;
+    const clave = await this.dialogo.pedir('Clave maestra', '', true);
+    if (!clave) return;
+    this.resolverArrepentimiento(item.codigo, { accion: 'rechazar', motivo: motivo.trim(), clave });
+  }
+
+  private resolverArrepentimiento(codigo: string, body: ResolverArrepentimientoDto): void {
+    this.ocupado = true;
+    this.error = '';
+    this.api.resolverArrepentimientoAdmin(codigo, body).subscribe({
+      next: () => this.verArrepentimiento(),
       error: (err) => this.fallo(err)
     });
   }
@@ -677,6 +855,54 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  guardarPlan(plan: PlanPublico): void {
+    this.ocupado = true;
+    this.api.guardarPlan(plan.id, {
+      nombre: plan.nombre,
+      precioMes: Number(plan.precioMes),
+      precioDespues: Number(plan.precioDespues),
+      meses: Number(plan.meses),
+      activo: plan.activo,
+      clave: this.clavePlanes
+    }).subscribe({
+      next: () => {
+        this.ocupado = false;
+        this.clavePlanes = '';
+        this.aviso = 'Precio guardado.';
+        this.cargarPlanes();
+        this.cargar();
+      },
+      error: (err) => this.fallo(err)
+    });
+  }
+
+  crearPromo(): void {
+    this.ocupado = true;
+    this.api.crearPromo({
+      nombre: this.promoNombre,
+      precioMes: Number(this.promoPrecio),
+      precioDespues: Number(this.promoDespues),
+      meses: Number(this.promoMeses),
+      clave: this.clavePlanes
+    }).subscribe({
+      next: () => {
+        this.ocupado = false;
+        this.clavePlanes = '';
+        this.promoNombre = '';
+        this.aviso = 'Promo publicada.';
+        this.cargarPlanes();
+      },
+      error: (err) => this.fallo(err)
+    });
+  }
+
+  private cargarPlanes(): void {
+    this.api.planesAdmin().subscribe({
+      next: (planes) => (this.planes = planes),
+      error: () => (this.error = 'No se pudieron cargar los precios.')
+    });
+  }
+
   private cargar(): void {
     this.api.usuariosAdmin().subscribe({
       next: (lista) => {
@@ -696,6 +922,12 @@ export class AdminComponent implements OnInit {
       },
       error: () => (this.error = 'No se pudo cargar el listado de locales.')
     });
+  }
+
+  private aIso(valor: string): string {
+    if (!valor) return '';
+    const d = new Date(valor);
+    return Number.isNaN(d.getTime()) ? '' : d.toISOString();
   }
 
   private fechaLocal(iso: string | null): string {

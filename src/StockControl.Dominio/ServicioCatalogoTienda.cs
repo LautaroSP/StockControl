@@ -55,10 +55,10 @@ public static class ServicioCatalogoTienda
             .ThenBy(p => p.Id)
             .Take(MaximoDestacados);
 
-    /// <summary>Publicados del local. Con categorías, solo los que tienen alguna de ellas como categoría efectiva.</summary>
+    /// <summary>Publicados del local. Con categorías, solo los que tienen alguna de ellas como categoría efectiva. Con soloPromociones, solo los que tienen oferta de tienda vigente.</summary>
     public static IQueryable<Producto> Publicados(
         IQueryable<Producto> productos, IQueryable<GrupoProductos> grupos, int idLocal, string? busqueda, IReadOnlyCollection<int>? categorias,
-        string? orden = null, string? sentido = null, IQueryable<Oferta>? ofertasTienda = null)
+        string? orden = null, string? sentido = null, IQueryable<Oferta>? ofertasTienda = null, bool soloPromociones = false)
     {
         var consulta = Filtrar(productos, idLocal, busqueda);
         if (categorias is { Count: > 0 })
@@ -66,7 +66,23 @@ public static class ServicioCatalogoTienda
             var ids = categorias.Take(MaximoCategoriasFiltro).Select(id => (int?)id).ToList();
             consulta = ConCategoria(consulta, grupos, idLocal).Where(x => ids.Contains(x.IdCategoria)).Select(x => x.Producto);
         }
+        if (soloPromociones)
+            consulta = ConPromocion(consulta, ofertasTienda);
         return Ordenar(consulta, ofertasTienda, orden, sentido);
+    }
+
+    /// <summary>Hay al menos un publicado con oferta de tienda vigente.</summary>
+    public static bool HayPromociones(IEnumerable<int> idsPublicados, IEnumerable<Oferta> ofertasTienda)
+    {
+        var ids = idsPublicados as ISet<int> ?? idsPublicados.ToHashSet();
+        return ofertasTienda.Any(o => ids.Contains(o.IdProducto));
+    }
+
+    static IQueryable<Producto> ConPromocion(IQueryable<Producto> productos, IQueryable<Oferta>? ofertasTienda)
+    {
+        if (ofertasTienda == null)
+            return productos.Where(_ => false);
+        return productos.Where(p => ofertasTienda.Any(o => o.IdProducto == p.Id));
     }
 
     /// <summary>Categorías con publicados propios o en hijos, con cantidad acumulada en el padre.</summary>

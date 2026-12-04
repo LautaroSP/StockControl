@@ -1,7 +1,7 @@
 import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ApiService } from '../servicios/api.service';
+import { ApiService, PlanPublico } from '../servicios/api.service';
 import { montarCaptcha } from '../servicios/turnstile';
 import { TemaService } from '../servicios/tema.service';
 import { TemaComponent } from '../tema.component';
@@ -26,11 +26,6 @@ const PANTALLAS = [
           <span>Caja, stock y tienda online</span>
         </a>
         <div class="nav-public">
-          <a class="enlace" href="#recorrido">La app</a>
-          <a class="enlace" href="#precio">Precio</a>
-          <a class="enlace" href="#tienda">Tienda</a>
-          <a class="enlace" routerLink="/preguntas">Preguntas</a>
-          <a class="enlace" routerLink="/sobre-nosotros">Nosotros</a>
           <a class="enlace" href="#contacto">Contacto</a>
           <a class="btn btn-ghost" routerLink="/login">Entrar</a>
           <a class="btn btn-primary" routerLink="/registro">Registrate</a>
@@ -55,7 +50,7 @@ const PANTALLAS = [
               <a class="btn btn-primary" routerLink="/registro" style="padding:12px 16px;font-size:15px">Crear cuenta gratis</a>
               <a class="btn" href="#recorrido">Ver cómo funciona</a>
             </div>
-            <p class="meta" style="margin-top:14px">Un local durante la prueba. $ 14.999 por mes si seguís.</p>
+            <p class="meta" style="margin-top:14px">Un local durante la prueba. Después elegís el plan.</p>
           </div>
 
           <div class="reel" id="recorrido" tabindex="0" aria-roledescription="carrusel" aria-label="Recorrido de la app"
@@ -128,8 +123,7 @@ const PANTALLAS = [
                         <img class="logo-mp logo-mp-color" src="mercadopago.svg" alt="Mercado Pago" />
                         <img class="logo-mp logo-mp-pluma" src="mercadopago-claro.svg" alt="Mercado Pago" />
                       </div>
-                      <div class="price" style="margin:0">$ 14.999 <small>/ mes</small></div>
-                      <p style="margin:0">Podés pagar el mes o dejar el débito automático.</p>
+                      <p style="margin:0">Elegís el mes, el año o una promo, si hay.</p>
                       <div class="banner" style="margin:0">
                         Antes, 7 días gratuitos. El primer cobro es cuando termina la prueba.
                       </div>
@@ -345,27 +339,27 @@ const PANTALLAS = [
         }
 
         <section class="bloque" id="precio">
-          <div class="panel pad">
-            <p class="eyebrow">Plan comercial</p>
-            <h2>Un solo plan, todo lo necesario.</h2>
-            <div class="price">$ 14.999 <small>/ mes por local</small></div>
-            <p class="meta">Los primeros 7 días son gratis, en un local. Después se abona el mes.</p>
-            <ul class="plan-lista">
-              <li>Caja y control de stock.</li>
-              <li>Empleados, sin cargo extra.</li>
-              <li>Estadísticas y cierre de caja.</li>
-              <li>Tienda online incluida.</li>
-              <li>Cobro con Mercado Pago en el mostrador.</li>
-              <li>Proveedores y cuentas pendientes.</li>
-            </ul>
-            <p>La tienda no suma otro abono. Por cada pedido concretado se cobra una gestión de $ 500, y el dueño elige si la paga él o el comprador.</p>
-            <p>Otro local es otro abono de $ 14.999, sin prueba. Se paga el mes o el débito automático con Mercado Pago, o se habla con <a href="#contacto">ventas</a>. Si el abono vence, ese local no puede cobrar hasta renovarlo.</p>
-            <div class="marca-mp">
-              <img class="logo-mp logo-mp-color" src="mercadopago.svg" alt="Mercado Pago" />
-              <img class="logo-mp logo-mp-pluma" src="mercadopago-claro.svg" alt="Mercado Pago" />
-            </div>
-            <a class="btn btn-primary" routerLink="/registro" style="margin-top:8px">Probar gratis durante 7 días</a>
+          <p class="eyebrow">Planes</p>
+          <h2>Contratá un plan.</h2>
+          <div class="planes">
+            @for (p of planes; track p.id) {
+              <article class="panel pad plan">
+                <p class="eyebrow">{{ etiquetaPlan(p.tipo) }}</p>
+                <h3>{{ p.nombre }}</h3>
+                <div class="price">$ {{ pesos(p.precioMes) }} <small>/ mes</small></div>
+                <p>{{ p.bajada }}</p>
+                <ul class="plan-lista">
+                  <li>Caja y control de stock.</li>
+                  <li>Empleados, sin cargo extra.</li>
+                  <li>Tienda online incluida.</li>
+                  <li>Cobro con Mercado Pago en el mostrador.</li>
+                </ul>
+                <a class="btn btn-primary" routerLink="/registro">Registrate</a>
+              </article>
+            }
           </div>
+          <p>La tienda no suma otro abono. Por cada pedido concretado se cobra una gestión de $ 500, y el dueño elige si la paga él o el comprador.</p>
+          <p>Otro local es otro abono, sin prueba. Si el abono vence, ese local no puede cobrar hasta renovarlo. También se puede hablar con <a href="#contacto">ventas</a>.</p>
         </section>
 
         <section class="bloque" id="contacto">
@@ -406,7 +400,7 @@ const PANTALLAS = [
       <footer class="site-foot" id="terminos">
         <h2>Términos y condiciones</h2>
         <div class="terminos">
-          <p>StockControl es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después, el abono es $ 14.999 por mes. La tienda está incluida: cada pedido concretado tiene una gestión de $ 500, a cargo del dueño o del comprador.</p>
+          <p>StockControl es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después se abona el plan publicado arriba: el mes o el año. Una promo, si está publicada, se elige al pagar. La tienda está incluida: cada pedido concretado tiene una gestión de $ 500, a cargo del dueño o del comprador.</p>
           <p><a routerLink="/terminos">Leer los términos</a> y la <a routerLink="/privacidad">política de privacidad</a>.</p>
         </div>
         <div class="foot-row">
@@ -420,6 +414,7 @@ const PANTALLAS = [
             <a routerLink="/terminos">Términos</a>
             <a routerLink="/privacidad">Privacidad</a>
             <a routerLink="/arrepentimiento">Botón de arrepentimiento</a>
+            <a href="https://www.argentina.gob.ar/economia/industria-y-comercio/defensadelconsumidor" target="_blank" rel="noopener">Defensa del consumidor</a>
           </nav>
         </div>
       </footer>
@@ -430,6 +425,7 @@ export class LandingComponent implements OnInit, OnDestroy {
   readonly pantallas = PANTALLAS;
   readonly mostrarTiendasCerca = false;
   indice = 0;
+  planes: PlanPublico[] = [];
   telefono = '';
   email = '';
   url: string | null = null;
@@ -464,6 +460,16 @@ export class LandingComponent implements OnInit, OnDestroy {
     return this.pantallas[this.indice];
   }
 
+  etiquetaPlan(tipo: string): string {
+    if (tipo === 'anual') return 'Plan anual';
+    if (tipo === 'promo') return 'Promo';
+    return 'Plan mensual';
+  }
+
+  pesos(n: number): string {
+    return Math.trunc(n).toLocaleString('es-AR');
+  }
+
   ngOnInit(): void {
     document.title = 'StockControl — caja, stock y tienda online';
     this.api.contactoVentas().subscribe({
@@ -476,6 +482,10 @@ export class LandingComponent implements OnInit, OnDestroy {
         this.contactoCargado = true;
       },
       error: () => (this.contactoCargado = true)
+    });
+    this.api.planes().subscribe({
+      next: (planes) => (this.planes = planes),
+      error: () => (this.planes = [])
     });
     this.api.captchaRegistro().subscribe({
       next: (r) => {

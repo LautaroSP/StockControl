@@ -12,7 +12,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
           <strong>StockControl</strong>
-          <span>Argentina · $ 14.999 / mes por local</span>
+          <span>Argentina</span>
         </div>
         <h1>Crear cuenta</h1>
         <p class="meta">Sos el dueño: después sumás empleados desde Usuarios.</p>
@@ -49,7 +49,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
             </label>
             <label class="row" style="gap:6px">
               <input type="radio" name="modalidad" value="pagar" [(ngModel)]="pedido.modalidad" />
-              Pagar ahora $ 14.999
+              Pagar ahora
             </label>
           </div>
           <label class="check" style="margin:4px 0 16px">

@@ -16,7 +16,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
           <strong>StockControl</strong>
-          <span>Argentina · $ 14.999 / mes por local</span>
+          <span>Argentina</span>
         </div>
         <h1>Entrar</h1>
         @if (aviso) {

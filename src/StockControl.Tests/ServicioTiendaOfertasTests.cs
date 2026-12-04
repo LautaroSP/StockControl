@@ -103,6 +103,17 @@ public class ServicioTiendaOfertasTests
     }
 
     [Fact]
+    public void Tienda_aplica_oferta_a_precio_marcada_en_tienda()
+    {
+        var linea = Cotizar(Producto(precio: 1000), 2, Oferta(TipoOferta.Precio, precioUnidad: 700)).Lineas[0];
+
+        Assert.Equal(700, linea.PrecioUnitario);
+        Assert.Equal(1400, linea.SubTotal);
+        Assert.Equal(600, linea.Ahorro);
+        Assert.Equal("a $700", linea.Oferta);
+    }
+
+    [Fact]
     public void Cotizar_tienda_sin_oferta_no_tiene_ahorro()
     {
         var sinMarca = Oferta(TipoOferta.Descuento, enTienda: false, porcentaje: 50);

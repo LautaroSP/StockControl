@@ -152,6 +152,11 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       <label class="check"><input type="checkbox" [(ngModel)]="form.aparecerEnTiendas" /> Aparecer en Tiendas cerca</label>
       <p class="hint">Sin tildar, la tienda sigue en su link y no sale en el listado público.</p>
 
+      <label class="field">CUIT o CUIL del local
+        <input class="wide" type="text" inputmode="numeric" maxlength="13" placeholder="20-12345678-9" [(ngModel)]="form.cuit" />
+      </label>
+      <p class="hint">Persona o empresa. Sin CUIT/CUIL la tienda no se publica. Con o sin guiones.</p>
+
       <h2>Ubicación</h2>
       <div class="row">
         <input class="grow" type="search" maxlength="200" placeholder="Calle, número y localidad" aria-label="Buscar dirección"
@@ -379,7 +384,8 @@ export class ConfigTiendaComponent implements OnInit {
     gestionACargoComprador: false, filtroCategorias: 'chips', cbu: '', aliasCbu: '', titular: '', plazoTransferenciaHoras: 24,
     pedidoMinimo: 0,
     colorMarca: '', colorFondo: '', colorFicha: '',
-    aparecerEnTiendas: true
+    aparecerEnTiendas: true,
+    cuit: ''
   };
   readonly centroPorDefecto = CENTRO_POR_DEFECTO;
   readonly plazos = PLAZOS_TRANSFERENCIA;
@@ -419,7 +425,7 @@ export class ConfigTiendaComponent implements OnInit {
         this.logo = logo;
         this.banner = banner;
         this.ajusteBanner = ajusteBanner || 'centrado';
-        this.form = { ...form, colorMarca: form.colorMarca ?? '', colorFondo: form.colorFondo ?? '', colorFicha: form.colorFicha ?? '' };
+        this.form = { ...form, cuit: form.cuit ?? '', colorMarca: form.colorMarca ?? '', colorFondo: form.colorFondo ?? '', colorFicha: form.colorFicha ?? '' };
         this.aliasGuardado = form.alias;
         this.vista = vista;
         this.publicados = publicados;

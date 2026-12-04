@@ -7,11 +7,22 @@ public class ConfiguracionFiscalTests
     [Theory]
     [InlineData("23-40133767-9", true)]
     [InlineData("23401337679", true)]
+    [InlineData("20-40133767-9", true)]
+    [InlineData("20401337679", true)]
     [InlineData("23401337670", false)]
     [InlineData("1234", false)]
     [InlineData("", false)]
     public void Cuit_valida_digito_verificador(string cuit, bool esperado) =>
         Assert.Equal(esperado, Cuit.EsValido(cuit));
+
+    [Fact]
+    public void Cuil_de_persona_con_verificador_9_se_guarda_en_la_tienda()
+    {
+        var c = new ConfiguracionFiscal { IdLocal = 1 };
+        ConfiguracionFiscal.GuardarCuitTienda(c, "20-40133767-9");
+        Assert.Equal("20401337679", c.Cuit);
+        Assert.True(ConfiguracionFiscal.TieneCuit(c));
+    }
 
     [Fact]
     public void Configuracion_fiscal_exige_cuit_y_punto_de_venta()

@@ -8,6 +8,8 @@ public static class TipoOferta
     public const string PrecioDesde = "precioDesde";
     /// <summary>Con exactamente N unidades, cada una sale PrecioUnidad.</summary>
     public const string PrecioExacto = "precioExacto";
+    /// <summary>Cada unidad sale PrecioUnidad, desde la primera.</summary>
+    public const string Precio = "precio";
 }
 
 /// <summary>Oferta de un producto del local entre dos días de Argentina, inclusive. Sin fin = FechaHasta en DateOnly.MaxValue.</summary>

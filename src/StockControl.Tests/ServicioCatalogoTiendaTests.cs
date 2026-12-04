@@ -24,8 +24,22 @@ public class ServicioCatalogoTiendaTests
 
     private static Categoria Categoria(int id, string nombre, int local = 1) => new() { Id = id, IdLocal = local, Nombre = nombre };
 
-    private static List<int> Ids(IEnumerable<Producto> productos, int idLocal = 1, string? busqueda = null, int[]? categorias = null, IEnumerable<GrupoProductos>? grupos = null) =>
-        ServicioCatalogoTienda.Publicados(productos.AsQueryable(), (grupos ?? []).AsQueryable(), idLocal, busqueda, categorias)
+    private static List<int> Ids(
+        IEnumerable<Producto> productos,
+        int idLocal = 1,
+        string? busqueda = null,
+        int[]? categorias = null,
+        IEnumerable<GrupoProductos>? grupos = null,
+        IEnumerable<Oferta>? ofertas = null,
+        bool soloPromociones = false) =>
+        ServicioCatalogoTienda.Publicados(
+                productos.AsQueryable(),
+                (grupos ?? []).AsQueryable(),
+                idLocal,
+                busqueda,
+                categorias,
+                ofertasTienda: ofertas?.AsQueryable(),
+                soloPromociones: soloPromociones)
             .Select(p => p.Id).ToList();
 
     private static List<string> Categorias(IEnumerable<Producto> productos, IEnumerable<Categoria> categorias, IEnumerable<GrupoProductos>? grupos = null) =>
@@ -287,5 +301,42 @@ public class ServicioCatalogoTiendaTests
         Assert.Equal(28, ServicioCatalogoTienda.NormalizarTamano(28));
         Assert.Equal(ServicioCatalogoTienda.TamanoMinimo, ServicioCatalogoTienda.NormalizarTamano(2));
         Assert.Equal(ServicioCatalogoTienda.TamanoMaximo, ServicioCatalogoTienda.NormalizarTamano(99));
+    }
+
+    private static Oferta OfertaTienda(int idProducto, DateOnly? hoy = null) => new()
+    {
+        Id = idProducto,
+        IdProducto = idProducto,
+        IdLocal = 1,
+        Tipo = TipoOferta.Precio,
+        PrecioUnidad = 700,
+        FechaDesde = hoy ?? new(2026, 12, 3),
+        FechaHasta = hoy ?? new(2026, 12, 3),
+        EnTienda = true
+    };
+
+    [Fact]
+    public void Solo_promociones_deja_los_publicados_con_oferta_de_tienda()
+    {
+        var productos = new[] { Producto(1), Producto(2), Producto(3) };
+        var ofertas = new[] { OfertaTienda(2) };
+
+        Assert.Equal([2], Ids(productos, ofertas: ofertas, soloPromociones: true));
+    }
+
+    [Fact]
+    public void Solo_promociones_sin_ofertas_no_devuelve_nada()
+    {
+        var productos = new[] { Producto(1), Producto(2) };
+
+        Assert.Empty(Ids(productos, soloPromociones: true));
+    }
+
+    [Fact]
+    public void HayPromociones_es_verdadero_si_hay_publicado_con_oferta()
+    {
+        Assert.True(ServicioCatalogoTienda.HayPromociones([1, 2], [OfertaTienda(2)]));
+        Assert.False(ServicioCatalogoTienda.HayPromociones([1], [OfertaTienda(9)]));
+        Assert.False(ServicioCatalogoTienda.HayPromociones([1, 2], []));
     }
 }

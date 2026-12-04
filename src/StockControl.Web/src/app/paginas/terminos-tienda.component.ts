@@ -18,15 +18,18 @@ import { PieTiendaComponent } from '../pie-tienda.component';
       <div class="tienda">
         <article class="panel legal">
           <h1>Términos de la tienda</h1>
+          <p class="meta">Versión 2 · 3 de diciembre de 2026</p>
           <p>Quien vende es {{ t.nombre }}, no StockControl.</p>
           @if (t.direccion) { <p>Dirección: {{ t.direccion }}</p> }
           @if (t.horario) { <p>Horario: {{ t.horario }}</p> }
           <p>Los precios son los publicados. El stock que se muestra es si hay o no hay, sin la cantidad. El pedido es retiro en el local, o envío si el local lo ofrece. El pago es el que el local tenga habilitado.</p>
           <p>El catálogo (nombres, precios y fotos) es del local. No se copia para armar otra tienda ni un listado.</p>
-          <p>El comprador puede arrepentirse del pedido con el botón de esta tienda. Si el pago fue a Mercado Pago, el reintegro lo hace el local desde esa cuenta. Si fue una transferencia, la devolución es a mano, la hace el local.</p>
+          <p>El comprador puede arrepentirse en 10 días corridos con el botón de esta tienda. La cosa se devuelve en el estado en que se recibió. Lo perecedero o ya consumido queda a cargo del local.</p>
+          <p>Si el pago fue a Mercado Pago, el reintegro de lo que cobró el local lo hace el local desde esa cuenta. La gestión de StockControl, si la pagó el comprador, la devuelve StockControl. Si fue una transferencia, la devolución es a mano y la hace el local.</p>
+          <p>El precio tachado de una oferta es responsabilidad del local. Tiene que ser un precio que se cobró antes.</p>
           <p class="meta"><a [routerLink]="['/tienda', alias]">Volver a la tienda</a></p>
         </article>
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
       </div>
     }
   `

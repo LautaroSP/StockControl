@@ -3,7 +3,7 @@ import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
-import { ApiService, LocalDto } from '../servicios/api.service';
+import { ApiService, LocalDto, PlanPublico } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
@@ -44,7 +44,19 @@ const MAX_CONSULTAS = 40;
         }
         @if (contratando) {
           <form class="panel" (ngSubmit)="contratar()">
-            <p>Se factura por local, no por empleado. $ {{ pesos(precioMensual) }} por mes. Esta sucursal no incluye los 7 días de prueba.</p>
+            <p>Elegí el plan. Esta sucursal no incluye los 7 días de prueba.</p>
+            @if (planes.length) {
+              <div class="planes-elegir">
+                @for (p of planes; track p.id) {
+                  <label class="panel pad plan-opcion">
+                    <input type="radio" name="planLocal" [value]="p.id" [(ngModel)]="idPlan" />
+                    <strong>{{ p.nombre }}</strong>
+                    <span>$ {{ pesos(p.importe) }}{{ p.tipo === 'anual' ? ' por el año' : ' este mes' }}</span>
+                    <span class="meta">{{ p.bajada }}</span>
+                  </label>
+                }
+              </div>
+            }
             <label>
               Nombre de la sucursal
               <input type="text" name="nombre" [(ngModel)]="nombre" maxlength="200" required />
@@ -61,10 +73,23 @@ const MAX_CONSULTAS = 40;
         }
         @if (qr) {
           <div class="panel">
-            <p>Pagá $ {{ pesos(precioMensual) }} para habilitar <strong>{{ nombrePago }}</strong>.</p>
+            <p>Pagá $ {{ pesos(importePago) }} para habilitar <strong>{{ nombrePago }}</strong>.</p>
             <img [src]="qr" alt="QR para pagar con Mercado Pago" width="220" height="220" />
             <p><a class="btn btn-primary" [href]="urlPago" target="_blank" rel="noopener">Abrir Mercado Pago</a></p>
             <p><a routerLink="/contacto">¿No tenés Mercado Pago? Contactá a ventas</a></p>
+          </div>
+        }
+        @if (!contratando && planes.length && hayPendiente) {
+          <p>Elegí el plan de la sucursal que espera el pago.</p>
+          <div class="planes-elegir">
+            @for (p of planes; track p.id) {
+              <label class="panel pad plan-opcion">
+                <input type="radio" name="planPendiente" [value]="p.id" [(ngModel)]="idPlan" />
+                <strong>{{ p.nombre }}</strong>
+                <span>$ {{ pesos(p.importe) }}{{ p.tipo === 'anual' ? ' por el año' : ' este mes' }}</span>
+                <span class="meta">{{ p.bajada }}</span>
+              </label>
+            }
           </div>
         }
         <div class="cards">
@@ -75,7 +100,7 @@ const MAX_CONSULTAS = 40;
                 <h2>{{ l.nombre }}</h2>
                 <p>Esta sucursal se habilita cuando se acredite el pago.</p>
                 @if (sesion.rol() === 'dueno') {
-                  <button class="btn" type="button" (click)="pagarPendiente(l)" [disabled]="ocupado">Pagar con Mercado Pago</button>
+                  <button class="btn" type="button" (click)="pagarPendiente(l)" [disabled]="ocupado">Pagar {{ planElegido()?.nombre || 'el plan' }}</button>
                 }
               </div>
             } @else {
@@ -99,7 +124,9 @@ const MAX_CONSULTAS = 40;
 export class LocalesComponent implements OnInit, OnDestroy {
   locales: LocalDto[] = [];
   totalMensual = 0;
-  precioMensual = 14999;
+  precioMensual = 20000;
+  planes: PlanPublico[] = [];
+  idPlan = 0;
   error = '';
   contratando = false;
   nombre = '';
@@ -122,6 +149,13 @@ export class LocalesComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.sesion.limpiarLocal();
+    this.api.planes().subscribe({
+      next: (planes) => {
+        this.planes = planes;
+        if (!planes.some((p) => p.id === this.idPlan))
+          this.idPlan = planes.find((p) => p.tipo === 'mensual')?.id ?? planes[0]?.id ?? 0;
+      }
+    });
     this.cargar();
   }
 
@@ -131,6 +165,10 @@ export class LocalesComponent implements OnInit, OnDestroy {
 
   get localesQueCuentan(): number {
     return this.locales.filter((l) => l.estado !== 'pendiente').length;
+  }
+
+  get hayPendiente(): boolean {
+    return this.locales.some((l) => l.estado === 'pendiente');
   }
 
   contratar(): void {
@@ -145,7 +183,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
     }
     this.error = '';
     this.ocupado = true;
-    this.api.contratarLocal(nombre, this.aceptaTerminos).subscribe({
+    this.api.contratarLocal(nombre, this.aceptaTerminos, this.idPlan).subscribe({
       next: (r) => {
         this.ocupado = false;
         this.contratando = false;
@@ -165,7 +203,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
   pagarPendiente(local: LocalDto): void {
     this.error = '';
     this.ocupado = true;
-    this.api.pagarContratacion(local.idLocal).subscribe({
+    this.api.pagarContratacion(local.idLocal, this.idPlan).subscribe({
       next: (r) => {
         this.ocupado = false;
         void this.mostrarPago(r.idLocal, r.nombre, r.urlPago);
@@ -223,6 +261,14 @@ export class LocalesComponent implements OnInit, OnDestroy {
 
   pesos(n: number): string {
     return Math.trunc(n).toLocaleString('es-AR');
+  }
+
+  planElegido(): PlanPublico | undefined {
+    return this.planes.find((p) => p.id === this.idPlan) ?? this.planes.find((p) => p.tipo === 'mensual');
+  }
+
+  get importePago(): number {
+    return this.planElegido()?.importe ?? this.precioMensual;
   }
 
   async salir(): Promise<void> {

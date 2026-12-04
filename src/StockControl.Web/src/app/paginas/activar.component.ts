@@ -3,7 +3,7 @@ import { Component, OnDestroy, OnInit, signal, ChangeDetectionStrategy } from '@
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
-import { AbonoDto, ApiService } from '../servicios/api.service';
+import { AbonoDto, ApiService, PagoAbonoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 
@@ -18,7 +18,7 @@ const MAX_CONSULTAS = 40;
     <div class="topbar">
       <div>
         <h1>Abono del local</h1>
-        <p class="meta">$ {{ pesos(abono()?.precioMensual ?? 0) }} por mes · {{ sesion.nombreLocal() }}</p>
+        <p class="meta">{{ sesion.nombreLocal() }}</p>
       </div>
     </div>
 
@@ -47,7 +47,19 @@ const MAX_CONSULTAS = 40;
           @if (a.debito === 'activa') {
             <p>El débito automático cobra este mes. Cancelalo para pagar a mano.</p>
           } @else {
-            <p class="meta">Con dinero en cuenta, QR, tarjeta o efectivo. Suma un mes desde tu vencimiento.</p>
+            <p class="meta">Con dinero en cuenta, QR, tarjeta o efectivo.</p>
+            @if (a.opciones?.length) {
+              <div class="planes-elegir">
+                @for (o of a.opciones; track o.id) {
+                  <label class="panel pad plan-opcion">
+                    <input type="radio" name="plan" [value]="o.id" [(ngModel)]="idPlan" />
+                    <strong>{{ o.nombre }}</strong>
+                    <span>$ {{ pesos(o.precio) }}{{ o.porMes ? ' este mes' : '' }}</span>
+                    <span class="meta">{{ o.bajada }}</span>
+                  </label>
+                }
+              </div>
+            }
             <button class="btn btn-primary" type="button" (click)="pagar()" [disabled]="ocupado()">Pagar con Mercado Pago</button>
             @if (qr()) {
               <div class="activar-qr">
@@ -74,7 +86,10 @@ const MAX_CONSULTAS = 40;
               @if (a.debito === 'pausada') {
                 <p class="error">Mercado Pago pausó el débito: revisá la tarjeta o pagá este mes.</p>
               }
-              <p class="meta">Autorizás una vez con tarjeta y Mercado Pago cobra $ {{ pesos(a.precioMensual) }} cada mes.</p>
+              <p class="meta">Autorizás una vez con tarjeta y Mercado Pago cobra $ {{ pesos(a.precioDebito) }} cada mes.</p>
+              @if (a.precioIntroductorio) {
+                <p class="meta">Ese importe es el de lanzamiento. Cuando se terminan esos meses, hay que autorizar de nuevo el precio de después.</p>
+              }
               <label class="field">
                 Mail de tu cuenta de Mercado Pago
                 <input class="wide" type="email" name="mailPagador" [(ngModel)]="mailPagador" maxlength="200" />
@@ -108,6 +123,34 @@ const MAX_CONSULTAS = 40;
       @if (error()) {
         <p class="error">{{ error() }}</p>
       }
+      @if (a.descuentoPendiente; as d) {
+        <section class="panel pad" style="margin-top:14px">
+          <p>Tenés un descuento de {{ d.porcentaje }} % en el próximo abono por el corte del {{ d.inicio | date: 'dd/MM' }} al {{ d.fin | date: 'dd/MM' }}.</p>
+          @if (d.descripcion) { <p class="meta">{{ d.descripcion }}</p> }
+        </section>
+      }
+      @if (a.precioPactado != null) {
+        <section class="panel pad" style="margin-top:14px">
+          <p>Hasta el vencimiento pagás $ {{ pesos(a.precioPactado) }}; después, el precio nuevo.</p>
+        </section>
+      }
+      <section class="panel pad" style="margin-top:14px">
+        <h2>Pagos</h2>
+        @if (pagos().length === 0) {
+          <p class="meta">Todavía no hay pagos acreditados.</p>
+        } @else {
+          <ul>
+            @for (p of pagos(); track p.id) {
+              <li>
+                {{ p.fechaAcreditacion | date: 'dd/MM/yyyy' }}
+                · $ {{ pesos(p.importe) }}
+                · descuento $ {{ pesos(p.descuento) }}
+                · <a [routerLink]="['/abono/constancia', p.id]">Constancia</a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
       <section class="panel pad" style="margin-top:14px">
         <h2>Baja del abono</h2>
         @if (a.renueva) {
@@ -121,7 +164,7 @@ const MAX_CONSULTAS = 40;
         ¿No tenés Mercado Pago?
         <a routerLink="/contacto">Contactá a ventas</a>
         · <a routerLink="/terminos">Términos</a>
-        · <a routerLink="/arrepentimiento">Arrepentimiento</a>
+        · <a routerLink="/arrepentimiento" [queryParams]="sesion.idLocal() ? { local: sesion.idLocal() } : {}">Arrepentimiento</a>
       </p>
     }
   `
@@ -136,7 +179,9 @@ export class ActivarComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly ocupado = signal(false);
   readonly consultando = signal(false);
+  readonly pagos = signal<PagoAbonoDto[]>([]);
   mailPagador = '';
+  idPlan = 0;
   private temporizador?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -165,7 +210,7 @@ export class ActivarComponent implements OnInit, OnDestroy {
 
   pagar(): void {
     if (this.abono()?.debito === 'activa') return;
-    this.iniciar(this.api.pagarAbono(), async (url) => {
+    this.iniciar(this.api.pagarAbono(this.idPlan), async (url) => {
       this.urlPago.set(url);
       this.qr.set(await toDataURL(url, { width: 220, margin: 2 }));
     });
@@ -293,10 +338,20 @@ export class ActivarComponent implements OnInit, OnDestroy {
   private mostrar(a: AbonoDto): void {
     this.abono.set(a);
     this.sesion.abono.set(a);
+    const opciones = a.opciones ?? [];
+    if (!opciones.some((o) => o.id === this.idPlan))
+      this.idPlan = opciones.find((o) => o.tipo === 'mensual')?.id ?? opciones[0]?.id ?? 0;
     if (a.debito === 'activa') {
       this.qr.set('');
       this.urlPago.set('');
     }
+    this.cargarPagos();
+  }
+
+  private cargarPagos(): void {
+    this.api.pagosAbono().subscribe({
+      next: (items) => this.pagos.set(items)
+    });
   }
 
   private fallo(err: { error?: unknown }): void {

@@ -398,6 +398,38 @@ interface OpcionMes {
             </table>
           }
         </section>
+
+      @if (resumen.vendidosAPerdida?.length) {
+        <section class="panel pad" style="margin-top:16px">
+          <strong>Vendidos a pérdida</strong>
+          <p class="meta" style="margin:6px 0 10px">Productos del período cobrados por debajo del costo</p>
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="num">Unidades</th>
+                <th class="num">Cobrado</th>
+                <th class="num">Pérdida</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of resumen.vendidosAPerdida; track p.codigo) {
+                <tr>
+                  <td>
+                    {{ p.nombre }}
+                    @if (p.esSector) {
+                      <span class="meta" style="font-size:11px; margin-left:4px">(Sector)</span>
+                    }
+                  </td>
+                  <td class="num">{{ p.esSector ? '—' : p.cantidad }}</td>
+                  <td class="num">{{ dinero(p.cobrado) }}</td>
+                  <td class="num"><strong>{{ dinero(p.perdida) }}</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
     }
   `
 })
@@ -437,7 +469,8 @@ export class EstadisticasComponent implements OnInit {
     ventasPorGrupo: [],
     comparativaSucursales: [],
     stockBajo: [],
-    ventasDelDia: []
+    ventasDelDia: [],
+    vendidosAPerdida: []
   };
 
   constructor(
@@ -534,6 +567,10 @@ export class EstadisticasComponent implements OnInit {
           totalVendido: 0,
           cantidadTickets: 0,
           ticketPromedio: 0,
+          totalMostrador: 0,
+          ticketsMostrador: 0,
+          totalTiendaOnline: 0,
+          ticketsTiendaOnline: 0,
           margenEstimado: 0,
           porcentajeMargen: 0,
           gananciaDelDia: 0,
@@ -543,8 +580,10 @@ export class EstadisticasComponent implements OnInit {
           ventasPorGrupo: [],
           comparativaSucursales: [],
           stockBajo: [],
-          ventasDelDia: []
+          ventasDelDia: [],
+          vendidosAPerdida: []
         };
+        if (!this.resumen.vendidosAPerdida) this.resumen.vendidosAPerdida = [];
         this.deuda = resp.deuda ?? { total: 0, porCliente: [] };
         if (resp.locales && resp.locales.length > 0 && this.locales.length === 0) {
           this.locales = resp.locales;

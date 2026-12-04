@@ -10,6 +10,7 @@ public static class ServicioAvisos
     public const string PedidoNuevo = "pedido_nuevo";
     public const string PedidoCancelado = "pedido_cancelado";
     public const string PagoVencido = "pago_vencido";
+    public const string Arrepentimiento = "arrepentimiento";
     public const int TopeLista = 30;
 
     private static readonly CultureInfo Ar = new("es-AR");
@@ -49,7 +50,12 @@ public static class ServicioAvisos
     public static bool QuierePush(string tipo, PreferenciaAviso? preferencia)
     {
         var p = preferencia ?? new PreferenciaAviso();
-        return tipo == PedidoNuevo ? p.PushNuevos : p.PushCancelados;
+        return tipo switch
+        {
+            PedidoNuevo => p.PushNuevos,
+            Arrepentimiento => p.PushCancelados,
+            _ => p.PushCancelados
+        };
     }
 
     public static void MarcarLeido(Aviso aviso, DateTimeOffset ahora) => aviso.Leido ??= ahora;
@@ -59,6 +65,7 @@ public static class ServicioAvisos
         PedidoNuevo => "Pedido nuevo en la tienda",
         PedidoCancelado => "Pedido cancelado",
         PagoVencido => "Transferencia sin confirmar",
+        Arrepentimiento => "Arrepentimiento de un pedido",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
 
@@ -68,6 +75,7 @@ public static class ServicioAvisos
             + (pedido.MedioPago == ServicioPagoPedidoTienda.Transferencia ? " · a confirmar transferencia" : ""),
         PedidoCancelado => $"{pedido.Nombre} canceló el pedido N° {pedido.Numero}",
         PagoVencido => $"El pedido N° {pedido.Numero} de {pedido.Nombre} se canceló: la transferencia no se confirmó a tiempo",
+        Arrepentimiento => $"{pedido.Nombre} se arrepintió del pedido N° {pedido.Numero}",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
 }

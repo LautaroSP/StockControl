@@ -56,6 +56,16 @@ public class ItemStockBajo
     public decimal Umbral { get; set; }
 }
 
+public class ItemVentaPerdida
+{
+    public string Codigo { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public decimal Cantidad { get; set; }
+    public decimal Cobrado { get; set; }
+    public decimal Perdida { get; set; }
+    public bool EsSector { get; set; }
+}
+
 public class ResumenEstadisticas
 {
     public decimal TotalVendido { get; set; }
@@ -80,6 +90,8 @@ public class ResumenEstadisticas
     public List<ItemComparacionLocal> ComparativaSucursales { get; set; } = new();
     public List<ItemStockBajo> StockBajo { get; set; } = new();
     public List<ItemVentaDelDia> VentasDelDia { get; set; } = new();
+    /// <summary>Líneas del período con ganancia negativa. Vacía si no hay.</summary>
+    public List<ItemVentaPerdida> VendidosAPerdida { get; set; } = new();
 }
 
 public static class ServicioEstadisticas
@@ -177,6 +189,11 @@ public static class ServicioEstadisticas
 
         resumen.MasVendidoUnidades = resumen.TopPorUnidades.FirstOrDefault();
         resumen.MasVendidoDinero = resumen.TopPorDinero.FirstOrDefault();
+        // Solo ventas cobradas: lo fiado no entra hasta que se paga (como la ganancia).
+        resumen.VendidosAPerdida = VendidosAPerdida(
+            listaVentas.SelectMany(v => v.Detalles).Where(d => !ServicioCuentas.EsPagoDeCuenta(d.Codigo)),
+            productosPorCodigo,
+            topN);
 
         // 4. Mix de medios de pago
         var pagosAcumulados = new Dictionary<string, (decimal total, int cant)>(StringComparer.OrdinalIgnoreCase);
@@ -343,6 +360,39 @@ public static class ServicioEstadisticas
         ventas.SelectMany(v => v.Detalles)
             .Where(d => !ServicioCuentas.EsPagoDeCuenta(d.Codigo))
             .Concat(fiado ?? [])
+            .ToList();
+
+    /// <summary>
+    /// Líneas del período con costo y ganancia negativa. Solo esas unidades; sin genéricos ni pagos de cuenta.
+    /// </summary>
+    static List<ItemVentaPerdida> VendidosAPerdida(
+        IEnumerable<InformeVentaDetalle> detalles,
+        IReadOnlyDictionary<string, Producto> productosPorCodigo,
+        int topN) =>
+        detalles
+            .Where(d => !d.Codigo.StartsWith("GENERIC-", StringComparison.OrdinalIgnoreCase))
+            .Where(d => d.Costo is > 0 && d.SubTotal - d.Costo.Value * d.Cantidad < 0)
+            .GroupBy(d => d.Codigo, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var primero = g.First();
+                productosPorCodigo.TryGetValue(primero.Codigo, out var prod);
+                var esSector = prod?.ProductoSector ?? false;
+                var cobrado = g.Sum(x => x.SubTotal);
+                var perdida = g.Sum(x => x.Costo!.Value * x.Cantidad - x.SubTotal);
+                return new ItemVentaPerdida
+                {
+                    Codigo = primero.Codigo,
+                    Nombre = !string.IsNullOrWhiteSpace(prod?.Nombre) ? prod.Nombre : primero.Nombre,
+                    Cantidad = esSector ? 0m : g.Sum(x => x.Cantidad),
+                    Cobrado = Math.Round(cobrado, 2, MidpointRounding.AwayFromZero),
+                    Perdida = Math.Round(perdida, 2, MidpointRounding.AwayFromZero),
+                    EsSector = esSector
+                };
+            })
+            .OrderByDescending(x => x.Perdida)
+            .ThenBy(x => x.Nombre)
+            .Take(topN)
             .ToList();
 
     /// <summary>

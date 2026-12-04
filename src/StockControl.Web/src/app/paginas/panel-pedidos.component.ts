@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, effect, untracked, ChangeDetectionStrate
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ApiService, EstadoPedidoTienda, MetodoPagoDto, PedidoPanelDto, PedidoPanelListaDto } from '../servicios/api.service';
+import { ApiService, ArrepentimientoTiendaDto, EstadoPedidoTienda, MetodoPagoDto, PedidoPanelDto, PedidoPanelListaDto, ResolverArrepentimientoDto } from '../servicios/api.service';
 import { AvisosService } from '../servicios/avisos.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
@@ -41,7 +41,7 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
       <section class="panel pad detalle-pedido">
         <div class="row">
           <h2 class="grow">Pedido N° {{ d.numero }} <span [class]="estado(d.estado).clase">{{ d.modalidad === 'envio' && d.estado === 'listo' ? 'Listo para enviar' : estado(d.estado).texto }}</span></h2>
-          <button class="btn" type="button" (click)="detalle = null">Cerrar</button>
+          <button class="btn" type="button" (click)="cerrar()">Cerrar</button>
         </div>
         <p class="meta">
           Hecho el {{ fecha(d.creado) }}
@@ -107,6 +107,18 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
               <span class="meta">· {{ d.modalidad === 'envio' ? 'se envía a la dirección, paga al recibir' : 'retira en el local, paga al retirar' }}</span>
             </p>
           }
+        }
+        @if (tramite; as t) {
+          <div class="aviso-abono">
+            <p>
+              <strong>Arrepentimiento {{ t.codigo }}</strong>
+              · {{ diasTramite(t) }}
+            </p>
+            <div class="row">
+              <button class="btn btn-primary" type="button" [disabled]="trabajando" (click)="reintegrarTramite(t)">Reintegrar</button>
+              <button class="btn btn-danger" type="button" [disabled]="trabajando" (click)="rechazarTramite(t)">Rechazar</button>
+            </div>
+          </div>
         }
         <div class="row acciones-pedido">
           @if (d.esperaPago && esTransferencia(d) && d.estado === 'nuevo' && puedeConfirmar()) {
@@ -199,6 +211,7 @@ export class PanelPedidosComponent implements OnInit {
   tamano = 50;
   filtro = 'activos';
   detalle: PedidoPanelDto | null = null;
+  tramite: ArrepentimientoTiendaDto | null = null;
   medios: MetodoPagoDto[] = [];
   idMedio = 0;
   trabajando = false;
@@ -244,16 +257,41 @@ export class PanelPedidosComponent implements OnInit {
     });
   }
 
+  cerrar(): void {
+    this.detalle = null;
+    this.tramite = null;
+  }
+
   abrir(id: number): void {
     this.mensaje = '';
     this.error = '';
+    this.tramite = null;
     this.api.pedidoPanel(id).subscribe({
       next: (d) => {
         this.detalle = d;
         if (this.esTransferencia(d)) this.idMedio = this.medios.find((m) => /transf/i.test(m.descripcion))?.id ?? this.idMedio;
+        this.buscarTramite(d.id);
       },
       error: () => (this.error = 'No se pudo abrir el pedido.')
     });
+  }
+
+  diasTramite(t: ArrepentimientoTiendaDto): string {
+    if (t.diasRestantes == null) return t.dentroDePlazo === false ? 'Fuera de plazo' : 'Pendiente';
+    if (t.diasRestantes === 0) return 'Vence hoy';
+    return t.diasRestantes === 1 ? 'Queda 1 día' : `Quedan ${t.diasRestantes} días`;
+  }
+
+  async reintegrarTramite(t: ArrepentimientoTiendaDto): Promise<void> {
+    const nota = await this.dialogo.pedir('Nota del reintegro');
+    if (nota === null) return;
+    this.resolverTramite(t.codigo, { accion: 'reintegrar', nota: nota.trim() });
+  }
+
+  async rechazarTramite(t: ArrepentimientoTiendaDto): Promise<void> {
+    const motivo = await this.dialogo.pedir('Motivo del rechazo');
+    if (!motivo?.trim()) return;
+    this.resolverTramite(t.codigo, { accion: 'rechazar', motivo: motivo.trim() });
   }
 
   esTransferencia(d: PedidoPanelDto): boolean {
@@ -340,6 +378,42 @@ export class PanelPedidosComponent implements OnInit {
 
   dinero(n: number): string {
     return `$ ${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  private buscarTramite(idPedido: number): void {
+    this.api.arrepentimientosTienda().subscribe({
+      next: (items) => {
+        if (this.detalle?.id !== idPedido) return;
+        this.tramite = items.find((a) => a.estado === 'pendiente' && a.idPedidoTienda === idPedido) ?? null;
+      }
+    });
+  }
+
+  private resolverTramite(codigo: string, body: ResolverArrepentimientoDto): void {
+    const id = this.detalle?.id;
+    this.trabajando = true;
+    this.error = '';
+    this.mensaje = '';
+    this.api.resolverArrepentimientoTienda(codigo, body).subscribe({
+      next: (r) => {
+        this.trabajando = false;
+        this.mensaje = r.estado === 'reintegrado' ? `Trámite ${codigo} reintegrado.` : `Trámite ${codigo} rechazado.`;
+        this.tramite = null;
+        if (id) {
+          this.api.pedidoPanel(id).subscribe({
+            next: (d) => {
+              this.detalle = d;
+              this.buscarTramite(d.id);
+            }
+          });
+        }
+        this.cargar(this.pagina);
+      },
+      error: (e) => {
+        this.trabajando = false;
+        this.error = typeof e.error === 'string' ? e.error : 'No se pudo resolver el arrepentimiento.';
+      }
+    });
   }
 
   private ejecutar(accion: ReturnType<ApiService['pedidoPanel']>, ok: string, despues?: (d: PedidoPanelDto) => void): void {

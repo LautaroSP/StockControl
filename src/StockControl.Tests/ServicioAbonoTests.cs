@@ -100,9 +100,9 @@ public class ServicioAbonoTests
     }
 
     [Fact]
-    public void Total_mensual_es_locales_por_14999()
+    public void Total_mensual_es_locales_por_el_precio_de_lista()
     {
-        Assert.Equal(44_997m, ServicioAbono.TotalMensual(3));
+        Assert.Equal(60_000m, ServicioAbono.TotalMensual(3));
     }
 
     private static Local ConDebito(DateTimeOffset? vence, string debito = ServicioAbono.DebitoActivo)
@@ -153,6 +153,19 @@ public class ServicioAbonoTests
         Assert.Equal(ServicioAbono.VencePorPago(Ahora), abono.VenceNuevo);
         Assert.Equal(ServicioAbono.AlDia, local.EstadoAbono);
         Assert.Equal(abono.VenceNuevo, local.Vence);
+    }
+
+    [Fact]
+    public void Acreditar_el_anio_suma_doce_meses_y_no_renueva()
+    {
+        var local = Local(null, ServicioAbono.Trial);
+        var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenMp, Ahora, 180_000m, 12, 2);
+
+        ServicioAbono.Acreditar(local, abono, Ahora, "9");
+
+        Assert.False(local.Renueva);
+        Assert.Equal(ServicioAbono.VencePorMeses(Ahora, 12), local.Vence);
+        Assert.Equal(180_000m, abono.Importe);
     }
 
     [Fact]

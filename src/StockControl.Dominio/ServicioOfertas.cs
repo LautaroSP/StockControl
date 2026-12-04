@@ -10,10 +10,14 @@ public static class ServicioOfertas
             throw new ErrorNegocio("Los productos de sector y genéricos no tienen oferta.");
         if (oferta.FechaDesde > oferta.FechaHasta)
             throw new ErrorNegocio("La fecha desde no puede ser posterior a la fecha hasta.");
-        ValidarTipo(oferta);
+        ValidarTipo(oferta, producto);
         if (otrasDelProducto.Any(o => o.Id != oferta.Id && SePisan(o, oferta)))
             throw new ErrorNegocio("El producto ya tiene una oferta en esas fechas.");
     }
+
+    /// <summary>Tipo precio con PrecioUnidad menor al costo actual. El dueño tiene que confirmar para guardar.</summary>
+    public static bool BajoCosto(Oferta oferta, Producto producto) =>
+        oferta.Tipo == TipoOferta.Precio && producto.Costo > 0 && oferta.PrecioUnidad < producto.Costo;
 
     public static Oferta? Vigente(IEnumerable<Oferta> ofertas, int idProducto, DateOnly hoy) =>
         ofertas.FirstOrDefault(o => o.IdProducto == idProducto && o.FechaDesde <= hoy && hoy <= o.FechaHasta);
@@ -45,6 +49,7 @@ public static class ServicioOfertas
     /// <summary>Precio de una unidad con la oferta. Las de precio por cantidad dependen de cuántas se llevan.</summary>
     public static decimal PrecioUnitarioConOferta(Oferta? oferta, decimal precioLista, decimal cantidad) => oferta?.Tipo switch
     {
+        TipoOferta.Precio => oferta.PrecioUnidad,
         TipoOferta.PrecioDesde => cantidad >= oferta.Lleva ? oferta.PrecioUnidad : precioLista,
         TipoOferta.PrecioExacto => cantidad == oferta.Lleva ? oferta.PrecioUnidad : precioLista,
         _ => PrecioConOferta(oferta, precioLista)
@@ -62,6 +67,7 @@ public static class ServicioOfertas
     {
         TipoOferta.Descuento => $"{oferta.Porcentaje} % off",
         TipoOferta.LlevaPaga => $"{oferta.Lleva}x{oferta.Paga}",
+        TipoOferta.Precio => $"a ${Precio(oferta)}",
         TipoOferta.PrecioDesde => $"{oferta.Lleva}+ a ${Precio(oferta)}",
         TipoOferta.PrecioExacto => $"{oferta.Lleva} a ${Precio(oferta)}",
         _ => ""
@@ -70,7 +76,7 @@ public static class ServicioOfertas
     private static string Precio(Oferta oferta) =>
         oferta.PrecioUnidad.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-    private static void ValidarTipo(Oferta oferta)
+    private static void ValidarTipo(Oferta oferta, Producto producto)
     {
         if (oferta.Tipo == TipoOferta.Descuento)
         {
@@ -87,6 +93,17 @@ public static class ServicioOfertas
                 throw new ErrorNegocio("En llevás N y pagás M, N tiene que ser mayor que M y M al menos 1.");
             oferta.Porcentaje = 0;
             oferta.PrecioUnidad = 0;
+            return;
+        }
+        if (oferta.Tipo == TipoOferta.Precio)
+        {
+            if (oferta.PrecioUnidad <= 0)
+                throw new ErrorNegocio("El precio de oferta tiene que ser mayor a 0.");
+            if (oferta.PrecioUnidad >= producto.Precio)
+                throw new ErrorNegocio("El precio de oferta tiene que ser menor al precio del producto.");
+            oferta.Porcentaje = 0;
+            oferta.Lleva = 0;
+            oferta.Paga = 0;
             return;
         }
         if (oferta.Tipo is TipoOferta.PrecioDesde or TipoOferta.PrecioExacto)

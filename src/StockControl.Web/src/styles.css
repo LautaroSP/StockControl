@@ -1016,6 +1016,17 @@ html.tema-suave .landing * {
 }
 .plan-lista { margin: 12px 0 16px; padding-left: 18px; }
 .plan-lista li { margin: 4px 0; line-height: 1.4; }
+.planes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 8px 0 18px;
+}
+.plan h3 { margin: 0; font-size: 22px; }
+.plan .price { margin-top: 8px; }
+.planes-elegir { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.plan-opcion { display: grid; gap: 4px; cursor: pointer; margin: 0; }
+.plan-opcion input { justify-self: start; }
 .feat .marca-mp { margin: 0 0 10px; }
 .feat h3 { margin: 0 0 6px; font-size: 16px; }
 .feat p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.45; }
@@ -1189,9 +1200,9 @@ html.tema-suave .reel-track {
   .landing-nav { flex-wrap: wrap; }
 }
 @media (max-width: 640px) {
-  .landing-nav { flex-wrap: nowrap; padding-top: 10px; padding-bottom: 10px; }
-  .landing-nav .brand span, .nav-public a.enlace { display: none; }
-  .nav-public { flex-wrap: nowrap; }
+  .landing-nav { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+  .landing-nav .brand span { display: none; }
+  .nav-public { flex-wrap: wrap; justify-content: flex-end; }
 }
 @media (pointer: coarse) {
   .btn { min-height: 40px; }
@@ -1207,6 +1218,15 @@ html.tema-suave .reel-track {
   }
   .sidebar, .topbar, .kpis, .toolbar, .btn, .modal-back, .nav, .sidebar-foot, .tema-switch, section.panel,
   .caja-grid, .toast, .aviso-abono { display: none !important; }
+  section.panel.constancia-print {
+    display: block !important;
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    border-color: #000 !important;
+  }
+  section.panel.constancia-print,
+  section.panel.constancia-print * { color: #000 !important; }
   .app { display: block; height: auto; overflow: visible; }
   .main { overflow: visible; padding: 0; }
   .ticket-print {
@@ -1343,6 +1363,9 @@ html.tema-suave .reel-track {
 .tienda-filtros { margin-bottom: 14px; }
 .tienda-categorias { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
@@ -1352,6 +1375,10 @@ html.tema-suave .reel-track {
   font-size: 14px;
   cursor: pointer;
 }
+.chip sc-icono { --icono: 14px; }
+.chip sc-icono svg { width: var(--icono); height: var(--icono); }
+.menu-cat sc-icono { --icono: 14px; vertical-align: -2px; }
+.menu-cat sc-icono svg { width: var(--icono); height: var(--icono); }
 .chip:hover { border-color: var(--btn-hover-line); }
 .chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .chip[aria-pressed="true"] { background: var(--forest-mid); border-color: var(--forest-mid); color: var(--sidebar-text); }

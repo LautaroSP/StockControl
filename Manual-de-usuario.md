@@ -430,3 +430,11 @@ Por defecto, `stock.db` en la carpeta del programa. En Configuración ves la rut
 5. Dejá tildado **Imprimir Ticket** si el cliente lo quiere.
 6. **COBRAR**.
 7. El cursor vuelve al campo de código, listo para el siguiente cliente.
+
+---
+
+## 16. Web: abono, tienda y consumidor
+
+En la versión web, el dueño paga el abono desde **Abono**: ahí ve los pagos, la constancia imprimible, un descuento por corte del servicio si hubo uno, y puede darse de baja o arrepentirse del último cobro.
+
+Para publicar la **tienda online** hace falta el CUIT del local en Tienda › Configuración. Los pedidos de arrepentimiento del comprador aparecen en Tienda › Pedidos, con Reintegrar o Rechazar. El admin registra cortes del servicio desde Admin › Cortes.

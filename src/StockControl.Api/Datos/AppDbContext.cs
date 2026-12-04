@@ -31,6 +31,12 @@ public class AppDbContext : DbContext
     public DbSet<OrdenCompra> OrdenesCompra => Set<OrdenCompra>();
     public DbSet<OrdenCompraLinea> OrdenesCompraLineas => Set<OrdenCompraLinea>();
     public DbSet<Abono> Abonos => Set<Abono>();
+    public DbSet<PlanAbono> PlanesAbono => Set<PlanAbono>();
+    public DbSet<CambioPrecio> CambiosPrecio => Set<CambioPrecio>();
+    public DbSet<PrecioPactado> PreciosPactados => Set<PrecioPactado>();
+    public DbSet<LecturaCambioPrecio> LecturasCambioPrecio => Set<LecturaCambioPrecio>();
+    public DbSet<CorteServicio> CortesServicio => Set<CorteServicio>();
+    public DbSet<DescuentoAbono> DescuentosAbono => Set<DescuentoAbono>();
     public DbSet<Ajuste> Ajustes => Set<Ajuste>();
     public DbSet<MensajeContacto> MensajesContacto => Set<MensajeContacto>();
     public DbSet<Arrepentimiento> Arrepentimientos => Set<Arrepentimiento>();
@@ -337,6 +343,8 @@ public class AppDbContext : DbContext
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).UseIdentityByDefaultColumn();
             e.Property(x => x.Importe).HasPrecision(14, 2);
+            e.Property(x => x.Descuento).HasPrecision(14, 2).HasDefaultValue(0m);
+            e.Property(x => x.Meses).HasDefaultValue(1);
             e.Property(x => x.Estado).HasMaxLength(20);
             e.Property(x => x.EstadoAnterior).HasMaxLength(40).HasDefaultValue("");
             e.Property(x => x.Origen).HasMaxLength(20);
@@ -347,6 +355,18 @@ public class AppDbContext : DbContext
             e.HasIndex(x => x.IdPagoMp).IsUnique().HasFilter("\"IdPagoMp\" IS NOT NULL");
             e.HasIndex(x => new { x.IdLocal, x.Estado, x.FechaCreacion });
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
+        });
+
+        model.Entity<PlanAbono>(e =>
+        {
+            e.ToTable("PlanesAbono");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Nombre).HasMaxLength(40);
+            e.Property(x => x.Tipo).HasMaxLength(20);
+            e.Property(x => x.PrecioMes).HasPrecision(14, 2);
+            e.Property(x => x.PrecioDespues).HasPrecision(14, 2);
+            e.HasIndex(x => x.Tipo).IsUnique().HasFilter("\"Tipo\" <> 'promo'");
         });
 
         model.Entity<Ajuste>(e =>
@@ -380,7 +400,60 @@ public class AppDbContext : DbContext
             e.Property(x => x.Local).HasMaxLength(200).HasDefaultValue("");
             e.Property(x => x.Mensaje).HasMaxLength(2000).HasDefaultValue("");
             e.Property(x => x.Estado).HasMaxLength(20).HasDefaultValue(Arrepentimiento.Pendiente);
+            e.Property(x => x.Motivo).HasMaxLength(500).HasDefaultValue("");
+            e.Property(x => x.Nota).HasMaxLength(500).HasDefaultValue("");
+            e.Property(x => x.ResueltoPor).HasMaxLength(120).HasDefaultValue("");
             e.HasIndex(x => new { x.IdLocal, x.Estado });
+            e.HasIndex(x => x.IdPedidoTienda);
+        });
+
+        model.Entity<CambioPrecio>(e =>
+        {
+            e.ToTable("CambiosPrecio");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.PrecioMesAntes).HasPrecision(14, 2);
+            e.Property(x => x.PrecioMes).HasPrecision(14, 2);
+            e.Property(x => x.PrecioDespuesAntes).HasPrecision(14, 2);
+            e.Property(x => x.PrecioDespues).HasPrecision(14, 2);
+            e.HasIndex(x => new { x.IdPlan, x.Fecha });
+        });
+
+        model.Entity<PrecioPactado>(e =>
+        {
+            e.ToTable("PreciosPactados");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Importe).HasPrecision(14, 2);
+            e.HasIndex(x => new { x.IdLocal, x.IdPlan });
+            e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
+        });
+
+        model.Entity<LecturaCambioPrecio>(e =>
+        {
+            e.ToTable("LecturasCambioPrecio");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.HasIndex(x => new { x.IdCambio, x.IdUsuario, x.IdLocal }).IsUnique();
+        });
+
+        model.Entity<CorteServicio>(e =>
+        {
+            e.ToTable("CortesServicio");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Descripcion).HasMaxLength(200).HasDefaultValue("");
+        });
+
+        model.Entity<DescuentoAbono>(e =>
+        {
+            e.ToTable("DescuentosAbono");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Estado).HasMaxLength(20).HasDefaultValue(DescuentoAbono.Pendiente);
+            e.HasIndex(x => new { x.IdLocal, x.IdCorte }).IsUnique();
+            e.HasIndex(x => new { x.IdLocal, x.Estado });
+            e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
 
         model.Entity<CuentaMercadoPago>(e =>

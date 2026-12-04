@@ -88,6 +88,7 @@ import { DialogoService } from '../servicios/dialogo.service';
             <select class="wide" [(ngModel)]="form.tipo">
               <option value="descuento">Descuento %</option>
               <option value="llevaPaga">Llevás N, pagás M</option>
+              <option value="precio">Este producto a $</option>
               <option value="precioDesde">Desde N unidades, cada una a $</option>
               <option value="precioExacto">Exactamente N unidades, cada una a $</option>
             </select>
@@ -102,6 +103,10 @@ import { DialogoService } from '../servicios/dialogo.service';
             </label>
             <label class="field">Pagás
               <input class="wide" type="number" min="1" [(ngModel)]="form.paga" />
+            </label>
+          } @else if (form.tipo === 'precio') {
+            <label class="field">Precio de oferta
+              <input class="wide" type="number" min="0.01" step="0.01" [(ngModel)]="form.precioUnidad" />
             </label>
           } @else {
             <label class="field">{{ form.tipo === 'precioDesde' ? 'Desde (unidades)' : 'Unidades' }}
@@ -295,9 +300,17 @@ export class OfertasComponent implements OnInit {
     this.candidatos = [];
   }
 
-  guardar(): void {
+  async guardar(confirmaBajoCosto = false): Promise<void> {
     if (!this.form || !this.producto) return;
-    const datos = { ...this.form, idProducto: this.producto.id, porcentaje: Number(this.form.porcentaje), lleva: Number(this.form.lleva), paga: Number(this.form.paga), precioUnidad: Number(this.form.precioUnidad) || 0 };
+    const datos = {
+      ...this.form,
+      idProducto: this.producto.id,
+      porcentaje: Number(this.form.porcentaje),
+      lleva: Number(this.form.lleva),
+      paga: Number(this.form.paga),
+      precioUnidad: Number(this.form.precioUnidad) || 0,
+      confirmaBajoCosto
+    };
     this.guardando = true;
     const pedido = this.editando ? this.api.editarOferta(this.editando, datos) : this.api.crearOferta(datos);
     pedido.subscribe({
@@ -306,9 +319,16 @@ export class OfertasComponent implements OnInit {
         this.cerrar();
         this.cargar(this.pagina);
       },
-      error: (e) => {
+      error: async (e) => {
         this.guardando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo guardar la oferta.';
+        const mensaje = typeof e.error === 'string' ? e.error : 'No se pudo guardar la oferta.';
+        if (e.status === 409 && !confirmaBajoCosto) {
+          if (await this.dialogo.confirmar(mensaje, 'Guardar igual', 'Cancelar')) {
+            await this.guardar(true);
+          }
+          return;
+        }
+        this.error = mensaje;
       }
     });
   }

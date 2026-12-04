@@ -65,6 +65,9 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
               @if (t.direccion) { <p><strong>Dirección:</strong> {{ t.direccion }}</p> }
               @if (t.horario) { <p><strong>Horario:</strong> {{ t.horario }}</p> }
               <p>{{ t.haceEnvios ? 'Hace envíos y retiro en el local.' : 'Solo retiro en el local.' }}</p>
+              @if ((t.gestionComprador ?? 0) > 0) {
+                <p>Cada pedido suma {{ precio(t.gestionComprador ?? 0) }} de gestión de StockControl.</p>
+              }
               <sc-contacto-tienda [whatsApp]="t.whatsApp" [correo]="t.correo" [instagram]="t.instagram" />
             </div>
             @if (t.latitud !== null && t.longitud !== null) {
@@ -85,16 +88,21 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
               <option value="precio|desc">Mayor precio</option>
             </select>
           </section>
-          @if (t.categorias.length > 0 && t.filtroCategorias !== 'menu') {
+          @if (muestraFiltros && t.filtroCategorias !== 'menu') {
             <div class="tienda-categorias" role="group" aria-label="Filtrar por categoría">
-              <button class="chip" type="button" [attr.aria-pressed]="categorias.size === 0" (click)="todas()">Todas</button>
+              <button class="chip" type="button" [attr.aria-pressed]="sinFiltro" (click)="todas()">Todas</button>
+              @if (t.hayPromociones) {
+                <button class="chip" type="button" [attr.aria-pressed]="soloPromociones" (click)="alternarPromociones()">
+                  <sc-icono nombre="promocion" /> Promociones
+                </button>
+              }
               @for (c of categoriasChips; track c.id) {
                 <button class="chip" type="button" [attr.aria-pressed]="categorias.has(c.id)" (click)="alternarCategoria(c.id)">{{ c.nombre }}</button>
               }
             </div>
           }
 
-          @if (destacados.length > 0) {
+          @if (destacados.length > 0 && !buscando) {
             <section class="tienda-destacados" aria-roledescription="carrusel" aria-label="Productos destacados"
                      (mouseenter)="pausaCarrusel = true" (mouseleave)="pausaCarrusel = false"
                      (focusin)="pausaCarrusel = true" (focusout)="pausaCarrusel = false">
@@ -115,10 +123,15 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
             </section>
           }
 
-          <div class="tienda-cuerpo" [class.tienda-cuerpo-menu]="t.filtroCategorias === 'menu' && t.categorias.length > 0">
-            @if (t.filtroCategorias === 'menu' && t.categorias.length > 0) {
+          <div class="tienda-cuerpo" [class.tienda-cuerpo-menu]="t.filtroCategorias === 'menu' && muestraFiltros">
+            @if (t.filtroCategorias === 'menu' && muestraFiltros) {
               <aside class="tienda-menu-categorias" aria-label="Categorías">
-                <button type="button" class="menu-cat" [class.activa]="categorias.size === 0" (click)="todas()">Todas</button>
+                <button type="button" class="menu-cat" [class.activa]="sinFiltro" (click)="todas()">Todas</button>
+                @if (t.hayPromociones) {
+                  <button type="button" class="menu-cat" [class.activa]="soloPromociones && categorias.size === 0" (click)="elegirPromociones()">
+                    <sc-icono nombre="promocion" /> Promociones
+                  </button>
+                }
                 @for (padre of categoriasRaiz; track padre.id) {
                   <div class="menu-bloque">
                     <button type="button" class="menu-cat" [class.activa]="categorias.has(padre.id)" (click)="elegirCategoria(padre.id)">
@@ -145,7 +158,7 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
             <div class="tienda-listado" [class.tienda-listado-cargando]="cargando && reiniciando">
               @if (error) { <p class="error">{{ error }}</p> }
               @if (productos.length === 0 && !cargando) {
-                <p class="meta">{{ busqueda || categorias.size ? 'No hay productos con esa búsqueda.' : 'Todavía no hay productos publicados.' }}</p>
+                <p class="meta">{{ busqueda || categorias.size || soloPromociones ? 'No hay productos con esa búsqueda.' : 'Todavía no hay productos publicados.' }}</p>
               }
               <ng-template #tarjeta let-p="p">
                     @if (fotoActual(p); as foto) {
@@ -200,7 +213,7 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
             </div>
           </div>
         }
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
         @if (t.vista === 'catalogo') {
           <sc-panel-carrito-tienda
             [alias]="alias"
@@ -231,6 +244,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
   busqueda = '';
   orden = 'nombre|asc';
   categorias = new Set<number>();
+  soloPromociones = false;
   private abiertas = new Set<number>();
   pagina = 1;
   tamano = 24;
@@ -250,6 +264,18 @@ export class TiendaComponent implements OnInit, OnDestroy {
 
   get hayMas(): boolean {
     return this.productos.length < this.total;
+  }
+
+  get buscando(): boolean {
+    return this.busqueda.trim().length > 0;
+  }
+
+  get muestraFiltros(): boolean {
+    return (this.tienda?.categorias.length ?? 0) > 0 || !!this.tienda?.hayPromociones;
+  }
+
+  get sinFiltro(): boolean {
+    return this.categorias.size === 0 && !this.soloPromociones;
   }
 
   get categoriasRaiz() {
@@ -281,6 +307,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
 
   elegirCategoria(id: number): void {
     this.categorias = new Set([id]);
+    this.soloPromociones = false;
     const padre = this.tienda?.categorias.find((c) => c.id === id);
     if (padre && !padre.idPadre) this.abiertas.add(id);
     this.buscar();
@@ -341,8 +368,20 @@ export class TiendaComponent implements OnInit, OnDestroy {
   }
 
   todas(): void {
-    if (this.categorias.size === 0) return;
+    if (this.sinFiltro) return;
     this.categorias = new Set();
+    this.soloPromociones = false;
+    this.buscar();
+  }
+
+  alternarPromociones(): void {
+    this.soloPromociones = !this.soloPromociones;
+    this.buscar();
+  }
+
+  elegirPromociones(): void {
+    this.categorias = new Set();
+    this.soloPromociones = true;
     this.buscar();
   }
 
@@ -483,6 +522,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
     this.api.productosTienda(this.alias, {
       q: this.busqueda.trim(),
       categorias: [...this.categorias],
+      promociones: this.soloPromociones,
       pagina: this.pagina,
       tamano: this.tamano,
       orden,

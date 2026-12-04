@@ -77,6 +77,8 @@ export interface ConfiguracionTiendaDto {
   colorFicha: string | null;
   /** Sale en /tiendas. Sin tildar, el link propio sigue andando. */
   aparecerEnTiendas: boolean;
+  /** CUIT o CUIL del local. Sin valor, la tienda no se publica. */
+  cuit?: string;
 }
 
 export interface LugarEncontradoDto {
@@ -108,6 +110,8 @@ export interface TiendaPublicaDto {
   banner: string | null;
   ajusteBanner: AjusteBanner;
   destacados: ProductoTiendaDto[];
+  /** Hay publicados con oferta de tienda vigente: muestra el filtro Promociones. */
+  hayPromociones?: boolean;
   textoClaro: boolean;
   textoClaroFicha: boolean;
   vista: VistaTienda;
@@ -122,6 +126,10 @@ export interface TiendaPublicaDto {
   filtroCategorias: 'chips' | 'menu';
   /** Pesos enteros que vinieron al abrir la tienda. 0: sin mínimo. */
   pedidoMinimo: number;
+  /** Formateado 20-12345678-9. Vacío si la tienda no está en catálogo. */
+  cuit?: string;
+  /** Gestión que paga el comprador. 0 si la absorbe el local o está exento. */
+  gestionComprador?: number;
   categorias: { id: number; nombre: string; idPadre: number | null; cantidad: number }[];
 }
 
@@ -395,6 +403,28 @@ export interface LocalDto {
   configuracionGuardada: boolean;
 }
 
+export interface PlanPublico {
+  id: number;
+  nombre: string;
+  tipo: string;
+  precioMes: number;
+  precioDespues: number;
+  meses: number;
+  importe: number;
+  bajada: string;
+  activo: boolean;
+}
+
+export interface OpcionAbono {
+  id: number;
+  nombre: string;
+  tipo: string;
+  precio: number;
+  meses: number;
+  bajada: string;
+  porMes: boolean;
+}
+
 export interface AbonoDto {
   estado: EstadoAbono;
   vence: string | null;
@@ -406,6 +436,9 @@ export interface AbonoDto {
   debito: EstadoDebito;
   email: string;
   precioMensual: number;
+  precioDebito: number;
+  precioIntroductorio: boolean;
+  opciones: OpcionAbono[];
   ventasWhatsApp: string | null;
   gestionPendiente: number;
   gestionPedidos: number;
@@ -413,6 +446,91 @@ export interface AbonoDto {
   gestionVencida: boolean;
   pagoGestionPendiente: boolean;
   renueva: boolean;
+  precioPactado?: number | null;
+  precioPactadoHasta?: string | null;
+  descuentoPendiente?: { porcentaje: number; inicio: string | null; fin: string | null; descripcion: string } | null;
+}
+
+export interface ArrepentimientoAdminDto {
+  codigo: string;
+  nombre: string;
+  correo: string;
+  local: string;
+  mensaje: string;
+  estado: string;
+  creado: string;
+  idAbono: number | null;
+  dentroDePlazo: boolean | null;
+  motivo: string;
+  nota: string;
+  mailEnviado: boolean;
+  diasRestantes: number | null;
+}
+
+export interface ArrepentimientoTiendaDto {
+  codigo: string;
+  nombre: string;
+  correo: string;
+  mensaje: string;
+  estado: string;
+  creado: string;
+  idPedidoTienda: number | null;
+  dentroDePlazo: boolean | null;
+  motivo: string;
+  nota: string;
+  mailEnviado: boolean;
+  diasRestantes: number | null;
+}
+
+export interface ResolverArrepentimientoDto {
+  accion: string;
+  motivo?: string;
+  nota?: string;
+  aMano?: boolean;
+  clave?: string;
+}
+
+export interface AvisoPrecioDto {
+  idCambio: number;
+  nombrePlan: string;
+  precioNuevo: number;
+  precioHoy: number;
+  tieneDebito: boolean;
+}
+
+export interface PagoAbonoDto {
+  id: number;
+  importe: number;
+  descuento: number;
+  meses: number;
+  origen: string;
+  idPagoMp: string | null;
+  fechaAcreditacion: string | null;
+  idPlan: number | null;
+}
+
+export interface ConstanciaAbonoDto {
+  id: number;
+  titular: string;
+  identificacion: string;
+  nombreLocal: string;
+  plan: string;
+  importe: number;
+  descuento: number;
+  fecha: string | null;
+  idPagoMp: string;
+  origen: string;
+}
+
+export interface CorteAdminDto {
+  id: number;
+  inicio: string;
+  fin: string;
+  descripcion: string;
+  creado: string;
+  porcentaje: number;
+  pendientes: number;
+  usados: number;
 }
 
 export interface RegistroPedidoDto {
@@ -499,7 +617,7 @@ export interface CuentaMercadoPagoDto {
   puestos: { nroCaja: number; listo: boolean; urlQr: string; idLector: string }[];
 }
 
-export type TipoOferta = 'descuento' | 'llevaPaga' | 'precioDesde' | 'precioExacto';
+export type TipoOferta = 'descuento' | 'llevaPaga' | 'precioDesde' | 'precioExacto' | 'precio';
 
 export interface OpcionesOfertaDto {
   anulaConDescuentoCaja: boolean;
@@ -529,6 +647,8 @@ export interface OfertaPedidoDto extends OpcionesOfertaDto {
   fechaDesde: string;
   fechaHasta: string;
   sinFin: boolean;
+  /** Confirmó el aviso de precio bajo el costo. */
+  confirmaBajoCosto?: boolean;
 }
 
 export interface OfertaDto extends OfertaPedidoDto {
@@ -683,12 +803,12 @@ export class ApiService {
     return this.http.get<{ totalMensual: number; precioMensual: number; items: LocalDto[] }>(`${this.base}/locales`);
   }
 
-  contratarLocal(nombre: string, aceptaTerminos: boolean) {
-    return this.http.post<{ idLocal: number; nombre: string; urlPago: string }>(`${this.base}/locales/contratar`, { nombre, aceptaTerminos });
+  contratarLocal(nombre: string, aceptaTerminos: boolean, idPlan: number) {
+    return this.http.post<{ idLocal: number; nombre: string; urlPago: string }>(`${this.base}/locales/contratar`, { nombre, aceptaTerminos, idPlan });
   }
 
-  pagarContratacion(idLocal: number) {
-    return this.http.post<{ idLocal: number; nombre: string; urlPago: string }>(`${this.base}/locales/${idLocal}/contratar/pago`, {});
+  pagarContratacion(idLocal: number, idPlan: number) {
+    return this.http.post<{ idLocal: number; nombre: string; urlPago: string }>(`${this.base}/locales/${idLocal}/contratar/pago`, { idPlan });
   }
 
   usuariosAdmin() {
@@ -799,20 +919,52 @@ export class ApiService {
     return this.http.post<{ token?: string; rol?: string; nombre?: string; pendiente?: boolean; terminosVigentes?: boolean }>(`${this.base}/registro`, pedido);
   }
 
-  pedirArrepentimiento(pedido: { nombre: string; correo: string; local: string; mensaje: string; sitio: string }) {
+  pedirArrepentimiento(pedido: { nombre: string; correo: string; local: string; mensaje: string; sitio: string; idLocal?: number; numeroPedido?: number }) {
     return this.http.post<{ codigo: string }>(`${this.base}/arrepentimiento`, pedido);
   }
 
-  pedirArrepentimientoTienda(alias: string, pedido: { nombre: string; correo: string; mensaje: string; sitio: string }) {
+  pedirArrepentimientoTienda(alias: string, pedido: { nombre: string; correo: string; mensaje: string; sitio: string; idLocal?: number; numeroPedido?: number }) {
     return this.http.post<{ codigo: string }>(`${this.base}/tienda/${alias}/arrepentimiento`, pedido);
   }
 
   arrepentimientosAdmin() {
-    return this.http.get<{ codigo: string; nombre: string; correo: string; local: string; mensaje: string; estado: string; creado: string }[]>(`${this.base}/admin/arrepentimientos`);
+    return this.http.get<ArrepentimientoAdminDto[]>(`${this.base}/admin/arrepentimientos`);
+  }
+
+  resolverArrepentimientoAdmin(codigo: string, body: ResolverArrepentimientoDto) {
+    return this.http.post<{ codigo: string; estado: string }>(`${this.base}/admin/arrepentimientos/${encodeURIComponent(codigo)}/resolver`, body);
+  }
+
+  resolverArrepentimientoTienda(codigo: string, body: ResolverArrepentimientoDto) {
+    return this.http.post<{ codigo: string; estado: string }>(`${this.base}/arrepentimientos-tienda/${encodeURIComponent(codigo)}/resolver`, body);
+  }
+
+  avisosPrecio() {
+    return this.http.get<AvisoPrecioDto[]>(`${this.base}/locales/actual/avisos-precio`);
+  }
+
+  confirmarAvisoPrecio(id: number) {
+    return this.http.post<{ leido: boolean }>(`${this.base}/locales/actual/avisos-precio/${id}/leido`, {});
+  }
+
+  pagosAbono() {
+    return this.http.get<PagoAbonoDto[]>(`${this.base}/locales/actual/abono/pagos`);
+  }
+
+  constanciaAbono(id: number) {
+    return this.http.get<ConstanciaAbonoDto>(`${this.base}/locales/actual/abono/pagos/${id}/constancia`);
   }
 
   arrepentimientosTienda() {
-    return this.http.get<{ codigo: string; nombre: string; correo: string; mensaje: string; estado: string; creado: string }[]>(`${this.base}/arrepentimientos-tienda`);
+    return this.http.get<ArrepentimientoTiendaDto[]>(`${this.base}/arrepentimientos-tienda`);
+  }
+
+  cortesAdmin() {
+    return this.http.get<CorteAdminDto[]>(`${this.base}/admin/cortes`);
+  }
+
+  crearCorte(body: { inicio: string; fin: string; descripcion: string; clave: string }) {
+    return this.http.post<{ id: number; porcentaje: number; locales: number }>(`${this.base}/admin/cortes`, body);
   }
 
   darDeBajaAbono() {
@@ -831,12 +983,28 @@ export class ApiService {
     return this.http.post<{ cambiada: boolean }>(`${this.base}/auth/recuperar/clave`, { token, clave });
   }
 
+  planes() {
+    return this.http.get<PlanPublico[]>(`${this.base}/planes`);
+  }
+
+  planesAdmin() {
+    return this.http.get<PlanPublico[]>(`${this.base}/admin/planes`);
+  }
+
+  guardarPlan(id: number, plan: { nombre: string; precioMes: number; precioDespues: number; meses: number; activo: boolean; clave: string }) {
+    return this.http.put<PlanPublico>(`${this.base}/admin/planes/${id}`, plan);
+  }
+
+  crearPromo(plan: { nombre: string; precioMes: number; precioDespues: number; meses: number; clave: string }) {
+    return this.http.post<PlanPublico>(`${this.base}/admin/planes`, plan);
+  }
+
   abonoActual() {
     return this.http.get<AbonoDto>(`${this.base}/locales/actual/abono`);
   }
 
-  pagarAbono() {
-    return this.http.post<{ urlPago: string }>(`${this.base}/locales/actual/abono/pagar`, {});
+  pagarAbono(idPlan: number) {
+    return this.http.post<{ urlPago: string }>(`${this.base}/locales/actual/abono/pagar`, { idPlan });
   }
 
   pagarGestion() {
@@ -1364,12 +1532,13 @@ export class ApiService {
     return this.http.get<TiendaPublicaDto>(`${this.base}/tienda/${encodeURIComponent(alias)}`);
   }
 
-  productosTienda(alias: string, opts: { q?: string; categorias?: number[]; pagina?: number; tamano?: number; orden?: OrdenTienda; sentido?: 'asc' | 'desc' }) {
+  productosTienda(alias: string, opts: { q?: string; categorias?: number[]; promociones?: boolean; pagina?: number; tamano?: number; orden?: OrdenTienda; sentido?: 'asc' | 'desc' }) {
     let params = new HttpParams().set('pagina', String(opts.pagina ?? 1));
     if (opts.tamano) params = params.set('tamano', String(opts.tamano));
     if (opts.orden) params = params.set('orden', opts.orden).set('sentido', opts.sentido ?? 'asc');
     if (opts.q) params = params.set('q', opts.q);
     if (opts.categorias?.length) params = params.set('categorias', opts.categorias.join(','));
+    if (opts.promociones) params = params.set('promociones', 'true');
     return this.http.get<{ total: number; pagina: number; tamano: number; items: ProductoTiendaDto[] }>(
       `${this.base}/tienda/${encodeURIComponent(alias)}/productos`,
       { params }
@@ -1939,6 +2108,15 @@ export interface ItemStockBajoDto {
   umbral: number;
 }
 
+export interface ItemVentaPerdidaDto {
+  codigo: string;
+  nombre: string;
+  cantidad: number;
+  cobrado: number;
+  perdida: number;
+  esSector: boolean;
+}
+
 export interface ResumenEstadisticasDto {
   totalVendido: number;
   cantidadTickets: number;
@@ -1959,6 +2137,7 @@ export interface ResumenEstadisticasDto {
   comparativaSucursales: ItemComparacionLocalDto[];
   stockBajo: ItemStockBajoDto[];
   ventasDelDia: ItemVentaDelDiaDto[];
+  vendidosAPerdida: ItemVentaPerdidaDto[];
 }
 
 export interface EstadisticasRespuestaDto {

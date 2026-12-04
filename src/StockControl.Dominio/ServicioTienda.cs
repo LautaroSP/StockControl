@@ -132,27 +132,47 @@ public static class ServicioTienda
 
     public static bool MuestraMapa(Local local) => local.Latitud.HasValue && local.Longitud.HasValue;
 
-    /// <summary>Null = no resuelve (404). El abono manda sobre la gestión impaga, y esa sobre la pausa del dueño.</summary>
-    public static string? Vista(Local local, DateTimeOffset ahora, bool gestionVencida = false)
+    /// <summary>Null = no resuelve (404). El abono manda sobre la gestión, esa sobre el CUIT, y esa sobre la pausa.</summary>
+    public static string? Vista(Local local, DateTimeOffset ahora, bool gestionVencida = false, bool tieneCuit = true)
     {
         if (!local.Activo || local.AliasTienda == null || local.EstadoTienda == Inactiva)
             return null;
-        if (!ServicioAbono.Estado(local, ahora).PuedeOperarCaja || gestionVencida)
+        if (!ServicioAbono.Estado(local, ahora).PuedeOperarCaja || gestionVencida || !tieneCuit)
             return VistaCerrada;
         return local.EstadoTienda == Pausada ? VistaPausada : VistaCatalogo;
     }
 
-    /// <summary>Null si la tienda no está cerrada. El abono gana si los dos la cierran.</summary>
-    public static string? MotivoCierre(Local local, DateTimeOffset ahora, bool gestionVencida)
+    /// <summary>Null si la tienda no está cerrada. El abono gana; después la gestión; después el CUIT.</summary>
+    public static string? MotivoCierre(Local local, DateTimeOffset ahora, bool gestionVencida, bool tieneCuit = true)
     {
-        if (Vista(local, ahora, gestionVencida) != VistaCerrada) return null;
-        return ServicioAbono.Estado(local, ahora).PuedeOperarCaja ? "gestion" : "abono";
+        if (Vista(local, ahora, gestionVencida, tieneCuit) != VistaCerrada) return null;
+        if (!ServicioAbono.Estado(local, ahora).PuedeOperarCaja) return "abono";
+        if (gestionVencida) return "gestion";
+        return tieneCuit ? null : "datos";
     }
 
-    /// <summary>Texto para el dueño en Tienda online. Solo si la tienda está cerrada por el abono vencido.</summary>
-    public static string? AvisoDueno(string? motivoCierre) => motivoCierre == "abono"
-        ? "Tu tienda está cerrada porque el abono venció. Los compradores no pueden pedir hasta que lo pagues."
-        : null;
+    public static void ExigirCuitAlPublicar(string? estado, string? cuit)
+    {
+        var valor = (estado ?? "").Trim().ToLowerInvariant();
+        if (valor != Activa) return;
+        if (!Cuit.EsValido(cuit))
+            throw new ErrorNegocio("Cargá el CUIT o CUIL del local para publicar la tienda.");
+    }
+
+    public static string FormatearCuit(string? cuit)
+    {
+        var d = Cuit.Normalizar(cuit);
+        if (d.Length != 11) return "";
+        return $"{d[..2]}-{d[2..10]}-{d[10]}";
+    }
+
+    /// <summary>Texto para el dueño en Tienda online.</summary>
+    public static string? AvisoDueno(string? motivoCierre) => motivoCierre switch
+    {
+        "abono" => "Tu tienda está cerrada porque el abono venció. Los compradores no pueden pedir hasta que lo pagues.",
+        "datos" => "Tu tienda está cerrada: cargá el CUIT o CUIL del local en Configuración para publicar.",
+        _ => null
+    };
 
     private static string Recortar(string? valor, string campo)
     {

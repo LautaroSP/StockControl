@@ -47,7 +47,7 @@ export const configuracionInicialGuard: CanActivateChildFn = (_route, state) => 
   const router = inject(Router);
   if (sesion.rol() !== 'dueno' || sesion.configuracionGuardada()) return true;
   const camino = state.url.split('?')[0];
-  if (camino === '/configuracion' || camino === '/activar') return true;
+  if (camino === '/configuracion' || camino === '/activar' || camino.startsWith('/abono/constancia')) return true;
   return router.parseUrl('/configuracion');
 };
 

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AvisoConexionComponent } from '../aviso-conexion.component';
+import { AvisoPrecioComponent } from '../aviso-precio.component';
 import { ApiService } from '../servicios/api.service';
 import { AvisosService } from '../servicios/avisos.service';
 import { ColaVentasService } from '../servicios/cola-ventas.service';
@@ -22,7 +23,7 @@ const RUTAS_GRUPO: Record<Grupo, string[]> = {
   reportes: ['/informes', '/cajas', '/estadisticas'],
   tienda: ['/mi-tienda'],
   administracion: ['/proveedores', '/usuarios'],
-  configuracion: ['/configuracion', '/medios-pago', '/activar']
+  configuracion: ['/configuracion', '/medios-pago', '/activar', '/abono']
 };
 
 function leerGrupos(): Record<Grupo, boolean> {
@@ -36,7 +37,7 @@ function leerGrupos(): Record<Grupo, boolean> {
 
 @Component({
     selector: 'sc-shell',
-    imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, IconoComponent, TemaComponent, CampanitaComponent, AvisoConexionComponent],
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, IconoComponent, TemaComponent, CampanitaComponent, AvisoConexionComponent, AvisoPrecioComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
     <div class="app">
@@ -194,6 +195,9 @@ function leerGrupos(): Record<Grupo, boolean> {
         }
         <router-outlet />
       </main>
+      @if (sesion.puedeConfigurarLocal()) {
+        <sc-aviso-precio />
+      }
     </div>
   `
 })

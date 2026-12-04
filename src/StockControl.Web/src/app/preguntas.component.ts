@@ -1,4 +1,5 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ApiService } from './servicios/api.service';
 
 @Component({
     selector: 'sc-preguntas',
@@ -7,7 +8,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
     <div class="faq">
       <details class="panel">
         <summary>¿Cuánto cuesta?</summary>
-        <p>$ 14.999 por mes por local. Los primeros 7 días son gratis.</p>
+        <p>{{ precio }}</p>
       </details>
       <details class="panel">
         <summary>¿Cómo funciona la prueba?</summary>
@@ -40,4 +41,18 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
     </div>
   `
 })
-export class PreguntasComponent {}
+export class PreguntasComponent implements OnInit {
+  precio = 'Hay un plan mensual y uno anual, por local. Los primeros 7 días son gratis. Si hay una promo, se ve en el inicio y al pagar.';
+
+  constructor(private readonly api: ApiService) {}
+
+  ngOnInit(): void {
+    this.api.planes().subscribe({
+      next: (planes) => {
+        if (!planes.length) return;
+        const lineas = planes.map((p) => `${p.nombre}: $ ${Math.trunc(p.precioMes).toLocaleString('es-AR')} por mes. ${p.bajada}`);
+        this.precio = `${lineas.join(' ')} Los primeros 7 días son gratis, en un local.`;
+      }
+    });
+  }
+}

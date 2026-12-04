@@ -15,7 +15,7 @@ public class ConfiguracionFiscal
     public static void Validar(string cuit, int puntoVenta)
     {
         if (!StockControl.Dominio.Cuit.EsValido(cuit))
-            throw new ErrorNegocio("El CUIT no es válido.");
+            throw new ErrorNegocio("El CUIT o CUIL no es válido.");
         if (puntoVenta < 1 || puntoVenta > PuntoVentaMaximo)
             throw new ErrorNegocio("El punto de venta debe estar entre 1 y 99999.");
     }
@@ -28,4 +28,21 @@ public class ConfiguracionFiscal
         config.Activa = activa;
         config.FacturaGlobalPorDefecto = globalPorDefecto;
     }
+
+    /// <summary>CUIT del vendedor para la tienda pública. No activa la facturación.</summary>
+    public static void GuardarCuitTienda(ConfiguracionFiscal config, string? cuit)
+    {
+        var limpio = (cuit ?? "").Trim();
+        if (limpio.Length == 0)
+        {
+            config.Cuit = "";
+            return;
+        }
+        if (!StockControl.Dominio.Cuit.EsValido(limpio))
+            throw new ErrorNegocio("El CUIT o CUIL no es válido.");
+        config.Cuit = StockControl.Dominio.Cuit.Normalizar(limpio);
+    }
+
+    public static bool TieneCuit(ConfiguracionFiscal? config) =>
+        config != null && StockControl.Dominio.Cuit.EsValido(config.Cuit);
 }

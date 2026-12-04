@@ -12,7 +12,7 @@ public sealed class EstadoAbonoLocal
 
 public static class ServicioAbono
 {
-    public const decimal PrecioMensual = 14_999m;
+    public const decimal PrecioMensual = 20_000m;
     public const int DiasTrial = 7;
     public const int DiasAviso = 5;
     public const int DiasGracia = 3;
@@ -29,12 +29,15 @@ public static class ServicioAbono
     public const string DebitoPausado = "pausada";
     public const string DebitoCancelado = "cancelada";
 
-    /// <summary>Mismo día del mes siguiente, a la misma hora argentina. Si ese día no existe, el último del mes.</summary>
-    public static DateTimeOffset VencePorPago(DateTimeOffset pago)
+    /// <summary>Mismo día, tantos meses después, a la misma hora argentina. Si ese día no existe, el último del mes.</summary>
+    public static DateTimeOffset VencePorMeses(DateTimeOffset pago, int meses)
     {
-        var local = TimeZoneInfo.ConvertTime(pago, DiaArgentina.Zona).DateTime.AddMonths(1);
+        var cantidad = meses < 1 ? 1 : meses;
+        var local = TimeZoneInfo.ConvertTime(pago, DiaArgentina.Zona).DateTime.AddMonths(cantidad);
         return new DateTimeOffset(local, DiaArgentina.Zona.GetUtcOffset(local)).ToUniversalTime();
     }
+
+    public static DateTimeOffset VencePorPago(DateTimeOffset pago) => VencePorMeses(pago, 1);
 
     public static DateTimeOffset VenceTrial(DateTimeOffset inicio) => inicio.AddDays(DiasTrial);
 
@@ -70,16 +73,18 @@ public static class ServicioAbono
         TotalMensual(estados.Count(CuentaEnElMes));
 
     /// <summary>El mes nuevo arranca desde el vencimiento si sigue vigente (o en gracia); si venció o está en prueba, desde el pago.</summary>
-    public static DateTimeOffset VencePorRenovacion(Local local, DateTimeOffset pago)
+    public static DateTimeOffset VencePorRenovacion(Local local, DateTimeOffset pago, int meses = 1)
     {
         var vigente = local.EstadoAbono != Trial && Limite(local) is { } limite && limite > pago;
-        return VencePorPago(vigente ? local.Vence!.Value : pago);
+        return VencePorMeses(vigente ? local.Vence!.Value : pago, meses);
     }
 
-    public static Abono NuevoAbono(int idLocal, string origen, DateTimeOffset ahora) => new()
+    public static Abono NuevoAbono(int idLocal, string origen, DateTimeOffset ahora, decimal? importe = null, int meses = 1, int? idPlan = null) => new()
     {
         IdLocal = idLocal,
-        Importe = PrecioMensual,
+        Importe = importe ?? PrecioMensual,
+        Meses = meses < 1 ? 1 : meses,
+        IdPlan = idPlan,
         Estado = Abono.Pendiente,
         Origen = origen,
         FechaCreacion = ahora
@@ -91,10 +96,12 @@ public static class ServicioAbono
             throw new ErrorNegocio("Cancelá el débito automático para pagar este mes.");
     }
 
-    public static Abono RegistrarPagoAdmin(Local local, DateTimeOffset ahora, string canal)
+    public static Abono RegistrarPagoAdmin(Local local, DateTimeOffset ahora, string canal, PlanAbono? mensual = null, int mesesYa = 0)
     {
         ValidarPagoManual(local);
-        var abono = NuevoAbono(local.IdLocal, Abono.OrigenAdmin, ahora);
+        var abono = mensual == null
+            ? NuevoAbono(local.IdLocal, Abono.OrigenAdmin, ahora)
+            : NuevoAbono(local.IdLocal, Abono.OrigenAdmin, ahora, ServicioPlanes.Importe(mensual, mesesYa), 1, mensual.Id);
         abono.Canal = ServicioAdmin.ValidarCanal(canal);
         abono.EstadoAnterior = local.EstadoAbono;
         abono.VenceAnterior = local.Vence;
@@ -129,6 +136,15 @@ public static class ServicioAbono
             throw new ErrorNegocio("El importe del pago no coincide con el abono.");
     }
 
+    /// <summary>El débito lo confirma Mercado Pago. El importe es el de esa suscripción, que puede ser el de lanzamiento o uno anterior.</summary>
+    public static void ValidarCobroDebito(string estado, string moneda, decimal importe)
+    {
+        if (estado != "approved")
+            throw new ErrorNegocio("El pago no está aprobado.");
+        if (moneda != "ARS" || importe <= 0)
+            throw new ErrorNegocio("El importe del pago no coincide con el abono.");
+    }
+
     public static void Acreditar(Local local, Abono abono, DateTimeOffset fechaPago, string idPagoMp)
     {
         if (abono.Estado != Abono.Pendiente)
@@ -136,14 +152,15 @@ public static class ServicioAbono
         if (abono.IdLocal != local.IdLocal)
             throw new ErrorNegocio("El abono es de otro local.");
 
+        var meses = abono.Meses < 1 ? 1 : abono.Meses;
         abono.VenceAnterior = local.Vence;
-        abono.VenceNuevo = VencePorRenovacion(local, fechaPago);
+        abono.VenceNuevo = VencePorRenovacion(local, fechaPago, meses);
         abono.Estado = Abono.Aprobado;
         abono.FechaAcreditacion = fechaPago;
         abono.IdPagoMp = idPagoMp;
         local.EstadoAbono = AlDia;
         local.Vence = abono.VenceNuevo;
-        local.Renueva = true;
+        local.Renueva = meses == 1;
     }
 
     /// <summary>Deja de renovar. El mes ya pagado sigue hasta su vencimiento.</summary>
@@ -152,6 +169,46 @@ public static class ServicioAbono
         local.Renueva = false;
         if (local.EstadoSuscripcion is DebitoActivo or DebitoPendiente or DebitoPausado)
             local.EstadoSuscripcion = DebitoCancelado;
+    }
+
+    /// <summary>Devuelve el vencimiento al anterior y deja de renovar. Solo el pago vigente.</summary>
+    public static void Reintegrar(Local local, Abono abono)
+    {
+        if (abono.IdLocal != local.IdLocal)
+            throw new ErrorNegocio("Ese pago es de otro local.");
+        if (abono.Estado != Abono.Aprobado)
+            throw new ErrorNegocio("Ese pago no está acreditado.");
+        if (local.Vence != abono.VenceNuevo)
+            throw new ErrorNegocio("Ese pago ya no es el vigente. Resolvelo a mano.");
+
+        abono.Estado = Abono.Reembolsado;
+        local.Vence = abono.VenceAnterior;
+        local.EstadoAbono = string.IsNullOrEmpty(abono.EstadoAnterior) ? AlDia : abono.EstadoAnterior;
+        DarDeBaja(local);
+    }
+
+    /// <summary>Acredita un mes gratis por un corte del 100 %.</summary>
+    public static Abono AcreditarCompensacion(Local local, DateTimeOffset ahora, int? idPlan, decimal descuento)
+    {
+        var abono = new Abono
+        {
+            IdLocal = local.IdLocal,
+            IdPlan = idPlan,
+            Meses = 1,
+            Importe = 0,
+            Descuento = descuento,
+            Estado = Abono.Aprobado,
+            Origen = Abono.OrigenCompensacion,
+            FechaCreacion = ahora,
+            FechaAcreditacion = ahora,
+            EstadoAnterior = local.EstadoAbono,
+            VenceAnterior = local.Vence,
+            VenceNuevo = VencePorRenovacion(local, ahora, 1)
+        };
+        local.EstadoAbono = AlDia;
+        local.Vence = abono.VenceNuevo;
+        local.Renueva = true;
+        return abono;
     }
 
     public static bool RenuevaConDebito(Local local) => local.Renueva;

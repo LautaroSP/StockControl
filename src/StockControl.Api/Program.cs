@@ -103,6 +103,7 @@ builder.Services.AddSingleton<ClienteWsfe>();
 builder.Services.AddSingleton<IClienteArca>(sp => sp.GetRequiredService<ClienteWsfe>());
 builder.Services.AddHostedService<EnviadorPush>();
 builder.Services.AddHostedService<VencedorPedidosTienda>();
+builder.Services.AddHostedService<ActualizadorDebitos>();
 builder.Services.AddSingleton(new AlmacenImagenes(
     builder.Configuration["Imagenes:Ruta"] ?? Path.Combine(builder.Environment.ContentRootPath, "datos", "imagenes")));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -474,10 +475,13 @@ app.MapGet("/locales", async (AppDbContext db, SesionActual sesion) =>
     var ids = await db.UsuarioLocales.Where(x => x.IdUsuario == sesion.IdUsuario).Select(x => x.IdLocal).ToListAsync();
     var locales = await db.Locales.Where(l => ids.Contains(l.IdLocal) && l.Activo).OrderBy(l => l.Nombre).ToListAsync();
     var ahora = DateTimeOffset.UtcNow;
+    var planes = await ConsultaPlanes.Todos(db);
+    var precio = ServicioPlanes.PrecioDeLista(planes);
+    var pagos = locales.Count(l => l.EstadoAbono != ServicioAbono.Pendiente);
     return Results.Ok(new
     {
-        totalMensual = ServicioAbono.TotalMensual(locales.Count(l => l.EstadoAbono != ServicioAbono.Pendiente)),
-        precioMensual = ServicioAbono.PrecioMensual,
+        totalMensual = pagos * precio,
+        precioMensual = precio,
         items = locales.Select(l =>
         {
             var abono = ServicioAbono.Estado(l, ahora);
@@ -505,7 +509,7 @@ app.MapPost("/locales/contratar", async (ContratarLocalPedido pedido, AppDbConte
         db.MetodosPago.AddRange(ServicioRegistro.MediosIniciales.Select(m => new MetodoPago { IdLocal = local.IdLocal, Descripcion = m }));
         await db.SaveChangesAsync();
         await transaccion.CommitAsync();
-        return await EmitirPagoContratacion(local, db, mp, logs, config);
+        return await EmitirPagoContratacion(local, db, mp, logs, config, pedido.IdPlan);
     }
     catch (ErrorNegocio ex)
     {
@@ -513,7 +517,7 @@ app.MapPost("/locales/contratar", async (ContratarLocalPedido pedido, AppDbConte
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapPost("/locales/{id:int}/contratar/pago", async (int id, AppDbContext db, SesionActual sesion, ClienteMercadoPago mp, ILoggerFactory logs, IConfiguration config) =>
+app.MapPost("/locales/{id:int}/contratar/pago", async (int id, ElegirPlanPedido pedido, AppDbContext db, SesionActual sesion, ClienteMercadoPago mp, ILoggerFactory logs, IConfiguration config) =>
 {
     if (sesion.IdUsuario == null) return Results.Unauthorized();
     if (sesion.Rol != Roles.Dueno) return Results.Forbid();
@@ -523,7 +527,7 @@ app.MapPost("/locales/{id:int}/contratar/pago", async (int id, AppDbContext db, 
     if (local == null) return Results.NotFound();
     if (local.EstadoAbono != ServicioAbono.Pendiente)
         return Results.BadRequest("Ese local ya no está esperando el pago.");
-    return await EmitirPagoContratacion(local, db, mp, logs, config);
+    return await EmitirPagoContratacion(local, db, mp, logs, config, pedido.IdPlan);
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/locales/actual/abono", async (AppDbContext db, SesionActual sesion, IConfiguration config) =>
@@ -536,6 +540,27 @@ app.MapGet("/locales/actual/abono", async (AppDbContext db, SesionActual sesion,
     var pagoPendiente = await AbonoPendiente(db, ahora) != null;
     var email = await db.Usuarios.IgnoreQueryFilters().Where(u => u.Id == sesion.IdUsuario).Select(u => u.Email).FirstOrDefaultAsync();
     var deudas = await db.GestionesTienda.AsNoTracking().Where(g => g.Estado == GestionTienda.Pendiente).ToListAsync();
+    var planes = await ConsultaPlanes.Todos(db);
+    var cobrados = await ConsultaPlanes.Aprobados(db, local.IdLocal);
+    var mensual = planes.FirstOrDefault(p => p.Tipo == PlanAbono.Mensual);
+    var mesesMensual = mensual == null ? 0 : ServicioPlanes.MesesCobrados(cobrados, mensual);
+    var precioMes = mensual == null ? ServicioAbono.PrecioMensual : ServicioPlanes.Importe(mensual, mesesMensual);
+    var opciones = planes
+        .Where(p => ServicioPlanes.SeOfrece(p, ServicioPlanes.MesesCobrados(cobrados, p)))
+        .Select(p => ServicioPlanes.Opcion(p, ServicioPlanes.MesesCobrados(cobrados, p)))
+        .ToList();
+    var pactado = await db.PreciosPactados.IgnoreQueryFilters()
+        .Where(p => p.IdLocal == local.IdLocal && p.HastaVence > ahora)
+        .OrderBy(p => p.HastaVence)
+        .FirstOrDefaultAsync();
+    var descuentos = await db.DescuentosAbono.IgnoreQueryFilters()
+        .Where(d => d.IdLocal == local.IdLocal && d.Estado == DescuentoAbono.Pendiente)
+        .OrderBy(d => d.Creado)
+        .ToListAsync();
+    var descuento = ServicioCortes.Siguiente(descuentos);
+    CorteServicio? corte = null;
+    if (descuento != null)
+        corte = await db.CortesServicio.AsNoTracking().FirstOrDefaultAsync(c => c.Id == descuento.IdCorte);
     return Results.Ok(new
     {
         abono.Estado,
@@ -548,33 +573,64 @@ app.MapGet("/locales/actual/abono", async (AppDbContext db, SesionActual sesion,
         debito = local.EstadoSuscripcion,
         renueva = local.Renueva,
         email = email ?? "",
-        precioMensual = ServicioAbono.PrecioMensual,
+        precioMensual = precioMes,
+        precioDebito = precioMes,
+        precioIntroductorio = mensual != null && ServicioPlanes.PrecioIntroductorio(mensual, mesesMensual),
+        opciones,
         ventasWhatsApp = UrlContacto(await TelefonoVentas(db), $"Hola, quiero reactivar el local {local.Nombre}."),
         gestionPendiente = deudas.Sum(d => d.Importe),
         gestionPedidos = deudas.Count,
         gestionLimite = deudas.Count == 0 ? (DateTimeOffset?)null : deudas.Min(d => ServicioGestionTienda.Limite(d)),
         gestionVencida = ServicioGestionTienda.CierraTienda(deudas, ahora),
-        pagoGestionPendiente = await AbonoGestionPendiente(db, ahora) != null
+        pagoGestionPendiente = await AbonoGestionPendiente(db, ahora) != null,
+        precioPactado = pactado?.Importe,
+        precioPactadoHasta = pactado?.HastaVence,
+        descuentoPendiente = descuento == null ? null : new
+        {
+            descuento.Porcentaje,
+            inicio = corte?.Inicio,
+            fin = corte?.Fin,
+            corte?.Descripcion
+        }
     });
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapPost("/locales/actual/abono/pagar", async (AppDbContext db, SesionActual sesion, ClienteMercadoPago mp, ILoggerFactory logs) =>
+app.MapPost("/locales/actual/abono/pagar", async (ElegirPlanPedido pedido, AppDbContext db, SesionActual sesion, ClienteMercadoPago mp, ILoggerFactory logs) =>
 {
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
     if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
     var local = await db.Locales.FirstAsync(l => l.IdLocal == sesion.IdLocal);
+    (PlanAbono plan, decimal importe, int meses, DescuentoAbono? descuento) elegido;
     try
     {
         ServicioAbono.ValidarPagoManual(local);
+        elegido = await ConsultaPlanes.Resolver(db, local.IdLocal, pedido.IdPlan);
     }
     catch (ErrorNegocio ex)
     {
         return Results.BadRequest(ex.Message);
     }
     var ahora = DateTimeOffset.UtcNow;
+    if (elegido.importe <= 0 && elegido.descuento != null)
+    {
+        var gratis = ServicioAbono.AcreditarCompensacion(local, ahora, elegido.plan.Id, ServicioCortes.Importe(elegido.descuento, elegido.plan, ServicioPlanes.Importe(elegido.plan, 0)));
+        db.Abonos.Add(gratis);
+        await db.SaveChangesAsync();
+        ServicioCortes.Usar(elegido.descuento, gratis, ahora);
+        await db.SaveChangesAsync();
+        return Results.Ok(new { urlPago = (string?)null, compensado = true });
+    }
     var pendiente = await AbonoPendiente(db, ahora);
-    if (pendiente != null) return Results.Ok(new { urlPago = pendiente.UrlPago });
-    var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenMp, ahora);
+    if (pendiente != null && pendiente.IdPlan == elegido.plan.Id && pendiente.Importe == elegido.importe)
+        return Results.Ok(new { urlPago = pendiente.UrlPago });
+    if (pendiente != null)
+    {
+        pendiente.Estado = Abono.Rechazado;
+        await db.SaveChangesAsync();
+    }
+    var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenMp, ahora, elegido.importe, elegido.meses, elegido.plan.Id);
+    if (elegido.descuento != null)
+        abono.Descuento = ServicioCortes.Importe(elegido.descuento, elegido.plan, elegido.importe);
     db.Abonos.Add(abono);
     await db.SaveChangesAsync();
     try
@@ -660,12 +716,17 @@ app.MapPost("/locales/actual/abono/debito", async (DebitoPedido pedido, AppDbCon
     {
         if (local.IdSuscripcionMp != null && local.EstadoSuscripcion is ServicioAbono.DebitoPendiente or ServicioAbono.DebitoPausado)
             await mp.CancelarSuscripcion(local.IdSuscripcionMp);
-        var suscripcion = await mp.CrearSuscripcion(local, mail, ServicioAbono.InicioDebito(local, DateTimeOffset.UtcNow));
+        var (_, importe, _, _) = await ConsultaPlanes.Resolver(db, local.IdLocal, 0);
+        var suscripcion = await mp.CrearSuscripcion(local, mail, ServicioAbono.InicioDebito(local, DateTimeOffset.UtcNow), importe);
         local.IdSuscripcionMp = suscripcion.Id;
         local.EstadoSuscripcion = ServicioAbono.DebitoPendiente;
         local.Renueva = true;
         await db.SaveChangesAsync();
         return Results.Ok(new { urlPago = suscripcion.UrlPago });
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
     }
     catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
     {
@@ -692,6 +753,69 @@ app.MapDelete("/locales/actual/abono/debito", async (AppDbContext db, SesionActu
     {
         logs.CreateLogger("MercadoPago").LogError(ex, "No se pudo cancelar la suscripción del local {IdLocal}", local.IdLocal);
         return Results.Json("No se pudo cancelar el débito. Probá de nuevo.", statusCode: StatusCodes.Status502BadGateway);
+    }
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapGet("/locales/actual/avisos-precio", async (AppDbContext db, SesionActual sesion) =>
+{
+    if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    if (!ServicioTerminos.DebeAceptar(sesion.Rol)) return Results.Ok(Array.Empty<object>());
+    var local = await db.Locales.AsNoTracking().FirstAsync(l => l.IdLocal == sesion.IdLocal);
+    var pactados = await db.PreciosPactados.IgnoreQueryFilters().Where(p => p.IdLocal == local.IdLocal).ToListAsync();
+    if (pactados.Count == 0) return Results.Ok(Array.Empty<object>());
+    var ids = pactados.Select(p => p.IdCambio).Distinct().ToList();
+    var cambios = await db.CambiosPrecio.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync();
+    var lecturas = await db.LecturasCambioPrecio.AsNoTracking()
+        .Where(l => l.IdLocal == local.IdLocal && l.IdUsuario == sesion.IdUsuario)
+        .ToListAsync();
+    var planes = await ConsultaPlanes.Todos(db);
+    return Results.Ok(ServicioCambioPrecio.Pendientes(cambios, pactados, lecturas, planes, local, sesion.IdUsuario ?? 0, sesion.Rol));
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPost("/locales/actual/avisos-precio/{id:int}/leido", async (int id, AppDbContext db, SesionActual sesion) =>
+{
+    if (sesion.IdLocal == null || sesion.IdUsuario == null) return Results.BadRequest("Elegí un local.");
+    if (!ServicioTerminos.DebeAceptar(sesion.Rol)) return Results.Forbid();
+    var existe = await db.PreciosPactados.IgnoreQueryFilters()
+        .AnyAsync(p => p.IdLocal == sesion.IdLocal && p.IdCambio == id);
+    if (!existe) return Results.NotFound();
+    if (await db.LecturasCambioPrecio.AnyAsync(l => l.IdCambio == id && l.IdUsuario == sesion.IdUsuario && l.IdLocal == sesion.IdLocal))
+        return Results.Ok(new { leido = true });
+    db.LecturasCambioPrecio.Add(ServicioCambioPrecio.Confirmar(id, sesion.IdUsuario.Value, sesion.IdLocal.Value, DateTimeOffset.UtcNow));
+    await db.SaveChangesAsync();
+    return Results.Ok(new { leido = true });
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapGet("/locales/actual/abono/pagos", async (AppDbContext db, SesionActual sesion) =>
+{
+    if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
+    var items = await db.Abonos.AsNoTracking()
+        .Where(a => a.Estado == Abono.Aprobado || a.Estado == Abono.Reembolsado)
+        .OrderByDescending(a => a.FechaAcreditacion ?? a.FechaCreacion)
+        .Take(24)
+        .Select(a => new { a.Id, a.Importe, a.Descuento, a.Meses, a.Origen, a.IdPagoMp, a.FechaAcreditacion, a.IdPlan })
+        .ToListAsync();
+    return Results.Ok(items);
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapGet("/locales/actual/abono/pagos/{id:int}/constancia", async (int id, AppDbContext db, SesionActual sesion) =>
+{
+    if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
+    var local = await db.Locales.AsNoTracking().FirstAsync(l => l.IdLocal == sesion.IdLocal);
+    var abono = await db.Abonos.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
+    if (abono == null) return Results.NotFound();
+    try
+    {
+        var plan = abono.IdPlan is { } idPlan
+            ? await db.PlanesAbono.AsNoTracking().FirstOrDefaultAsync(p => p.Id == idPlan)
+            : null;
+        return Results.Ok(ServicioConstanciaAbono.Armar(abono, local, plan));
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
@@ -1546,6 +1670,8 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
     if (local == null) return Results.NotFound();
     var ahoraTienda = DateTimeOffset.UtcNow;
     var gestionVencida = await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraTienda);
+    var fiscal = await db.ConfiguracionesFiscales.AsNoTracking().FirstOrDefaultAsync(c => c.IdLocal == local.IdLocal);
+    var tieneCuit = ConfiguracionFiscal.TieneCuit(fiscal);
     var publicados = await db.Productos.CountAsync(p => p.Publicado);
     var conImagen = await db.Productos.CountAsync(p => p.Publicado && db.ImagenesProducto.Any(i => i.IdProducto == p.Id));
     return Results.Ok(new
@@ -1558,9 +1684,10 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
         banner = local.BannerTienda,
         ajusteBanner = ServicioBannerTienda.AjusteGuardado(local.AjusteBanner),
         estado = local.EstadoTienda,
-        vista = ServicioTienda.Vista(local, ahoraTienda, gestionVencida),
-        motivoCierre = ServicioTienda.MotivoCierre(local, ahoraTienda, gestionVencida),
-        avisoCierre = ServicioTienda.AvisoDueno(ServicioTienda.MotivoCierre(local, ahoraTienda, gestionVencida)),
+        vista = ServicioTienda.Vista(local, ahoraTienda, gestionVencida, tieneCuit),
+        motivoCierre = ServicioTienda.MotivoCierre(local, ahoraTienda, gestionVencida, tieneCuit),
+        avisoCierre = ServicioTienda.AvisoDueno(ServicioTienda.MotivoCierre(local, ahoraTienda, gestionVencida, tieneCuit)),
+        cuit = ServicioTienda.FormatearCuit(fiscal?.Cuit),
         local.Direccion,
         local.Horario,
         whatsApp = local.WhatsApp.Length == 0 ? "" : ServicioAdmin.MostrarTelefono(local.WhatsApp),
@@ -1604,6 +1731,14 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
         ServicioTienda.AsignarDatos(local, pedido.Direccion, pedido.Horario, pedido.WhatsApp, pedido.Correo, pedido.Instagram, pedido.HaceEnvios);
         ServicioEnvioTienda.Asignar(local, pedido.EnvioGratisSiempre, pedido.PrecioEnvioKm, pedido.EnvioMinimo, pedido.RadioEnvioKm, pedido.EnvioGratisDesde);
         ServicioTienda.AsignarUbicacion(local, pedido.Latitud, pedido.Longitud);
+        var fiscal = await db.ConfiguracionesFiscales.FirstOrDefaultAsync(c => c.IdLocal == local.IdLocal);
+        if (fiscal == null)
+        {
+            fiscal = new ConfiguracionFiscal { IdLocal = local.IdLocal };
+            db.ConfiguracionesFiscales.Add(fiscal);
+        }
+        ConfiguracionFiscal.GuardarCuitTienda(fiscal, pedido.Cuit);
+        ServicioTienda.ExigirCuitAlPublicar(pedido.Estado, fiscal.Cuit);
         ServicioTerminosTienda.ExigirAlPublicar(local, pedido.Estado, pedido.AceptaTerminosTienda, DateTimeOffset.UtcNow);
         ServicioTienda.CambiarEstado(local, pedido.Estado);
         ServicioPaletaTienda.Asignar(local, pedido.ColorMarca, pedido.ColorFondo, pedido.ColorFicha);
@@ -1615,12 +1750,14 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
         await db.SaveChangesAsync();
         var ahoraGuardada = DateTimeOffset.UtcNow;
         var gestionGuardada = await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraGuardada);
+        var tieneCuit = ConfiguracionFiscal.TieneCuit(fiscal);
         return Results.Ok(new
         {
             alias = local.AliasTienda ?? "",
             estado = local.EstadoTienda,
-            vista = ServicioTienda.Vista(local, ahoraGuardada, gestionGuardada),
-            motivoCierre = ServicioTienda.MotivoCierre(local, ahoraGuardada, gestionGuardada)
+            vista = ServicioTienda.Vista(local, ahoraGuardada, gestionGuardada, tieneCuit),
+            motivoCierre = ServicioTienda.MotivoCierre(local, ahoraGuardada, gestionGuardada, tieneCuit),
+            cuit = ServicioTienda.FormatearCuit(fiscal.Cuit)
         });
     }
     catch (ErrorNegocio ex)
@@ -1740,19 +1877,25 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
 {
     var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
     var ahoraVista = DateTimeOffset.UtcNow;
-    var vista = local == null ? null : ServicioTienda.Vista(local, ahoraVista, await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraVista));
+    var fiscal = local == null ? null : await db.ConfiguracionesFiscales.AsNoTracking().FirstOrDefaultAsync(c => c.IdLocal == local.IdLocal);
+    var tieneCuit = ConfiguracionFiscal.TieneCuit(fiscal);
+    var vista = local == null ? null : ServicioTienda.Vista(local, ahoraVista, await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraVista), tieneCuit);
     if (local == null || vista == null) return Results.NotFound();
     var catalogo = vista == ServicioTienda.VistaCatalogo;
     var mapa = catalogo && ServicioTienda.MuestraMapa(local);
     sesion.IdLocal = local.IdLocal;
     List<CategoriaTienda> categorias = [];
     List<ProductoTienda> destacados = [];
+    var hayPromociones = false;
     if (catalogo)
     {
         var cats = await db.Categorias.AsNoTracking().Where(c => c.IdLocal == local.IdLocal).Take(maxPagina).ToListAsync();
         var gruposCat = await db.GrupoProductos.AsNoTracking().ToListAsync();
         var publicados = await ServicioCatalogoTienda.Publicados(db.Productos.AsNoTracking(), db.GrupoProductos.AsNoTracking(), local.IdLocal, null, null).ToListAsync();
         categorias = ServicioCatalogoTienda.CategoriasConPublicados(cats, publicados, gruposCat);
+        var hoyDestacados = DiaArgentina.Hoy(ahoraVista);
+        var ofertasTienda = await OfertasVigentes.DeTienda(db, local.IdLocal, hoyDestacados).ToListAsync();
+        hayPromociones = ServicioCatalogoTienda.HayPromociones(publicados.Select(p => p.Id), ofertasTienda);
         var marcados = await ServicioCatalogoTienda.Destacados(db.Productos.AsNoTracking(), local.IdLocal).ToListAsync();
         if (marcados.Count > 0)
         {
@@ -1761,8 +1904,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
             var grupos = await db.GrupoProductos.AsNoTracking().Where(g => idsGrupo.Contains(g.IdGrupoProducto)).ToDictionaryAsync(g => g.IdGrupoProducto);
             var imagenes = await db.ImagenesProducto.AsNoTracking().Where(i => idsMarcados.Contains(i.IdProducto)).ToListAsync();
             var reservado = await ReservasTienda.DelLocal(db, local.IdLocal);
-            var hoyDestacados = DiaArgentina.Hoy(ahoraVista);
-            var ofertas = await OfertasVigentes.DeTienda(db, local.IdLocal, hoyDestacados).Where(o => idsMarcados.Contains(o.IdProducto)).ToListAsync();
+            var ofertas = ofertasTienda.Where(o => idsMarcados.Contains(o.IdProducto)).ToList();
             destacados = marcados.Select(p => ServicioCatalogoTienda.AProductoTienda(
                 p, grupos.GetValueOrDefault(p.IdGrupoProducto), imagenes, reservado, ofertas, hoyDestacados)).ToList();
         }
@@ -1777,6 +1919,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         banner = catalogo ? local.BannerTienda : null,
         ajusteBanner = ServicioBannerTienda.AjusteGuardado(local.AjusteBanner),
         destacados,
+        hayPromociones,
         textoClaro = ServicioPaletaTienda.TextoClaro(local.ColorFondo),
         textoClaroFicha = ServicioPaletaTienda.TextoClaro(local.ColorFicha),
         nombre = local.Nombre,
@@ -1791,6 +1934,8 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         longitud = mapa ? local.Longitud : null,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         pedidoMinimo = catalogo ? local.PedidoMinimo : 0,
+        cuit = catalogo ? ServicioTienda.FormatearCuit(fiscal?.Cuit) : "",
+        gestionComprador = catalogo && local.GestionACargoComprador ? ServicioGestionTienda.ImporteVigente(local) : 0m,
         categorias
     });
 }).RequireRateLimiting("tienda");
@@ -1799,7 +1944,8 @@ app.MapGet("/tienda/{alias}/productos/{id:int}", async (string alias, int id, Ap
 {
     var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
     var ahoraFicha = DateTimeOffset.UtcNow;
-    if (local == null || ServicioTienda.Vista(local, ahoraFicha, await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraFicha)) != ServicioTienda.VistaCatalogo)
+    var fiscalFicha = local == null ? null : await db.ConfiguracionesFiscales.AsNoTracking().FirstOrDefaultAsync(c => c.IdLocal == local.IdLocal);
+    if (local == null || ServicioTienda.Vista(local, ahoraFicha, await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraFicha), ConfiguracionFiscal.TieneCuit(fiscalFicha)) != ServicioTienda.VistaCatalogo)
         return Results.NotFound();
     sesion.IdLocal = local.IdLocal;
     var producto = await ServicioCatalogoTienda.Publicados(db.Productos.AsNoTracking(), db.GrupoProductos.AsNoTracking(), local.IdLocal, null, null)
@@ -1812,7 +1958,7 @@ app.MapGet("/tienda/{alias}/productos/{id:int}", async (string alias, int id, Ap
     return Results.Ok(ServicioCatalogoTienda.AProductoTienda(producto, grupo, imagenes, await ReservasTienda.DelLocal(db, local.IdLocal), ofertas, hoyFicha));
 }).RequireRateLimiting("tienda");
 
-app.MapGet("/tienda/{alias}/productos", async (string alias, string? q, string? categorias, AppDbContext db, AlcanceDatos alcance, SesionActual sesion, string? orden = null, string? sentido = null, int pagina = 1, int tamano = 0) =>
+app.MapGet("/tienda/{alias}/productos", async (string alias, string? q, string? categorias, AppDbContext db, AlcanceDatos alcance, SesionActual sesion, string? orden = null, string? sentido = null, bool promociones = false, int pagina = 1, int tamano = 0) =>
 {
     var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
     var ahoraCatalogo = DateTimeOffset.UtcNow;
@@ -1829,7 +1975,7 @@ app.MapGet("/tienda/{alias}/productos", async (string alias, string? q, string? 
     }
     var hoyCatalogo = DiaArgentina.Hoy(ahoraCatalogo);
     var ofertasTienda = OfertasVigentes.DeTienda(db, local.IdLocal, hoyCatalogo);
-    var consulta = ServicioCatalogoTienda.Publicados(db.Productos.AsNoTracking(), db.GrupoProductos.AsNoTracking(), local.IdLocal, q, idsCategoria, orden, sentido, ofertasTienda);
+    var consulta = ServicioCatalogoTienda.Publicados(db.Productos.AsNoTracking(), db.GrupoProductos.AsNoTracking(), local.IdLocal, q, idsCategoria, orden, sentido, ofertasTienda, promociones);
     var total = await consulta.CountAsync();
     var items = await consulta.Skip((pagina - 1) * tamano).Take(tamano).ToListAsync();
     var ids = items.Select(p => p.Id).ToList();
@@ -2081,7 +2227,10 @@ app.MapPost("/admin/locales/{idLocal:int}/pago", async (int idLocal, PagoAdminPe
     try
     {
         ServicioAdmin.ValidarClaveSecreta(pedido.Clave, config["Admin:Clave"]);
-        var abono = ServicioAbono.RegistrarPagoAdmin(local, DateTimeOffset.UtcNow, pedido.Canal);
+        var planes = await ConsultaPlanes.Todos(db);
+        var mensual = planes.FirstOrDefault(p => p.Tipo == PlanAbono.Mensual);
+        var mesesYa = mensual == null ? 0 : ServicioPlanes.MesesCobrados(await ConsultaPlanes.Aprobados(db, local.IdLocal), mensual);
+        var abono = ServicioAbono.RegistrarPagoAdmin(local, DateTimeOffset.UtcNow, pedido.Canal, mensual, mesesYa);
         db.Abonos.Add(abono);
         await db.SaveChangesAsync();
         return Results.Ok(new { local.IdLocal, estado = local.EstadoAbono, local.Vence, abono.Canal });
@@ -2115,6 +2264,125 @@ app.MapPost("/admin/locales/{idLocal:int}/anular-pago", async (int idLocal, Clav
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
+app.MapGet("/admin/planes", async (AppDbContext db, SesionActual sesion) =>
+{
+    if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    var planes = await ConsultaPlanes.Todos(db);
+    return Results.Ok(planes.Select(ServicioPlanes.Vista));
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPut("/admin/planes/{id:int}", async (int id, PlanPedido pedido, AppDbContext db, SesionActual sesion, IConfiguration config) =>
+{
+    if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    var plan = await db.PlanesAbono.FirstOrDefaultAsync(p => p.Id == id);
+    if (plan == null) return Results.NotFound();
+    try
+    {
+        ServicioAdmin.ValidarClaveSecreta(pedido.Clave, config["Admin:Clave"]);
+        var antes = new PlanAbono
+        {
+            Id = plan.Id,
+            Nombre = plan.Nombre,
+            Tipo = plan.Tipo,
+            PrecioMes = plan.PrecioMes,
+            PrecioDespues = plan.PrecioDespues,
+            Meses = plan.Meses,
+            Activo = plan.Activo
+        };
+        plan.Nombre = pedido.Nombre;
+        plan.PrecioMes = pedido.PrecioMes;
+        plan.PrecioDespues = pedido.PrecioDespues;
+        plan.Meses = pedido.Meses;
+        plan.Activo = plan.Tipo == PlanAbono.Mensual || pedido.Activo;
+        ServicioPlanes.Validar(plan);
+        var ahora = DateTimeOffset.UtcNow;
+        var cambio = ServicioCambioPrecio.Detectar(antes, plan, ahora);
+        if (cambio != null)
+        {
+            db.CambiosPrecio.Add(cambio);
+            await db.SaveChangesAsync();
+            var locales = await db.Locales.IgnoreQueryFilters().Where(l => l.Activo).ToListAsync();
+            var abonos = await db.Abonos.IgnoreQueryFilters()
+                .Where(a => a.Estado == Abono.Aprobado)
+                .ToListAsync();
+            foreach (var pactado in ServicioCambioPrecio.Pactar(cambio, locales, abonos, ahora))
+                db.PreciosPactados.Add(pactado);
+        }
+        await db.SaveChangesAsync();
+        return Results.Ok(ServicioPlanes.Vista(plan));
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapGet("/admin/cortes", async (AppDbContext db, SesionActual sesion) =>
+{
+    if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    var cortes = await db.CortesServicio.AsNoTracking().OrderByDescending(c => c.Inicio).Take(50).ToListAsync();
+    var ids = cortes.Select(c => c.Id).ToList();
+    var descuentos = await db.DescuentosAbono.IgnoreQueryFilters().AsNoTracking()
+        .Where(d => ids.Contains(d.IdCorte)).ToListAsync();
+    return Results.Ok(cortes.Select(c => new
+    {
+        c.Id, c.Inicio, c.Fin, c.Descripcion, c.Creado,
+        porcentaje = ServicioCortes.Porcentaje(c.Fin - c.Inicio),
+        pendientes = descuentos.Count(d => d.IdCorte == c.Id && d.Estado == DescuentoAbono.Pendiente),
+        usados = descuentos.Count(d => d.IdCorte == c.Id && d.Estado == DescuentoAbono.Usado)
+    }));
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPost("/admin/cortes", async (CortePedido pedido, AppDbContext db, SesionActual sesion, IConfiguration config) =>
+{
+    if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    try
+    {
+        ServicioAdmin.ValidarClaveSecreta(pedido.Clave, config["Admin:Clave"]);
+        var ahora = DateTimeOffset.UtcNow;
+        var corte = ServicioCortes.Nuevo(pedido.Inicio, pedido.Fin, pedido.Descripcion, ahora);
+        db.CortesServicio.Add(corte);
+        await db.SaveChangesAsync();
+        var afectados = ServicioCortes.Afectados(await db.Locales.IgnoreQueryFilters().ToListAsync(), corte.Inicio);
+        foreach (var d in ServicioCortes.Repartir(corte, afectados, ahora))
+            db.DescuentosAbono.Add(d);
+        await db.SaveChangesAsync();
+        return Results.Created($"/admin/cortes/{corte.Id}", new { corte.Id, porcentaje = ServicioCortes.Porcentaje(corte.Fin - corte.Inicio), locales = afectados.Count });
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPost("/admin/planes", async (PlanPedido pedido, AppDbContext db, SesionActual sesion, IConfiguration config) =>
+{
+    if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    try
+    {
+        ServicioAdmin.ValidarClaveSecreta(pedido.Clave, config["Admin:Clave"]);
+        var orden = 10 + await db.PlanesAbono.CountAsync(p => p.Tipo == PlanAbono.Promo);
+        var plan = new PlanAbono
+        {
+            Nombre = pedido.Nombre,
+            Tipo = PlanAbono.Promo,
+            PrecioMes = pedido.PrecioMes,
+            PrecioDespues = pedido.PrecioDespues,
+            Meses = pedido.Meses,
+            Activo = true,
+            Orden = orden
+        };
+        ServicioPlanes.Validar(plan);
+        db.PlanesAbono.Add(plan);
+        await db.SaveChangesAsync();
+        return Results.Created($"/admin/planes/{plan.Id}", ServicioPlanes.Vista(plan));
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
+}).RequireAuthorization().RequireRateLimiting("api");
+
 app.MapGet("/admin/locales", async (AppDbContext db, SesionActual sesion) =>
 {
     if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
@@ -2134,11 +2402,13 @@ app.MapGet("/admin/locales", async (AppDbContext db, SesionActual sesion) =>
     }).ToList();
     var estados = locales.Where(l => l.Activo).Select(l => ServicioAbono.Estado(l, ahora).Estado).ToList();
     var telefono = await TelefonoVentas(db);
+    var precio = ServicioPlanes.PrecioDeLista(await ConsultaPlanes.Todos(db));
+    var localesPagos = estados.Count(ServicioAbono.CuentaEnElMes);
     return Results.Ok(new
     {
-        totalMes = ServicioAbono.TotalDelMes(estados),
-        precioMensual = ServicioAbono.PrecioMensual,
-        localesPagos = estados.Count(ServicioAbono.CuentaEnElMes),
+        totalMes = localesPagos * precio,
+        precioMensual = precio,
+        localesPagos,
         telefono = ServicioAdmin.MostrarTelefono(telefono),
         email = await EmailVentas(db),
         items = locales.Take(maxPagina).Select(l =>
@@ -2265,6 +2535,12 @@ app.MapGet("/sitemap.xml", (HttpContext http) =>
 app.MapGet("/robots.txt", (HttpContext http) =>
     Results.Text(ServicioSitemap.Robots(http.Request.Host.Value), "text/plain")).RequireRateLimiting("api");
 
+app.MapGet("/planes", async (AppDbContext db) =>
+{
+    var planes = await ConsultaPlanes.Todos(db);
+    return Results.Ok(planes.Where(p => p.Activo).Select(ServicioPlanes.Vista));
+}).RequireRateLimiting("api");
+
 app.MapGet("/ventas/contacto", async (AppDbContext db, IDataProtectionProvider proteccion) =>
 {
     var telefono = await TelefonoVentas(db);
@@ -2309,15 +2585,37 @@ app.MapPost("/ventas/contacto", async (MensajeContactoPedido pedido, HttpContext
     }
 }).RequireRateLimiting("contacto");
 
-app.MapPost("/arrepentimiento", async (ArrepentimientoPedido pedido, AppDbContext db) =>
+app.MapPost("/arrepentimiento", async (ArrepentimientoPedido pedido, AppDbContext db, IHttpClientFactory clientes, IConfiguration config, ILoggerFactory logs) =>
 {
     if (ServicioContacto.EsCebo(pedido.Sitio)) return Results.Ok(new { codigo = "" });
     try
     {
-        var tramite = ServicioArrepentimiento.Nuevo(pedido.Nombre, pedido.Correo, pedido.Local, pedido.Mensaje, DateTimeOffset.UtcNow);
+        var ahora = DateTimeOffset.UtcNow;
+        Abono? pago = null;
+        if (pedido.IdLocal is { } idLocal)
+        {
+            var abonos = await db.Abonos.IgnoreQueryFilters()
+                .Where(a => a.IdLocal == idLocal)
+                .ToListAsync();
+            pago = ServicioArrepentimiento.PagoAsociado(abonos);
+        }
+        else
+        {
+            var mail = (pedido.Correo ?? "").Trim().ToLowerInvariant();
+            var ids = await db.Usuarios.AsNoTracking()
+                .Where(u => u.Email == mail && u.Rol == Roles.Dueno)
+                .SelectMany(u => db.UsuarioLocales.Where(v => v.IdUsuario == u.Id).Select(v => v.IdLocal))
+                .Distinct()
+                .ToListAsync();
+            var abonos = await db.Abonos.IgnoreQueryFilters().Where(a => ids.Contains(a.IdLocal)).ToListAsync();
+            pago = ServicioArrepentimiento.PagoAsociado(abonos);
+        }
+        var tramite = ServicioArrepentimiento.Nuevo(pedido.Nombre, pedido.Correo ?? "", pedido.Local, pedido.Mensaje, ahora, pago);
         db.Arrepentimientos.Add(tramite);
         await db.SaveChangesAsync();
-        return Results.Ok(new { codigo = tramite.Codigo });
+        tramite.MailEnviado = await EnviarCorreoArrepentimiento(clientes, config, logs, tramite, "Recibimos tu pedido de arrepentimiento");
+        await db.SaveChangesAsync();
+        return Results.Ok(new { codigo = tramite.Codigo, dentroDePlazo = tramite.DentroDePlazo });
     }
     catch (ErrorNegocio ex)
     {
@@ -2325,17 +2623,37 @@ app.MapPost("/arrepentimiento", async (ArrepentimientoPedido pedido, AppDbContex
     }
 }).RequireRateLimiting("contacto");
 
-app.MapPost("/tienda/{alias}/arrepentimiento", async (string alias, ArrepentimientoPedido pedido, AppDbContext db, AlcanceDatos alcance, SesionActual sesion) =>
+app.MapPost("/tienda/{alias}/arrepentimiento", async (string alias, ArrepentimientoPedido pedido, AppDbContext db, AlcanceDatos alcance, SesionActual sesion, IHttpClientFactory clientes, IConfiguration config, ILoggerFactory logs, ColaPush cola) =>
 {
     if (ServicioContacto.EsCebo(pedido.Sitio)) return Results.Ok(new { codigo = "" });
     var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
     if (local == null) return Results.NotFound();
+    if (pedido.NumeroPedido is not { } numero)
+        return Results.BadRequest("Indicá el número de pedido.");
     try
     {
-        var tramite = ServicioArrepentimiento.DeLaTienda(local.IdLocal, local.Nombre, pedido.Nombre, pedido.Correo, pedido.Mensaje, DateTimeOffset.UtcNow);
+        var pedidoTienda = await db.PedidosTienda.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(p => p.IdLocal == local.IdLocal && p.Numero == numero);
+        if (pedidoTienda == null)
+            return Results.BadRequest("No encontramos ese pedido en esta tienda.");
+        var ahora = DateTimeOffset.UtcNow;
+        var tramite = ServicioArrepentimiento.DeLaTienda(local.IdLocal, local.Nombre, pedidoTienda, pedido.Nombre, pedido.Correo, pedido.Mensaje, ahora);
         db.Arrepentimientos.Add(tramite);
         await db.SaveChangesAsync();
-        return Results.Ok(new { codigo = tramite.Codigo });
+
+        var vinculos = await db.UsuarioLocales.IgnoreQueryFilters().Where(v => v.IdLocal == local.IdLocal).ToListAsync();
+        var ids = vinculos.Select(v => v.IdUsuario).ToList();
+        var usuarios = await db.Usuarios.IgnoreQueryFilters().Where(u => ids.Contains(u.Id)).ToListAsync();
+        var prefs = await db.PreferenciasAviso.IgnoreQueryFilters().Where(p => p.IdLocal == local.IdLocal).ToListAsync();
+        var empleadoVe = await PermisoPedidosTienda.EmpleadoHabilitado(db, local.IdLocal);
+        var avisos = ServicioAvisos.DePedido(ServicioAvisos.Arrepentimiento, pedidoTienda, vinculos, usuarios, prefs, empleadoVe, ahora);
+        db.Avisos.AddRange(avisos.Avisos);
+        await db.SaveChangesAsync();
+        cola.Encolar(new MensajePush(local.IdLocal, avisos.IdsUsuarioPush, avisos.Titulo, avisos.Texto, $"/mi-tienda/pedidos"));
+
+        tramite.MailEnviado = await EnviarCorreoArrepentimiento(clientes, config, logs, tramite, "Recibimos tu arrepentimiento del pedido");
+        await db.SaveChangesAsync();
+        return Results.Ok(new { codigo = tramite.Codigo, dentroDePlazo = tramite.DentroDePlazo });
     }
     catch (ErrorNegocio ex)
     {
@@ -2346,26 +2664,141 @@ app.MapPost("/tienda/{alias}/arrepentimiento", async (string alias, Arrepentimie
 app.MapGet("/admin/arrepentimientos", async (AppDbContext db, SesionActual sesion) =>
 {
     if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    var ahora = DateTimeOffset.UtcNow;
     var items = await db.Arrepentimientos.AsNoTracking()
         .Where(a => a.IdLocal == null)
         .OrderByDescending(a => a.Creado)
         .Take(maxPagina)
-        .Select(a => new { a.Codigo, a.Nombre, a.Correo, a.Local, a.Mensaje, a.Estado, a.Creado })
         .ToListAsync();
-    return Results.Ok(items);
+    return Results.Ok(items.Select(a => new
+    {
+        a.Codigo, a.Nombre, a.Correo, a.Local, a.Mensaje, a.Estado, a.Creado,
+        a.IdAbono, a.DentroDePlazo, a.Motivo, a.Nota, a.MailEnviado,
+        diasRestantes = ServicioArrepentimiento.DiasRestantes(a, ahora)
+    }));
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPost("/admin/arrepentimientos/{codigo}/resolver", async (
+    string codigo, ResolverArrepentimientoPedido pedido, AppDbContext db, SesionActual sesion,
+    ClienteMercadoPago mp, IConfiguration config, IHttpClientFactory clientes, ILoggerFactory logs) =>
+{
+    if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
+    try { ServicioAdmin.ValidarClaveSecreta(pedido.Clave, config["Admin:Clave"]); }
+    catch (ErrorNegocio ex) { return Results.BadRequest(ex.Message); }
+
+    var tramite = await db.Arrepentimientos.FirstOrDefaultAsync(a => a.Codigo == codigo && a.IdLocal == null);
+    if (tramite == null) return Results.NotFound();
+    var ahora = DateTimeOffset.UtcNow;
+    var quien = sesion.NombreUsuario ?? "admin";
+    try
+    {
+        if (pedido.Accion == "rechazar")
+            ServicioArrepentimiento.Rechazar(tramite, pedido.Motivo, ahora, quien);
+        else if (pedido.Accion == "reintegrar")
+        {
+            if (!pedido.AMano && tramite.IdAbono is { } idAbono)
+            {
+                var abono = await db.Abonos.IgnoreQueryFilters().FirstOrDefaultAsync(a => a.Id == idAbono);
+                var local = abono == null ? null : await db.Locales.IgnoreQueryFilters().FirstOrDefaultAsync(l => l.IdLocal == abono.IdLocal);
+                if (abono == null || local == null || string.IsNullOrEmpty(abono.IdPagoMp))
+                    return Results.BadRequest("No hay un pago de Mercado Pago para reintegrar. Usá a mano.");
+                if (local.IdSuscripcionMp != null && local.EstadoSuscripcion is not (ServicioAbono.SinDebito or ServicioAbono.DebitoCancelado))
+                {
+                    try { await mp.CancelarSuscripcion(local.IdSuscripcionMp); }
+                    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+                    {
+                        logs.CreateLogger("MercadoPago").LogError(ex, "No se pudo cancelar el débito al reintegrar {Codigo}", codigo);
+                        return Results.Json("No se pudo cancelar el débito. Probá de nuevo.", statusCode: StatusCodes.Status502BadGateway);
+                    }
+                }
+                await mp.ReembolsarPago(abono.IdPagoMp);
+                ServicioAbono.Reintegrar(local, abono);
+            }
+            ServicioArrepentimiento.Reintegrar(tramite, pedido.Nota, pedido.AMano, ahora, quien);
+        }
+        else return Results.BadRequest("Acción inválida.");
+        await db.SaveChangesAsync();
+        tramite.MailEnviado = await EnviarCorreoArrepentimiento(clientes, config, logs, tramite,
+            tramite.Estado == Arrepentimiento.Reintegrado ? "Tu arrepentimiento fue reintegrado" : "Tu arrepentimiento fue rechazado");
+        await db.SaveChangesAsync();
+        return Results.Ok(new { tramite.Codigo, tramite.Estado });
+    }
+    catch (ErrorNegocio ex) { return Results.BadRequest(ex.Message); }
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+    {
+        logs.CreateLogger("MercadoPago").LogError(ex, "No se pudo reintegrar {Codigo}", codigo);
+        return Results.Json("No se pudo reintegrar en Mercado Pago.", statusCode: StatusCodes.Status502BadGateway);
+    }
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/arrepentimientos-tienda", async (AppDbContext db, SesionActual sesion) =>
 {
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
     if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
+    var ahora = DateTimeOffset.UtcNow;
     var items = await db.Arrepentimientos.AsNoTracking()
         .Where(a => a.IdLocal == sesion.IdLocal)
         .OrderByDescending(a => a.Creado)
         .Take(20)
-        .Select(a => new { a.Codigo, a.Nombre, a.Correo, a.Mensaje, a.Estado, a.Creado })
         .ToListAsync();
-    return Results.Ok(items);
+    return Results.Ok(items.Select(a => new
+    {
+        a.Codigo, a.Nombre, a.Correo, a.Mensaje, a.Estado, a.Creado,
+        a.IdPedidoTienda, a.DentroDePlazo, a.Motivo, a.Nota, a.MailEnviado,
+        diasRestantes = ServicioArrepentimiento.DiasRestantes(a, ahora)
+    }));
+}).RequireAuthorization().RequireRateLimiting("api");
+
+app.MapPost("/arrepentimientos-tienda/{codigo}/resolver", async (
+    string codigo, ResolverArrepentimientoPedido pedido, AppDbContext db, SesionActual sesion,
+    ClienteMercadoPagoLocal mpLocal, IDataProtectionProvider proteccion, IHttpClientFactory clientes, IConfiguration config, ILoggerFactory logs) =>
+{
+    if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
+    var tramite = await db.Arrepentimientos.FirstOrDefaultAsync(a => a.Codigo == codigo && a.IdLocal == sesion.IdLocal);
+    if (tramite == null) return Results.NotFound();
+    var ahora = DateTimeOffset.UtcNow;
+    var quien = sesion.NombreUsuario ?? "dueño";
+    try
+    {
+        if (pedido.Accion == "rechazar")
+            ServicioArrepentimiento.Rechazar(tramite, pedido.Motivo, ahora, quien);
+        else if (pedido.Accion == "reintegrar")
+        {
+            if (tramite.IdPedidoTienda is { } idPedido)
+            {
+                var pedidoTienda = await db.PedidosTienda.FirstOrDefaultAsync(p => p.Id == idPedido && p.IdLocal == sesion.IdLocal);
+                if (pedidoTienda != null)
+                {
+                    var resultado = ServicioPagoPedidoTienda.ReintegrarPorArrepentimiento(pedidoTienda, ahora);
+                    if (resultado.ReembolsarMp && !string.IsNullOrEmpty(pedidoTienda.IdPagoMp))
+                    {
+                        var token = await PagosPedidoTienda.Token(db, mpLocal, proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito), config, sesion.IdLocal.Value);
+                        if (token == null) return Results.BadRequest("No hay cuenta de Mercado Pago conectada.");
+                        await mpLocal.ReembolsarPago(token, pedidoTienda.IdPagoMp);
+                    }
+                    if (resultado.AnularGestion)
+                    {
+                        var deuda = await db.GestionesTienda.FirstOrDefaultAsync(g => g.IdPedido == pedidoTienda.Id);
+                        ServicioGestionTienda.Anular(deuda);
+                    }
+                }
+            }
+            ServicioArrepentimiento.Reintegrar(tramite, pedido.Nota, pedido.AMano || tramite.IdPedidoTienda == null, ahora, quien);
+        }
+        else return Results.BadRequest("Acción inválida.");
+        await db.SaveChangesAsync();
+        tramite.MailEnviado = await EnviarCorreoArrepentimiento(clientes, config, logs, tramite,
+            tramite.Estado == Arrepentimiento.Reintegrado ? "Tu arrepentimiento fue aceptado" : "Tu arrepentimiento fue rechazado");
+        await db.SaveChangesAsync();
+        return Results.Ok(new { tramite.Codigo, tramite.Estado });
+    }
+    catch (ErrorNegocio ex) { return Results.BadRequest(ex.Message); }
+    catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
+    {
+        logs.CreateLogger("MercadoPago").LogError(ex, "No se pudo reintegrar la tienda {Codigo}", codigo);
+        return Results.Json("No se pudo reintegrar en Mercado Pago.", statusCode: StatusCodes.Status502BadGateway);
+    }
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/admin/contacto", async (AppDbContext db, SesionActual sesion) =>
@@ -3173,7 +3606,8 @@ app.MapPost("/ofertas", async (OfertaPedido pedido, AppDbContext db, SesionActua
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
     if (!Permisos.PuedeAdministrarOfertas(sesion.Rol ?? "")) return Results.Forbid();
     var oferta = new Oferta { IdLocal = sesion.IdLocal.Value };
-    var error = await GuardarOferta(db, oferta, pedido);
+    var (error, faltaConfirmar) = await GuardarOferta(db, oferta, pedido);
+    if (faltaConfirmar) return Results.Conflict(error);
     if (error != null) return Results.BadRequest(error);
     db.Ofertas.Add(oferta);
     await db.SaveChangesAsync();
@@ -3186,7 +3620,8 @@ app.MapPut("/ofertas/{id:int}", async (int id, OfertaPedido pedido, AppDbContext
     if (!Permisos.PuedeAdministrarOfertas(sesion.Rol ?? "")) return Results.Forbid();
     var oferta = await db.Ofertas.FirstOrDefaultAsync(o => o.Id == id);
     if (oferta == null) return Results.NotFound();
-    var error = await GuardarOferta(db, oferta, pedido);
+    var (error, faltaConfirmar) = await GuardarOferta(db, oferta, pedido);
+    if (faltaConfirmar) return Results.Conflict(error);
     if (error != null) return Results.BadRequest(error);
     await db.SaveChangesAsync();
     return Results.NoContent();
@@ -4357,13 +4792,28 @@ static async Task<int> CopiarCatalogoAlLocal(AppDbContext db, int idDueno, int i
     return copia.Productos.Count;
 }
 
-static async Task<IResult> EmitirPagoContratacion(Local local, AppDbContext db, ClienteMercadoPago mp, ILoggerFactory logs, IConfiguration config)
+static async Task<IResult> EmitirPagoContratacion(Local local, AppDbContext db, ClienteMercadoPago mp, ILoggerFactory logs, IConfiguration config, int idPlan)
 {
+    (PlanAbono plan, decimal importe, int meses, DescuentoAbono? _) elegido;
+    try
+    {
+        elegido = await ConsultaPlanes.Resolver(db, local.IdLocal, idPlan);
+    }
+    catch (ErrorNegocio ex)
+    {
+        return Results.BadRequest(ex.Message);
+    }
     var ahora = DateTimeOffset.UtcNow;
     var vigente = await PreferenciaContratacion(db, local.IdLocal, ahora);
-    if (vigente != null) return Results.Ok(new { local.IdLocal, local.Nombre, urlPago = vigente.UrlPago });
+    if (vigente != null && vigente.IdPlan == elegido.plan.Id && vigente.Importe == elegido.importe)
+        return Results.Ok(new { local.IdLocal, local.Nombre, urlPago = vigente.UrlPago });
+    if (vigente != null)
+    {
+        vigente.Estado = Abono.Rechazado;
+        await db.SaveChangesAsync();
+    }
 
-    var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenMp, ahora);
+    var abono = ServicioAbono.NuevoAbono(local.IdLocal, Abono.OrigenMp, ahora, elegido.importe, elegido.meses, elegido.plan.Id);
     db.Abonos.Add(abono);
     await db.SaveChangesAsync();
     try
@@ -4513,6 +4963,30 @@ static async Task<string> TelefonoVentas(AppDbContext db) =>
 static Task<bool> EnviarConfirmacion(IHttpClientFactory clientes, string apiKey, string desde, string para, string enlace) =>
     EnviarCorreo(clientes, apiKey, desde, para, "Confirmá tu cuenta de StockControl",
         "Abrí este enlace para activar la cuenta. Vence en 48 horas.\n\n" + enlace + "\n");
+
+static async Task<bool> EnviarCorreoArrepentimiento(
+    IHttpClientFactory clientes, IConfiguration config, ILoggerFactory logs, Arrepentimiento tramite, string asunto)
+{
+    var apiKey = config["Resend:ApiKey"];
+    var desde = config["Resend:Desde"];
+    if (string.IsNullOrWhiteSpace(apiKey) || string.IsNullOrWhiteSpace(desde))
+        return false;
+    var plazo = tramite.DentroDePlazo == true ? "Está dentro de los 10 días."
+        : tramite.DentroDePlazo == false ? "Está fuera de los 10 días."
+        : "No pudimos asociar un pago o pedido para calcular el plazo.";
+    var texto = $"Hola {tramite.Nombre},\n\n{asunto}.\nCódigo: {tramite.Codigo}\nEstado: {tramite.Estado}\n{plazo}\n";
+    if (!string.IsNullOrEmpty(tramite.Motivo)) texto += $"Motivo: {tramite.Motivo}\n";
+    if (!string.IsNullOrEmpty(tramite.Nota)) texto += $"Nota: {tramite.Nota}\n";
+    try
+    {
+        return await EnviarCorreo(clientes, apiKey, desde, tramite.Correo, $"StockControl · {asunto}", texto);
+    }
+    catch (Exception ex)
+    {
+        logs.CreateLogger("Correo").LogError(ex, "No se pudo mandar el mail del arrepentimiento {Codigo}", tramite.Codigo);
+        return false;
+    }
+}
 
 static async Task<bool> EnviarCorreo(IHttpClientFactory clientes, string apiKey, string desde, string para, string asunto, string texto)
 {
@@ -4799,7 +5273,7 @@ static object VistaCuenta(CuentaPendiente cuenta, Cliente cliente) => new
     ticket = cuenta.Lineas.Count > 0 ? ServicioTicket.DeCuenta(cuenta, cliente.Nombre) : null
 };
 
-static async Task<string?> GuardarOferta(AppDbContext db, Oferta oferta, OfertaPedido pedido)
+static async Task<(string? Error, bool FaltaConfirmar)> GuardarOferta(AppDbContext db, Oferta oferta, OfertaPedido pedido)
 {
     oferta.IdProducto = pedido.IdProducto;
     oferta.Tipo = pedido.Tipo;
@@ -4818,11 +5292,13 @@ static async Task<string?> GuardarOferta(AppDbContext db, Oferta oferta, OfertaP
     try
     {
         ServicioOfertas.Validar(oferta, producto, otras);
-        return null;
+        if (producto != null && ServicioOfertas.BajoCosto(oferta, producto) && !pedido.ConfirmaBajoCosto)
+            return ($"El precio de oferta (${oferta.PrecioUnidad:0.##}) está debajo del costo (${producto.Costo:0.##}). ¿Guardar igual?", true);
+        return (null, false);
     }
     catch (ErrorNegocio ex)
     {
-        return ex.Message;
+        return (ex.Message, false);
     }
 }
 

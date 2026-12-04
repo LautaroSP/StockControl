@@ -3,7 +3,7 @@ namespace StockControl.Dominio;
 /// <summary>Términos de la tienda online: gestión por pedido y deuda con el prestador.</summary>
 public static class ServicioTerminosTienda
 {
-    public const string Version = "1";
+    public const string Version = "2";
 
     public static void Exigir(bool acepta)
     {

@@ -9,6 +9,7 @@ export function precioConOferta(oferta: OfertaVigenteDto | undefined, precioList
 
 /** Precio de una unidad con la oferta. Las de precio por cantidad dependen de cuántas se llevan. */
 export function precioUnitarioConOferta(oferta: OfertaVigenteDto | undefined, precioLista: number, cantidad: number): number {
+  if (oferta?.tipo === 'precio') return oferta.precioUnidad;
   if (oferta?.tipo === 'precioDesde') return cantidad >= oferta.lleva ? oferta.precioUnidad : precioLista;
   if (oferta?.tipo === 'precioExacto') return cantidad === oferta.lleva ? oferta.precioUnidad : precioLista;
   return precioConOferta(oferta, precioLista);

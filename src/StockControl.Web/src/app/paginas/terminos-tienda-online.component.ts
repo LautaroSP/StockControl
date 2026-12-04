@@ -13,7 +13,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
       <article class="panel legal">
         <div class="brand" style="border:0;padding:0 0 8px">
           <strong>StockControl</strong>
-          <span>Tienda online · versión 1 · 20 de noviembre de 2026</span>
+          <span>Tienda online · versión 2 · 3 de diciembre de 2026</span>
         </div>
         <h1>Términos de la tienda online</h1>
         <p>Estos términos complementan los <a routerLink="/terminos">términos generales</a> de StockControl. Aplican al dueño o socio que publica la tienda online de un local. El prestador del servicio es Lautaro Parandelli (CUIT 23-40133767-9). Mail legal: <a href="mailto:lautaroparandelli&#64;gmail.com">lautaroparandelli&#64;gmail.com</a>.</p>

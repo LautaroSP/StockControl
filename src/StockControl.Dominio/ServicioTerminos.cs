@@ -2,7 +2,7 @@ namespace StockControl.Dominio;
 
 public static class ServicioTerminos
 {
-    public const string Version = "1";
+    public const string Version = "2";
 
     public static void Exigir(bool acepta)
     {

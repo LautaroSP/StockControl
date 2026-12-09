@@ -55,6 +55,8 @@ public class Local
     public bool GestionACargoComprador { get; set; }
     /// <summary>Pesos enteros del pedido online. 0: no hay mínimo. Se compara con el subtotal de productos.</summary>
     public int PedidoMinimo { get; set; }
+    /// <summary>Minutos estimados de preparación. 0: no se muestra al comprador ni se precarga en el panel.</summary>
+    public int MinutosPreparacion { get; set; }
     /// <summary>chips = pocas categorías; menu = lateral con subcategorías (estilo Mercado Libre).</summary>
     public string FiltroCategoriasTienda { get; set; } = ServicioTienda.FiltroChips;
     /// <summary>Versión de los términos de la tienda online aceptados por el dueño.</summary>

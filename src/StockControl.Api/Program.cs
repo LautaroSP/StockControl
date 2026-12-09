@@ -1707,6 +1707,7 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
         gestion = ServicioGestionTienda.ImporteVigente(local),
         local.GestionACargoComprador,
         local.PedidoMinimo,
+        local.MinutosPreparacion,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         terminosTiendaVigentes = ServicioTerminosTienda.Vigente(local),
         cbu = local.CbuTienda,
@@ -1744,6 +1745,7 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
         ServicioPaletaTienda.Asignar(local, pedido.ColorMarca, pedido.ColorFondo, pedido.ColorFicha);
         local.GestionACargoComprador = pedido.GestionACargoComprador;
         ServicioPedidoMinimo.Asignar(local, pedido.PedidoMinimo);
+        ServicioTiempoPreparacion.Asignar(local, pedido.MinutosPreparacion);
         local.FiltroCategoriasTienda = ServicioTienda.NormalizarFiltroCategorias(pedido.FiltroCategorias);
         local.AparecerEnTiendas = pedido.AparecerEnTiendas;
         ServicioTransferenciaTienda.AsignarDatos(local, pedido.Cbu, pedido.AliasCbu, pedido.Titular, pedido.PlazoTransferenciaHoras);
@@ -1934,6 +1936,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         longitud = mapa ? local.Longitud : null,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         pedidoMinimo = catalogo ? local.PedidoMinimo : 0,
+        minutosPreparacion = catalogo ? local.MinutosPreparacion : 0,
         cuit = catalogo ? ServicioTienda.FormatearCuit(fiscal?.Cuit) : "",
         gestionComprador = catalogo && local.GestionACargoComprador ? ServicioGestionTienda.ImporteVigente(local) : 0m,
         categorias
@@ -2529,11 +2532,7 @@ app.MapPut("/admin/ventas/telefono", async (TelefonoVentasPedido pedido, AppDbCo
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapGet("/sitemap.xml", (HttpContext http) =>
-    Results.Text(ServicioSitemap.Sitemap(http.Request.Host.Value), "application/xml")).RequireRateLimiting("api");
-
-app.MapGet("/robots.txt", (HttpContext http) =>
-    Results.Text(ServicioSitemap.Robots(http.Request.Host.Value), "text/plain")).RequireRateLimiting("api");
+app.MapSitemap();
 
 app.MapGet("/planes", async (AppDbContext db) =>
 {

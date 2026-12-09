@@ -35,6 +35,14 @@ import { ApiService } from './servicios/api.service';
         <p>No. Se usa desde el navegador de la compu o del celular.</p>
       </details>
       <details class="panel">
+        <summary>¿Sirve como punto de venta?</summary>
+        <p>Sí. Es un sistema de caja en el navegador: lector de código, varios puestos, ticket, cobro con Mercado Pago (QR y Point) y cierre de caja al terminar el turno.</p>
+      </details>
+      <details class="panel">
+        <summary>¿Cómo abro mi tienda online?</summary>
+        <p>En Tienda › Configuración elegís un alias, publicás productos desde Productos y compartís el link o el QR. La tienda online viene con el abono; por cada pedido concretado hay una gestión.</p>
+      </details>
+      <details class="panel">
         <summary>¿Puedo dar de baja?</summary>
         <p>Sí, cuando quieras. El mes pagado sigue hasta su vencimiento y no se renueva.</p>
       </details>

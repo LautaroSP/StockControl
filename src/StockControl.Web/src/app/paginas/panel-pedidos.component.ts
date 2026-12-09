@@ -156,6 +156,16 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
           @if (d.telefono) {
             <a class="btn" [href]="whatsApp(d)" target="_blank" rel="noopener noreferrer"><sc-icono nombre="whatsapp" /> Escribir al comprador</a>
           }
+          @if (d.estado !== 'entregado' && d.estado !== 'cancelado') {
+            <label class="field aviso-tiempo">
+              Listo en
+              <input type="number" min="1" max="999" step="1" [(ngModel)]="minutosAviso" aria-label="Minutos estimados" />
+              min
+            </label>
+            <button class="btn" type="button" [disabled]="trabajando" (click)="avisarTiempo(d)">
+              <sc-icono nombre="whatsapp" /> Avisar en {{ minutosAviso || 'X' }} min
+            </button>
+          }
         </div>
       </section>
     }
@@ -202,6 +212,8 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
     .detalle-pedido h2 { margin: 0; font-size: 18px; }
     .detalle-pedido h2 span { margin-left: 8px; vertical-align: middle; }
     .acciones-pedido { flex-wrap: wrap; align-items: center; }
+    .aviso-tiempo { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
+    .aviso-tiempo input { width: 72px; }
   `
 })
 export class PanelPedidosComponent implements OnInit {
@@ -214,6 +226,9 @@ export class PanelPedidosComponent implements OnInit {
   tramite: ArrepentimientoTiendaDto | null = null;
   medios: MetodoPagoDto[] = [];
   idMedio = 0;
+  /** Default del local. Precarga el campo del aviso si es mayor a 0. */
+  minutosPreparacion = 0;
+  minutosAviso: number | null = null;
   trabajando = false;
   error = '';
   mensaje = '';
@@ -252,6 +267,10 @@ export class PanelPedidosComponent implements OnInit {
         this.total = r.total;
         this.pagina = r.pagina;
         this.tamano = r.tamano;
+        this.minutosPreparacion = r.minutosPreparacion ?? 0;
+        if (this.detalle && this.minutosAviso == null && this.minutosPreparacion > 0) {
+          this.minutosAviso = this.minutosPreparacion;
+        }
       },
       error: (e) => (this.error = e.status === 403 ? 'No tenés permiso para ver los pedidos de la tienda.' : 'No se pudieron cargar los pedidos.')
     });
@@ -266,6 +285,7 @@ export class PanelPedidosComponent implements OnInit {
     this.mensaje = '';
     this.error = '';
     this.tramite = null;
+    this.minutosAviso = this.minutosPreparacion > 0 ? this.minutosPreparacion : null;
     this.api.pedidoPanel(id).subscribe({
       next: (d) => {
         this.detalle = d;
@@ -274,6 +294,30 @@ export class PanelPedidosComponent implements OnInit {
       },
       error: () => (this.error = 'No se pudo abrir el pedido.')
     });
+  }
+
+  /** Solo arma wa.me. No cambia el estado ni guarda los minutos. */
+  avisarTiempo(d: PedidoPanelDto): void {
+    this.error = '';
+    this.mensaje = '';
+    const minutos = Number(this.minutosAviso);
+    if (!Number.isInteger(minutos) || minutos < 1 || minutos > 999) {
+      this.error = 'Poné un tiempo de 1 a 999 minutos.';
+      return;
+    }
+    if (!d.telefono) {
+      this.error = 'El comprador no dejó WhatsApp.';
+      return;
+    }
+    const texto = this.textoAvisoTiempo(d, minutos);
+    window.open(`https://wa.me/${d.telefono}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+    this.mensaje = `WhatsApp abierto: aviso de ${minutos} min al comprador.`;
+  }
+
+  private textoAvisoTiempo(d: PedidoPanelDto, minutos: number): string {
+    const local = this.sesion.nombreLocal();
+    const para = d.modalidad === 'envio' ? 'enviar' : 'retirar';
+    return `Hola ${d.nombre}, tu pedido N° ${d.numero} de ${local} va a estar listo para ${para} en aprox. ${minutos} minutos.`;
   }
 
   diasTramite(t: ArrepentimientoTiendaDto): string {

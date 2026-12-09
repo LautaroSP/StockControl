@@ -60,6 +60,9 @@ import { IconoComponent } from './icono.component';
             }
           </p>
         }
+        @if (minutosPreparacion > 0) {
+          <p class="carrito-minimo">Preparación aproximada: {{ minutosPreparacion }} min (puede ser menos o más)</p>
+        }
         <footer class="carrito-panel-pie">
           <span>Total <strong>{{ precio(total) }}</strong></span>
           @if (total > 0) {
@@ -79,6 +82,7 @@ export class PanelCarritoTiendaComponent {
   @Input() unidades = 0;
   @Input() total = 0;
   @Input() pedidoMinimo = 0;
+  @Input() minutosPreparacion = 0;
   @Input() abierto = true;
   @Output() readonly abiertoChange = new EventEmitter<boolean>();
   @Output() readonly cambiar = new EventEmitter<{ idProducto: number; cantidad: number }>();

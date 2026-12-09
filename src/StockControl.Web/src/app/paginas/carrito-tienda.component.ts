@@ -157,6 +157,12 @@ import { PieTiendaComponent } from '../pie-tienda.component';
                   @if (faltaMinimo > 0) {
                     <li class="carrito-total"><span class="error">Faltan</span><span class="error">{{ precio(faltaMinimo) }}</span></li>
                   }
+                  @if (minutosPreparacion > 0) {
+                    <li class="carrito-total">
+                      <span>Preparación aproximada</span>
+                      <span>{{ minutosPreparacion }} min <span class="meta">(puede ser menos o más)</span></span>
+                    </li>
+                  }
                   @if (modalidad === 'envio' && cotizacion.envio.disponible) {
                     <li class="carrito-total">
                       <span>Envío <span class="meta">{{ origen(cotizacion.envio.origen) }}</span></span>
@@ -216,6 +222,7 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
   ayudaGestion = false;
   error = '';
   pedidoMinimo = 0;
+  minutosPreparacion = 0;
   nombre = '';
   telefono = '';
   email = '';
@@ -277,6 +284,7 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
       next: (t) => {
         this.tienda = t;
         this.pedidoMinimo = t.pedidoMinimo ?? 0;
+        this.minutosPreparacion = t.minutosPreparacion ?? 0;
         document.title = `Carrito · ${t.nombre}`;
         if (t.vista === 'catalogo') this.cotizar();
       },

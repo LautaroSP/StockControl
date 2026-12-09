@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, CotizacionTiendaDto, ImagenTiendaDto, OrdenTienda, ProductoTiendaDto, TiendaPublicaDto } from '../servicios/api.service';
 import { CarritoTiendaService, MAXIMO_POR_PRODUCTO } from '../servicios/carrito-tienda.service';
@@ -13,6 +14,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
 import { ContactoTiendaComponent } from '../contacto-tienda.component';
 import { IconoComponent } from '../icono.component';
 import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
+import { descripcionTienda, ponerDescripcion } from '../servicios/meta-tienda';
 
 const FILAS_POR_CARGA = 4;
 const ANCHO_MIN_TARJETA = 200;
@@ -221,6 +223,7 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
             [unidades]="unidades"
             [total]="totalCarrito"
             [pedidoMinimo]="t.pedidoMinimo"
+            [minutosPreparacion]="t.minutosPreparacion"
             [abierto]="carritoAbierto"
             (abiertoChange)="carritoAbierto = $event"
             (cambiar)="poner($event.idProducto, $event.cantidad)"
@@ -318,11 +321,14 @@ export class TiendaComponent implements OnInit, OnDestroy {
   }
   private espera?: ReturnType<typeof setTimeout>;
   private readonly tituloAnterior = document.title;
+  private descripcionAnterior = '';
+  private metaLista = false;
 
   constructor(
     private readonly ruta: ActivatedRoute,
     private readonly api: ApiService,
     private readonly carrito: CarritoTiendaService,
+    private readonly meta: Meta,
     readonly tema: TemaService
   ) {}
 
@@ -334,6 +340,8 @@ export class TiendaComponent implements OnInit, OnDestroy {
         this.tienda = t;
         this.destacados = t.destacados ?? [];
         document.title = t.nombre;
+        this.descripcionAnterior = ponerDescripcion(this.meta, descripcionTienda(t.nombre, t.direccion));
+        this.metaLista = true;
         if (t.vista === 'catalogo') {
           this.cargar();
           setTimeout(() => this.programarCarrusel());
@@ -350,6 +358,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
     clearTimeout(this.espera);
     clearInterval(this.timerCarrusel);
     document.title = this.tituloAnterior;
+    if (this.metaLista) ponerDescripcion(this.meta, this.descripcionAnterior);
   }
 
   buscarEnUnRato(): void {

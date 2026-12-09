@@ -127,6 +127,10 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         <input class="wide" type="number" min="0" max="1000000" step="1" [(ngModel)]="form.pedidoMinimo" />
       </label>
       <p class="hint">Pesos enteros, de 0 a 1.000.000. 0 no exige mínimo. El envío y la gestión no cuentan.</p>
+      <label class="field">Tiempo de preparación (minutos)
+        <input class="wide" type="number" min="0" max="999" step="1" [(ngModel)]="form.minutosPreparacion" />
+      </label>
+      <p class="hint">0: no se muestra al comprador ni se precarga en Pedidos. Si es mayor, el carrito avisa que es aproximado.</p>
       <label class="check"><input type="checkbox" [(ngModel)]="form.haceEnvios" /> Hace envíos (si no, solo retiro en el local)</label>
       @if (form.haceEnvios) {
         <label class="check"><input type="checkbox" [(ngModel)]="form.envioGratisSiempre" /> Envío gratis siempre</label>
@@ -383,6 +387,7 @@ export class ConfigTiendaComponent implements OnInit {
     latitud: null, longitud: null,
     gestionACargoComprador: false, filtroCategorias: 'chips', cbu: '', aliasCbu: '', titular: '', plazoTransferenciaHoras: 24,
     pedidoMinimo: 0,
+    minutosPreparacion: 0,
     colorMarca: '', colorFondo: '', colorFicha: '',
     aparecerEnTiendas: true,
     cuit: ''
@@ -425,7 +430,14 @@ export class ConfigTiendaComponent implements OnInit {
         this.logo = logo;
         this.banner = banner;
         this.ajusteBanner = ajusteBanner || 'centrado';
-        this.form = { ...form, cuit: form.cuit ?? '', colorMarca: form.colorMarca ?? '', colorFondo: form.colorFondo ?? '', colorFicha: form.colorFicha ?? '' };
+        this.form = {
+          ...form,
+          cuit: form.cuit ?? '',
+          minutosPreparacion: form.minutosPreparacion ?? 0,
+          colorMarca: form.colorMarca ?? '',
+          colorFondo: form.colorFondo ?? '',
+          colorFicha: form.colorFicha ?? ''
+        };
         this.aliasGuardado = form.alias;
         this.vista = vista;
         this.publicados = publicados;
@@ -671,6 +683,7 @@ export class ConfigTiendaComponent implements OnInit {
       ...this.form,
       alias,
       pedidoMinimo: this.form.pedidoMinimo ?? 0,
+      minutosPreparacion: this.form.minutosPreparacion ?? 0,
       aceptaTerminosTienda: this.aceptaTerminosTienda
     }).subscribe({
       next: (r) => {

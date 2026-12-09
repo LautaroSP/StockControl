@@ -30,13 +30,17 @@ public static class EndpointsPanelPedidos
         if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
         if (!await PermisoPedidosTienda.Tiene(db, sesion)) return Results.Forbid();
         pagina = Math.Max(1, pagina);
+        var minutosPreparacion = await db.Locales.AsNoTracking()
+            .Where(l => l.IdLocal == sesion.IdLocal)
+            .Select(l => l.MinutosPreparacion)
+            .FirstAsync();
         var consulta = Filtrar(db.PedidosTienda.AsNoTracking(), estado);
         var total = await consulta.CountAsync();
         var items = await consulta.OrderByDescending(p => p.Numero)
             .Skip((pagina - 1) * TamanoPagina).Take(TamanoPagina)
             .Select(p => new { p.Id, p.Numero, p.Estado, p.MedioPago, p.EstadoPago, p.Creado, p.Nombre, p.Total, p.Modalidad, productos = p.Lineas.Count })
             .ToListAsync();
-        return Results.Ok(new { total, pagina, tamano = TamanoPagina, items });
+        return Results.Ok(new { total, pagina, tamano = TamanoPagina, minutosPreparacion, items });
     }
 
     private static async Task<IResult> Detalle(int id, AppDbContext db, SesionActual sesion)

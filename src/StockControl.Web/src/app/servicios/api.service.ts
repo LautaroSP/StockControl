@@ -69,6 +69,8 @@ export interface ConfiguracionTiendaDto {
   plazoTransferenciaHoras: number | null;
   /** Pesos enteros. 0: sin mínimo. */
   pedidoMinimo: number;
+  /** Minutos. 0: no se muestra ni se precarga. */
+  minutosPreparacion: number;
   /** Vacío: botones verdes de StockControl. */
   colorMarca: string | null;
   /** Vacío: fondo crema de StockControl. */
@@ -126,6 +128,8 @@ export interface TiendaPublicaDto {
   filtroCategorias: 'chips' | 'menu';
   /** Pesos enteros que vinieron al abrir la tienda. 0: sin mínimo. */
   pedidoMinimo: number;
+  /** Minutos estimados. 0: no se muestra. */
+  minutosPreparacion: number;
   /** Formateado 20-12345678-9. Vacío si la tienda no está en catálogo. */
   cuit?: string;
   /** Gestión que paga el comprador. 0 si la absorbe el local o está exento. */
@@ -1579,7 +1583,7 @@ export class ApiService {
 
   pedidosPanel(estado: string, pagina: number) {
     const params = new HttpParams().set('estado', estado).set('pagina', String(pagina));
-    return this.http.get<{ total: number; pagina: number; tamano: number; items: PedidoPanelListaDto[] }>(`${this.base}/pedidos-tienda`, { params });
+    return this.http.get<{ total: number; pagina: number; tamano: number; minutosPreparacion: number; items: PedidoPanelListaDto[] }>(`${this.base}/pedidos-tienda`, { params });
   }
 
   pedidoPanel(id: number) {

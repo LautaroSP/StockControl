@@ -56,6 +56,8 @@ Se paga **$ 14.999 / mes por local** (Argentina). El dueño **no** da de alta lo
 | 51 | [Tienda: gestión fuera de MP](51-tienda-gestion-fuera-mp.md) | dueño, comprador, admin — monto en pesos (inicial $ 1.000) por pedido en transferencia o efectivo, suma al abono |
 | 40 | [Tienda: envío por km](40-tienda-envio-km.md) | comprador, dueño |
 | 55 | [Tienda: pedido mínimo](55-tienda-pedido-minimo.md) | dueño, comprador — importe mínimo del pedido online, puede ser 0 |
+| 90 | [Tienda: tiempo de preparación](90-tienda-tiempo-preparacion.md) | dueño, socio, empleado (avisar) · comprador — estimado en minutos; wa.me desde el panel |
+| 91 | [SEO: tiendas en Google y landing](91-seo-tiendas-y-landing.md) | visitante, comprador — sitemap de tiendas/fichas, HTML para Googlebot, copy de la landing |
 | 56 | [Tiendas: cerca tuyo](56-tiendas-cerca.md) | comprador, dueño — home pública `/tiendas` con mapa |
 | 57 | [Tiendas: buscar producto](57-tiendas-buscar-producto.md) | comprador — tienda · producto · precio entre tiendas cercanas |
 | 58 | [Tiendas: logo en el mapa](58-tiendas-logo-en-mapa.md) | comprador, dueño — logo del local en un círculo en el mapa |

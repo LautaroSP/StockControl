@@ -1690,6 +1690,11 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasPrecision(9, 6)
                         .HasColumnType("numeric(9,6)");
 
+                    b.Property<int>("MinutosPreparacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)

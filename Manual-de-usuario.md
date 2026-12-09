@@ -437,4 +437,4 @@ Por defecto, `stock.db` en la carpeta del programa. En Configuración ves la rut
 
 En la versión web, el dueño paga el abono desde **Abono**: ahí ve los pagos, la constancia imprimible, un descuento por corte del servicio si hubo uno, y puede darse de baja o arrepentirse del último cobro.
 
-Para publicar la **tienda online** hace falta el CUIT del local en Tienda › Configuración. Los pedidos de arrepentimiento del comprador aparecen en Tienda › Pedidos, con Reintegrar o Rechazar. El admin registra cortes del servicio desde Admin › Cortes.
+Para publicar la **tienda online** hace falta el CUIT del local en Tienda › Configuración. Ahí también se puede fijar un **tiempo de preparación** en minutos (0 = no se muestra); el comprador lo ve en el carrito como aproximado. Las tiendas abiertas (con CUIT y abono al día) pueden aparecer en buscadores; si la pausás, dejan de listarse. En Tienda › Pedidos, **Avisar en X min** abre WhatsApp al comprador sin cambiar el estado del pedido. Los pedidos de arrepentimiento del comprador aparecen en Tienda › Pedidos, con Reintegrar o Rechazar. El admin registra cortes del servicio desde Admin › Cortes.

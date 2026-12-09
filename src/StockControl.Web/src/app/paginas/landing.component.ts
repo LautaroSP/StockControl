@@ -23,7 +23,7 @@ const PANTALLAS = [
       <nav class="landing-nav">
         <a class="brand" href="#inicio">
           <strong>StockControl</strong>
-          <span>Caja, stock y tienda online</span>
+          <span>Punto de venta, stock y tienda online</span>
         </a>
         <div class="nav-public">
           <a class="enlace" href="#contacto">Contacto</a>
@@ -147,7 +147,7 @@ const PANTALLAS = [
         </section>
 
         <section class="features" aria-label="Qué incluye">
-          <h2 class="features-titulo">Caja, stock y tienda online</h2>
+          <h2 class="features-titulo">Sistema de caja, gestor de stock y tienda online</h2>
           <article class="panel feat feat-principal">
             <h3>Caja</h3>
             <p>El carrito del mostrador: código, cantidades y total. Cobrá en efectivo o con Mercado Pago. Al cerrar la caja queda el resumen del turno.</p>
@@ -471,7 +471,7 @@ export class LandingComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    document.title = 'StockControl — caja, stock y tienda online';
+    document.title = 'StockControl — punto de venta, stock y tienda online';
     this.api.contactoVentas().subscribe({
       next: (r) => {
         this.telefono = r.telefono;

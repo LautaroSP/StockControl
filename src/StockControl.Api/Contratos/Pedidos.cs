@@ -723,6 +723,10 @@ public class TiendaPedido
     /// <summary>Pesos enteros. 0 no exige mínimo.</summary>
     public decimal PedidoMinimo { get; set; }
 
+    /// <summary>Minutos. 0: no se muestra ni se precarga.</summary>
+    [Range(0, ServicioTiempoPreparacion.Maximo)]
+    public int MinutosPreparacion { get; set; }
+
     /// <summary>chips o menu.</summary>
     [MaxLength(20)]
     public string? FiltroCategorias { get; set; }

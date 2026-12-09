@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, CotizacionTiendaDto, ProductoTiendaDto, TiendaPublicaDto } from '../servicios/api.service';
 import { CarritoTiendaService, MAXIMO_POR_PRODUCTO } from '../servicios/carrito-tienda.service';
@@ -10,6 +11,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
 import { IconoComponent } from '../icono.component';
 import { ContactoTiendaComponent } from '../contacto-tienda.component';
 import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
+import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda';
 
 @Component({
     selector: 'sc-ficha-producto-tienda',
@@ -101,6 +103,7 @@ import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
             [unidades]="unidades"
             [total]="totalCarrito"
             [pedidoMinimo]="t.pedidoMinimo"
+            [minutosPreparacion]="t.minutosPreparacion"
             [abierto]="carritoAbierto"
             (abiertoChange)="carritoAbierto = $event"
             (cambiar)="cambiarLinea($event.idProducto, $event.cantidad)"
@@ -136,11 +139,14 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
   readonly tinta = tintaDe;
   readonly tintaFicha = tintaDeFicha;
   private readonly tituloAnterior = document.title;
+  private descripcionAnterior = '';
+  private metaLista = false;
 
   constructor(
     private readonly ruta: ActivatedRoute,
     private readonly api: ApiService,
     private readonly carrito: CarritoTiendaService,
+    private readonly meta: Meta,
     readonly tema: TemaService
   ) {}
 
@@ -151,6 +157,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
       next: (t) => {
         this.tienda = t;
         this.leerCarrito();
+        this.actualizarMeta();
       },
       error: (e) => {
         if (e.status === 404) this.noEncontrado = true;
@@ -160,8 +167,8 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
     this.api.productoTienda(this.alias, id).subscribe({
       next: (p) => {
         this.producto = p;
-        document.title = p.nombre;
         this.leerCarrito();
+        this.actualizarMeta();
       },
       error: (e) => {
         if (e.status === 404) this.noEncontrado = true;
@@ -172,6 +179,19 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.title = this.tituloAnterior;
+    if (this.metaLista) ponerDescripcion(this.meta, this.descripcionAnterior);
+  }
+
+  private actualizarMeta(): void {
+    if (!this.tienda || !this.producto) return;
+    document.title = `${this.producto.nombre} · ${this.tienda.nombre}`;
+    const texto = descripcionProducto(this.producto.nombre, this.producto.precio, this.tienda.nombre, this.producto.descripcion);
+    if (!this.metaLista) {
+      this.descripcionAnterior = ponerDescripcion(this.meta, texto);
+      this.metaLista = true;
+    } else {
+      ponerDescripcion(this.meta, texto);
+    }
   }
 
   propio(color: string | null): string | null {

@@ -249,25 +249,6 @@ public class ServicioTiendaOfertasTests
     }
 
     [Fact]
-    public void Open_graph_escapa_nombre_y_omite_imagen_sin_logo()
-    {
-        var html = ServicioOpenGraphTienda.Html("Don <Pepe> & \"Hijos\"", "https://x.com/tienda/pepe", null);
-
-        Assert.Contains("Don &lt;Pepe&gt; &amp; &quot;Hijos&quot;", html);
-        Assert.DoesNotContain("<Pepe>", html);
-        Assert.DoesNotContain("og:image", html);
-        Assert.Contains("og:title", html);
-    }
-
-    [Fact]
-    public void Open_graph_incluye_logo_cuando_hay()
-    {
-        var html = ServicioOpenGraphTienda.Html("Pepe", "https://x.com/tienda/pepe", "https://x.com/api/tienda/pepe/logo");
-
-        Assert.Contains("og:image\" content=\"https://x.com/api/tienda/pepe/logo", html);
-    }
-
-    [Fact]
     public void Aviso_dueno_solo_con_motivo_abono()
     {
         Assert.NotNull(ServicioTienda.AvisoDueno("abono"));

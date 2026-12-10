@@ -1024,6 +1024,13 @@ html.tema-suave .landing * {
 }
 .plan h3 { margin: 0; font-size: 22px; }
 .plan .price { margin-top: 8px; }
+.plan .precio-tachado {
+  display: inline-block;
+  font-size: 0.55em;
+  font-weight: 600;
+  margin-right: 8px;
+  vertical-align: middle;
+}
 .planes-elegir { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0 0 14px; }
 .plan-opcion { display: grid; gap: 4px; cursor: pointer; margin: 0; }
 .plan-opcion input { justify-self: start; }

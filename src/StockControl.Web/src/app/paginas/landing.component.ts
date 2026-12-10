@@ -346,7 +346,12 @@ const PANTALLAS = [
               <article class="panel pad plan">
                 <p class="eyebrow">{{ etiquetaPlan(p.tipo) }}</p>
                 <h3>{{ p.nombre }}</h3>
-                <div class="price">$ {{ pesos(p.precioMes) }} <small>/ mes</small></div>
+                <div class="price">
+                  @if (p.precioDespues > p.precioMes) {
+                    <s class="precio-tachado">$ {{ pesos(p.precioDespues) }}</s>
+                  }
+                  $ {{ pesos(p.precioMes) }} <small>/ mes</small>
+                </div>
                 <p>{{ p.bajada }}</p>
                 <ul class="plan-lista">
                   <li>Caja y control de stock.</li>

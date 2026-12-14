@@ -14,7 +14,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Recuperar la contraseña</span>
         </div>
         @if (cambiada) {
@@ -70,7 +70,7 @@ export class RecuperarComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    document.title = 'StockControl — recuperar la contraseña';
+    document.title = 'TiendaCaja — recuperar la contraseña';
     this.token = this.ruta.snapshot.queryParamMap.get('token') ?? '';
   }
 

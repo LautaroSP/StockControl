@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Xml.Linq;
 using StockControl.Dominio;
 
@@ -95,7 +95,7 @@ public sealed class ClienteWsfe : IClienteArca
         var falla = ClienteSoap.MensajeFalla(xml, "");
         if (errores.Count == 0 && falla.Length == 0) return;
         if (errores.Any(e => e.Elements().FirstOrDefault(x => x.Name.LocalName == "Code")?.Value == "600"))
-            throw new ExcepcionArca("Falta delegar el servicio de facturación electrónica a StockControl en ARCA.", transitoria: false);
+            throw new ExcepcionArca("Falta delegar el servicio de facturación electrónica a TiendaCaja en ARCA.", transitoria: false);
         throw new ExcepcionArca(Mensajes(xml) is { Length: > 0 } m ? m : falla, transitoria: false);
     }
 

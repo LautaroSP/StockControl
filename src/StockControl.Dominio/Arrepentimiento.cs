@@ -14,7 +14,7 @@ public class Arrepentimiento
     public string Mensaje { get; set; } = "";
     public string Estado { get; set; } = Pendiente;
     public DateTimeOffset Creado { get; set; }
-    /// <summary>Null: es del abono de StockControl y lo ve el admin. Con local: es de la tienda.</summary>
+    /// <summary>Null: es del abono de TiendaCaja y lo ve el admin. Con local: es de la tienda.</summary>
     public int? IdLocal { get; set; }
     public int? IdAbono { get; set; }
     public int? IdPedidoTienda { get; set; }

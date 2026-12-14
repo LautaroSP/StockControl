@@ -156,7 +156,7 @@ function mostrarSeguimiento(codigo) {
     p.items.map((i) => `<tr><td>${i.cantidad} × ${i.nombre}</td><td class="num">${T.dinero(i.precio * i.cantidad)}</td></tr>`).join("") +
     (p.envio ? `<tr><td>Envío</td><td class="num">${T.dinero(p.envio)}</td></tr>` : "");
   $("segTotal").textContent = T.dinero(p.total);
-  $("segLink").value = `https://stockcontrol.com.ar/tienda/${T.local.alias}/pedido/${p.codigo}`;
+  $("segLink").value = `https://tiendacaja.com/tienda/${T.local.alias}/pedido/${p.codigo}`;
   const mensaje = `Hola! Hice el pedido #${p.id} en la tienda online: ${p.items.map((i) => `${i.cantidad} ${i.nombre}`).join(", ")}. Total ${T.dinero(p.total)}.`;
   $("segWhatsapp").href = `https://wa.me/${T.local.whatsapp}?text=${encodeURIComponent(mensaje)}`;
 }

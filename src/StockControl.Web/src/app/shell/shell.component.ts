@@ -44,7 +44,7 @@ function leerGrupos(): Record<Grupo, boolean> {
       <aside class="sidebar" [class.abierto]="menuAbierto">
         <sc-tema [fijo]="false" />
         <div class="brand">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>{{ sesion.nombreLocal() }}</span>
           @if (sesion.hayCaja()) {
             <span>Caja {{ sesion.nroCaja() }}</span>
@@ -165,7 +165,7 @@ function leerGrupos(): Record<Grupo, boolean> {
                 <div class="aviso-abono aviso-abono-prueba">
                   Prueba: te {{ abono.diasRestantes === 1 ? 'queda' : 'quedan' }} {{ abono.diasRestantes }} {{ abono.diasRestantes === 1 ? 'día' : 'días' }}.
                   @if (sesion.puedeConfigurarLocal()) {
-                    <a routerLink="/activar">Actualizá tu suscripción para seguir usando StockControl.</a>
+                    <a routerLink="/activar">Actualizá tu suscripción para seguir usando TiendaCaja.</a>
                   }
                 </div>
               }

@@ -105,9 +105,12 @@ Estados: **sí** · **no** · **parcial** (hay código, no cierra la tarjeta).
 | 90 | 89 | [Ayuda y términos al pedir](89-ayuda-y-terminos-pedido.md) | no | Ayuda en la barra abre el contacto que ya existe. Al pedir, tilde sin marcar: vende el local; la gestión, si figura, es de StockControl. El pedido guarda versión y fecha. Requiere migración |
 | 91 | 90 | [Tienda: tiempo de preparación](90-tienda-tiempo-preparacion.md) | sí | Default en minutos (0 = no mostrar ni precargar). Comprador lo ve aproximado en el carrito. Panel: «Avisar en X min» por wa.me sin cambiar estado ni guardar. Requiere migración `TiempoPreparacion` |
 | 92 | 91 | [SEO: tiendas en Google y landing](91-seo-tiendas-y-landing.md) | sí | Sitemap de tiendas y fichas; Googlebot/Bingbot al HTML de Open Graph; copy de punto de venta / gestor de stock; `og:image` y meta en SPA. Requiere migración `SitemapTiendas` |
+| 93 | 92 | [Tienda: políticas de devolución](92-tienda-politicas-devolucion.md) | sí | Texto opcional en Configuración; link en el pie; página `/tienda/{alias}/devoluciones`. Requiere migración `PoliticasDevolucionTienda` |
 
 ## Log
 
+- 2026-12-14 · 92 Tienda: políticas de devolución · sí · `Local.PoliticasDevolucion`, config, pie y `/tienda/{alias}/devoluciones` con disclaimer. Tests xUnit. Migración `PoliticasDevolucionTienda`
+- 2026-12-14 · 92 Tienda: políticas de devolución · no · Alta de tarjeta. Texto opcional del local; pie y página pública con disclaimer. Plan en `plans/plan-92-tienda-politicas-devolucion.md`
 - 2026-12-09 · 91 SEO: tiendas en Google y landing · sí · `tiendas_sitemap`, sitemap con tiendas/fichas (tope), HTML para Googlebot/Bingbot en tienda y producto (sin meta refresh), landing/FAQs, `og:image`, meta en SPA. Tests xUnit. Migración `SitemapTiendas`
 - 2026-12-09 · 91 SEO: tiendas en Google y landing · no · Alta de tarjeta. Sitemap de tiendas/fichas, HTML para Googlebot en tienda y producto, copy de la landing/FAQs, `og:image` y meta en el SPA. Fuera: landings por keyword, JSON-LD, Ads, Search Console. Plan en `plans/plan-91-seo-tiendas-y-landing.md`
 - 2026-12-09 · 90 Tienda: tiempo de preparación · sí · `Local.MinutosPreparacion`, config y catálogo, carrito con aviso aproximado, panel «Avisar en X min» (wa.me). Tests xUnit. Migración `TiempoPreparacion`

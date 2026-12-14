@@ -1,6 +1,6 @@
-﻿namespace StockControl.Dominio;
+namespace StockControl.Dominio;
 
-/// <summary>Datos fiscales del local para facturar con ARCA. El certificado NO va acá: es de StockControl y vive en el entorno.</summary>
+/// <summary>Datos fiscales del local para facturar con ARCA. El certificado NO va acá: es de TiendaCaja y vive en el entorno.</summary>
 public class ConfiguracionFiscal
 {
     public int IdLocal { get; set; }

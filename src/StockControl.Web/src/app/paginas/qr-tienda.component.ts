@@ -57,7 +57,7 @@ const OPCIONES_QR = {
             <button class="btn btn-primary" type="button" [disabled]="!qr" (click)="imprimir(false)">Imprimir</button>
             <button class="btn" type="button" [disabled]="!qr" (click)="imprimir(true)">Imprimir en la POS</button>
           </div>
-          <p class="hint">El afiche lleva el recuadro y, abajo, StockControl. En la POS mide siempre {{ ladoPos }} mm, en papel {{ papelPos() }}.</p>
+          <p class="hint">El afiche lleva el recuadro y, abajo, TiendaCaja. En la POS mide siempre {{ ladoPos }} mm, en papel {{ papelPos() }}.</p>
           @if (mensaje) { <p class="meta">{{ mensaje }}</p> }
         </div>
       </section>
@@ -92,7 +92,7 @@ const OPCIONES_QR = {
             <span class="qr-rayos" aria-hidden="true"><i></i><i></i><i></i></span>
           </div>
           <div class="qr-titulo-linea"></div>
-          <p class="qr-pie">StockControl</p>
+          <p class="qr-pie">TiendaCaja</p>
         </div>
         </div>
       </div>
@@ -281,7 +281,7 @@ async function dibujarAfiche(qrData: string, ancho: number): Promise<string> {
   ctx.fillStyle = CREMA;
   ctx.textAlign = 'center';
   ctx.font = `800 ${letra}px "Segoe UI", sans-serif`;
-  ctx.fillText('StockControl', ancho / 2, yPie);
+  ctx.fillText('TiendaCaja', ancho / 2, yPie);
 
   return canvas.toDataURL('image/png');
 }

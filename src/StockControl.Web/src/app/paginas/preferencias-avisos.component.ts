@@ -22,7 +22,7 @@ function mensaje(e: unknown): string {
 
       <h3>Con la pestaña cerrada</h3>
       @if (!push.soportado()) {
-        <p class="meta">Este navegador no recibe avisos con la pestaña cerrada. En iPhone, agregá StockControl a la pantalla de inicio y abrilo desde ahí.</p>
+        <p class="meta">Este navegador no recibe avisos con la pestaña cerrada. En iPhone, agregá TiendaCaja a la pantalla de inicio y abrilo desde ahí.</p>
       } @else if (!clavePush) {
         <p class="meta">Los avisos al dispositivo todavía no están habilitados en el servidor.</p>
       } @else {
@@ -37,7 +37,7 @@ function mensaje(e: unknown): string {
             <button class="btn btn-primary" type="button" [disabled]="trabajando" (click)="activar()">Recibir avisos acá</button>
           }
         </div>
-        <p class="meta">Funciona en la compu y en Android. En iPhone, solo con StockControl agregado a la pantalla de inicio.</p>
+        <p class="meta">Funciona en la compu y en Android. En iPhone, solo con TiendaCaja agregado a la pantalla de inicio.</p>
       }
       @if (error) { <p class="error">{{ error }}</p> }
     </details>

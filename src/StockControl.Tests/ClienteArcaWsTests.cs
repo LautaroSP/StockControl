@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -14,7 +14,7 @@ public class ClienteArcaWsTests
     private static (string Certificado, string Clave) CertificadoDePrueba()
     {
         using var rsa = RSA.Create(2048);
-        var pedido = new CertificateRequest("CN=StockControl prueba", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var pedido = new CertificateRequest("CN=TiendaCaja prueba", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var cert = pedido.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
         return (cert.ExportCertificatePem(), rsa.ExportPkcs8PrivateKeyPem());
     }

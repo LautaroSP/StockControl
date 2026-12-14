@@ -28,7 +28,7 @@ public static class ServicioTienda
     {
         "admin", "api", "app", "ayuda", "caja", "cajas", "confirmar", "configuracion", "contacto",
         "locales", "login", "mercadopago", "productos", "registro", "salud", "soporte",
-        "stockcontrol", "tienda", "tiendas", "ventas", "www"
+        "stockcontrol", "tiendacaja", "tienda", "tiendas", "ventas", "www"
     };
 
     private static readonly string[] Estados = [Inactiva, Activa, Pausada];

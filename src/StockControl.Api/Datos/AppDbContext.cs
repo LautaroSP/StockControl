@@ -108,6 +108,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.ImporteGestion).HasPrecision(14, 2).HasDefaultValue(ServicioGestionTienda.ImportePorDefecto);
             e.Property(x => x.PedidoMinimo).HasDefaultValue(0);
             e.Property(x => x.MinutosPreparacion).HasDefaultValue(0);
+            e.Property(x => x.PoliticasDevolucion).HasMaxLength(ServicioPoliticasDevolucion.LargoMaximo).HasDefaultValue("");
             e.Property(x => x.FiltroCategoriasTienda).HasMaxLength(20).HasDefaultValue(ServicioTienda.FiltroChips);
             e.Property(x => x.VersionTerminosTienda).HasMaxLength(20).HasDefaultValue("");
             e.Property(x => x.CbuTienda).HasMaxLength(ServicioTransferenciaTienda.LargoCbu).HasDefaultValue("");

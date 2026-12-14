@@ -16,7 +16,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
     <div class="auth" style="padding-top:72px;align-items:start">
       <article class="panel legal">
         <div class="brand" style="border:0;padding:0 0 8px">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Preguntas frecuentes</span>
         </div>
         <h1>Preguntas frecuentes</h1>
@@ -80,7 +80,7 @@ export class PaginaPreguntasComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    document.title = 'StockControl — preguntas frecuentes';
+    document.title = 'TiendaCaja — preguntas frecuentes';
     this.api.contactoVentas().subscribe({
       next: (r) => {
         this.telefono = r.telefono;

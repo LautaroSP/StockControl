@@ -62,7 +62,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       @if (gestion > 0) {
         <div class="bloque-gestion">
           <h2 class="gestion-titulo">Gestión por pedido: {{ precio(gestion) }}</h2>
-          <p class="gestion-texto">Es un cargo de StockControl por cada pedido concretado de la tienda. No es el abono mensual de la caja.</p>
+          <p class="gestion-texto">Es un cargo de TiendaCaja por cada pedido concretado de la tienda. No es el abono mensual de la caja.</p>
           <fieldset class="gestion-opciones">
             <legend>¿Quién la paga frente al comprador?</legend>
             <label class="check gestion-check">
@@ -71,7 +71,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
             </label>
             <label class="check gestion-check">
               <input type="radio" name="quienGestion" [checked]="!form.gestionACargoComprador" (change)="form.gestionACargoComprador = false" />
-              <span><strong>El local.</strong> El comprador no la ve; igual la debés a StockControl.</span>
+              <span><strong>El local.</strong> El comprador no la ve; igual la debés a TiendaCaja.</span>
             </label>
           </fieldset>
           <p class="gestion-texto">Si el pedido es menor que {{ precio(gestion) }}, la gestión es el importe del pedido. Un pedido cancelado no paga gestión. Con Mercado Pago se separa sola; con transferencia o efectivo queda deuda y se paga en Abono.</p>
@@ -131,6 +131,10 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         <input class="wide" type="number" min="0" max="999" step="1" [(ngModel)]="form.minutosPreparacion" />
       </label>
       <p class="hint">0: no se muestra al comprador ni se precarga en Pedidos. Si es mayor, el carrito avisa que es aproximado.</p>
+      <label class="field">Políticas de devolución
+        <textarea class="wide" rows="5" maxlength="4000" placeholder="Opcional, recomendado" [(ngModel)]="form.politicasDevolucion"></textarea>
+      </label>
+      <p class="hint">Opcional. Si las cargás, el comprador las ve en el pie de la tienda. Son del local, no de TiendaCaja. Ejemplos: plazos de cambio, si aceptás devolución sin falla, quién paga el envío del retorno. El botón de arrepentimiento legal sigue aparte.</p>
       <label class="check"><input type="checkbox" [(ngModel)]="form.haceEnvios" /> Hace envíos (si no, solo retiro en el local)</label>
       @if (form.haceEnvios) {
         <label class="check"><input type="checkbox" [(ngModel)]="form.envioGratisSiempre" /> Envío gratis siempre</label>
@@ -229,7 +233,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       </fieldset>
 
       <h2>Personalizar Tienda Online</h2>
-      <p class="hint paleta-ayuda">Vacío es la paleta de StockControl. El fondo es la página, la ficha es la carta del producto y el texto de esa carta se lee sobre ese color.</p>
+      <p class="hint paleta-ayuda">Vacío es la paleta de TiendaCaja. El fondo es la página, la ficha es la carta del producto y el texto de esa carta se lee sobre ese color.</p>
       <div class="paleta">
         <div class="paleta-controles">
           <div class="paleta-fila">
@@ -274,7 +278,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
           <p class="vista-pie">Dirección · horario</p>
         </div>
       </div>
-      <button class="btn" type="button" (click)="limpiarColores()">Paleta de StockControl</button>
+      <button class="btn" type="button" (click)="limpiarColores()">Paleta de TiendaCaja</button>
 
       <h2>Pago con Mercado Pago</h2>
       @if (mercadoPago) {
@@ -388,6 +392,7 @@ export class ConfigTiendaComponent implements OnInit {
     gestionACargoComprador: false, filtroCategorias: 'chips', cbu: '', aliasCbu: '', titular: '', plazoTransferenciaHoras: 24,
     pedidoMinimo: 0,
     minutosPreparacion: 0,
+    politicasDevolucion: '',
     colorMarca: '', colorFondo: '', colorFicha: '',
     aparecerEnTiendas: true,
     cuit: ''
@@ -434,6 +439,7 @@ export class ConfigTiendaComponent implements OnInit {
           ...form,
           cuit: form.cuit ?? '',
           minutosPreparacion: form.minutosPreparacion ?? 0,
+          politicasDevolucion: form.politicasDevolucion ?? '',
           colorMarca: form.colorMarca ?? '',
           colorFondo: form.colorFondo ?? '',
           colorFicha: form.colorFicha ?? ''
@@ -684,6 +690,7 @@ export class ConfigTiendaComponent implements OnInit {
       alias,
       pedidoMinimo: this.form.pedidoMinimo ?? 0,
       minutosPreparacion: this.form.minutosPreparacion ?? 0,
+      politicasDevolucion: this.form.politicasDevolucion ?? '',
       aceptaTerminosTienda: this.aceptaTerminosTienda
     }).subscribe({
       next: (r) => {

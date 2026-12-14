@@ -66,7 +66,7 @@ const ESTADOS: Record<PedidoTiendaDto['estado'], string> = {
                   <span class="ayuda-wrap">
                     <button type="button" class="ayuda" [attr.aria-expanded]="ayudaGestion" aria-describedby="ayuda-gestion-pedido" (click)="ayudaGestion = !ayudaGestion">?</button>
                     <span id="ayuda-gestion-pedido" class="ayuda-texto" [class.visible]="ayudaGestion" role="tooltip">
-                      Cobro por el servicio de la plataforma de pedidos online (StockControl). No es un cargo del local.
+                      Cobro por el servicio de la plataforma de pedidos online (TiendaCaja). No es un cargo del local.
                     </span>
                   </span>
                 </span>

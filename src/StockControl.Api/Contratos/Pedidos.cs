@@ -668,11 +668,11 @@ public class TiendaPedido
     [MaxLength(ServicioTienda.LargoMaximoAlias)]
     public string? Alias { get; set; }
 
-    /// <summary>Vacío: los botones usan el verde de StockControl.</summary>
+    /// <summary>Vacío: los botones usan el verde de TiendaCaja.</summary>
     [MaxLength(ServicioPaletaTienda.Largo)]
     public string? ColorMarca { get; set; }
 
-    /// <summary>Vacío: el fondo de la tienda es el crema de StockControl.</summary>
+    /// <summary>Vacío: el fondo de la tienda es el crema de TiendaCaja.</summary>
     [MaxLength(ServicioPaletaTienda.Largo)]
     public string? ColorFondo { get; set; }
 
@@ -726,6 +726,10 @@ public class TiendaPedido
     /// <summary>Minutos. 0: no se muestra ni se precarga.</summary>
     [Range(0, ServicioTiempoPreparacion.Maximo)]
     public int MinutosPreparacion { get; set; }
+
+    /// <summary>Opcional. Vacío: el pie no muestra el link.</summary>
+    [MaxLength(ServicioPoliticasDevolucion.LargoMaximo)]
+    public string? PoliticasDevolucion { get; set; }
 
     /// <summary>chips o menu.</summary>
     [MaxLength(20)]

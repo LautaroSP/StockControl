@@ -10,7 +10,7 @@ import { TemaService } from '../servicios/tema.service';
     <div class="auth">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Caja y stock</span>
         </div>
         <h1>No encontramos esta página.</h1>
@@ -28,7 +28,7 @@ export class NoEncontradaComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    document.title = 'StockControl — página no encontrada';
+    document.title = 'TiendaCaja — página no encontrada';
   }
 
   ngOnDestroy(): void {

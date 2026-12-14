@@ -19,7 +19,7 @@ import { ApiService, ConstanciaAbonoDto } from '../servicios/api.service';
     @if (dato; as item) {
       <section class="legal panel constancia-print">
         <h1>Constancia de pago</h1>
-        <p>Comprobante del abono de StockControl.</p>
+        <p>Comprobante del abono de TiendaCaja.</p>
         <p><strong>Titular</strong> {{ item.titular }}</p>
         <p><strong>Identificación</strong> {{ item.identificacion }}</p>
         <p><strong>Local</strong> {{ item.nombreLocal }}</p>

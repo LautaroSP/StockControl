@@ -14,7 +14,7 @@ import { TemaComponent } from '../tema.component';
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">
         <h1>Términos nuevos</h1>
-        <p>Para seguir usando StockControl tenés que aceptar la versión vigente.</p>
+        <p>Para seguir usando TiendaCaja tenés que aceptar la versión vigente.</p>
         <label class="check" style="margin:12px 0 16px">
           <input type="checkbox" name="acepta" [(ngModel)]="acepta" />
           <span>Acepto los <a routerLink="/terminos" (click)="$event.stopPropagation()">términos</a> y la <a routerLink="/privacidad" (click)="$event.stopPropagation()">política de privacidad</a>.</span>

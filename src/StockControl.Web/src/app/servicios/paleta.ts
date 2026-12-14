@@ -24,7 +24,7 @@ export function tintaDeFicha(color: { colorFicha: string | null; textoClaroFicha
   return color.textoClaroFicha ? '#ffffff' : '#1b241f';
 }
 
-/** En oscuro la tienda usa la paleta de StockControl. */
+/** En oscuro la tienda usa la paleta de TiendaCaja. */
 export function colorSiClaro(tema: 'claro' | 'oscuro', color: string | null): string | null {
   return tema === 'oscuro' ? null : color;
 }

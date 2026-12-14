@@ -12,7 +12,7 @@ import { TemaComponent } from '../tema.component';
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Confirmación</span>
         </div>
         <h1>Confirmación</h1>
@@ -39,7 +39,7 @@ export class ConfirmarComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    document.title = 'StockControl — confirmación';
+    document.title = 'TiendaCaja — confirmación';
     const token = this.ruta.snapshot.queryParamMap.get('token') ?? '';
     if (!token) {
       this.error = 'El enlace no sirve. Registrate de nuevo.';

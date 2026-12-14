@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
     template: `
     <footer class="site-foot">
       <div class="foot-row">
-        <span>StockControl · Argentina</span>
+        <span>TiendaCaja · Argentina</span>
         <nav aria-label="Pie">
           <a routerLink="/">Inicio</a>
           <a routerLink="/preguntas">Preguntas frecuentes</a>

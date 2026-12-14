@@ -22,6 +22,9 @@ const GAP_GRILLA = 12;
 const ANCHO_TARJETA_CARRUSEL = 220;
 const HUECO_CARRUSEL = 12;
 const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
+/** Páginas que se cargan solas al scrollear (incluye la primera). Después: «Cargar más». */
+const AUTO_DESKTOP = 3;
+const AUTO_MOVIL = 5;
 
 @Component({
     selector: 'sc-tienda',
@@ -67,9 +70,6 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
               @if (t.direccion) { <p><strong>Dirección:</strong> {{ t.direccion }}</p> }
               @if (t.horario) { <p><strong>Horario:</strong> {{ t.horario }}</p> }
               <p>{{ t.haceEnvios ? 'Hace envíos y retiro en el local.' : 'Solo retiro en el local.' }}</p>
-              @if ((t.gestionComprador ?? 0) > 0) {
-                <p>Cada pedido suma {{ precio(t.gestionComprador ?? 0) }} de gestión de StockControl.</p>
-              }
               <sc-contacto-tienda [whatsApp]="t.whatsApp" [correo]="t.correo" [instagram]="t.instagram" />
             </div>
             @if (t.latitud !== null && t.longitud !== null) {
@@ -209,13 +209,20 @@ const PASO_CARRUSEL = ANCHO_TARJETA_CARRUSEL + HUECO_CARRUSEL;
                   </li>
                 }
               </ul>
-              @if (cargando && productos.length > 0) {
-                <p class="meta" style="text-align:center">Cargando más…</p>
+              @if (productos.length > 0) {
+                <div class="tienda-mas">
+                  <p class="meta">Mostrando {{ productos.length }} de {{ total }}</p>
+                  @if (cargando) {
+                    <p class="meta">Cargando más…</p>
+                  } @else if (hayMas && !autoCarga) {
+                    <button class="btn btn-primary" type="button" (click)="cargarMas()">Cargar más</button>
+                  }
+                </div>
               }
             </div>
           </div>
         }
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" [tienePoliticas]="!!t.politicasDevolucion" />
         @if (t.vista === 'catalogo') {
           <sc-panel-carrito-tienda
             [alias]="alias"
@@ -269,8 +276,17 @@ export class TiendaComponent implements OnInit, OnDestroy {
     return this.productos.length < this.total;
   }
 
+  /** True mientras el scroll sigue cargando solo. */
+  get autoCarga(): boolean {
+    return this.pagina < this.limiteAuto;
+  }
+
   get buscando(): boolean {
     return this.busqueda.trim().length > 0;
+  }
+
+  private get limiteAuto(): number {
+    return window.matchMedia('(max-width: 800px)').matches ? AUTO_MOVIL : AUTO_DESKTOP;
   }
 
   get muestraFiltros(): boolean {
@@ -431,9 +447,13 @@ export class TiendaComponent implements OnInit, OnDestroy {
 
   @HostListener('window:scroll')
   alScroll(): void {
-    if (this.cargando || !this.hayMas) return;
+    if (this.cargando || !this.hayMas || !this.autoCarga) return;
     const resto = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
     if (resto < 480) this.cargar(false);
+  }
+
+  cargarMas(): void {
+    this.cargar(false);
   }
 
   mensajePausada(horario: string): string {

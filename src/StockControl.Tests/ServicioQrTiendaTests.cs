@@ -51,8 +51,8 @@ public class ServicioQrTiendaTests
     }
 
     [Fact]
-    public void La_marca_impresa_es_StockControl()
+    public void La_marca_impresa_es_TiendaCaja()
     {
-        Assert.Equal("StockControl", ServicioQrTienda.Marca);
+        Assert.Equal("TiendaCaja", ServicioQrTienda.Marca);
     }
 }

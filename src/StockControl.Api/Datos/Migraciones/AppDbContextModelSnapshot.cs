@@ -1705,6 +1705,13 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
 
+                    b.Property<string>("PoliticasDevolucion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasDefaultValue("");
+
                     b.Property<int?>("PlazoTransferenciaHoras")
                         .HasColumnType("integer");
 

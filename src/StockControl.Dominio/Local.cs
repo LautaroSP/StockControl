@@ -14,9 +14,9 @@ public class Local
     public string? AliasTienda { get; set; }
     /// <summary>Sale en /tiendas. Sin tildar, la URL propia sigue andando.</summary>
     public bool AparecerEnTiendas { get; set; } = true;
-    /// <summary>Botones, chips, enlaces y precio de la tienda. Null: verde de StockControl.</summary>
+    /// <summary>Botones, chips, enlaces y precio de la tienda. Null: verde de TiendaCaja.</summary>
     public string? ColorMarca { get; set; }
-    /// <summary>Fondo de la página de la tienda. Null: crema de StockControl.</summary>
+    /// <summary>Fondo de la página de la tienda. Null: crema de TiendaCaja.</summary>
     public string? ColorFondo { get; set; }
     /// <summary>Fondo de la ficha de producto. Null: crema clara. El texto de la ficha contrasta con este color.</summary>
     public string? ColorFicha { get; set; }
@@ -68,4 +68,6 @@ public class Local
     public string TitularTienda { get; set; } = "";
     /// <summary>Horas que tiene el local para confirmar la transferencia. Null: sin vencimiento.</summary>
     public int? PlazoTransferenciaHoras { get; set; } = ServicioTransferenciaTienda.PlazoInicialHoras;
+    /// <summary>Políticas de devolución o cambio del local. Vacío: el pie no muestra el link.</summary>
+    public string PoliticasDevolucion { get; set; } = "";
 }

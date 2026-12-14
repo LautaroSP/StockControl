@@ -23,6 +23,7 @@ export const routes: Routes = [
   { path: 'tienda/:alias/carrito', loadComponent: () => import('./paginas/carrito-tienda.component').then((m) => m.CarritoTiendaComponent) },
   { path: 'tienda/:alias/pedido/:codigo', loadComponent: () => import('./paginas/pedido-tienda.component').then((m) => m.PedidoTiendaComponent) },
   { path: 'tienda/:alias/terminos', loadComponent: () => import('./paginas/terminos-tienda.component').then((m) => m.TerminosTiendaComponent) },
+  { path: 'tienda/:alias/devoluciones', loadComponent: () => import('./paginas/devoluciones-tienda.component').then((m) => m.DevolucionesTiendaComponent) },
   { path: 'tienda/:alias/arrepentimiento', loadComponent: () => import('./paginas/arrepentimiento-tienda.component').then((m) => m.ArrepentimientoTiendaComponent) },
   { path: 'locales', loadComponent: () => import('./paginas/locales.component').then((m) => m.LocalesComponent), canActivate: [sesionGuard, terminosGuard] },
   { path: 'elegir-caja', loadComponent: () => import('./paginas/elegir-caja.component').then((m) => m.ElegirCajaComponent), canActivate: [localGuard, terminosGuard] },

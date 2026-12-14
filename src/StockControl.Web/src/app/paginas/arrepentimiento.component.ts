@@ -14,7 +14,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card" style="max-width:440px">
         <h1>Arrepentimiento</h1>
-        <p>Si contrataste el abono de StockControl en línea y te arrepentís, dejanos el pedido. Tenés 10 días corridos desde la contratación o el pago. El reintegro lo hace el servicio. No es la baja de todos los meses: eso está en Abono, adentro de la cuenta.</p>
+        <p>Si contrataste el abono de TiendaCaja en línea y te arrepentís, dejanos el pedido. Tenés 10 días corridos desde la contratación o el pago. El reintegro lo hace el servicio. No es la baja de todos los meses: eso está en Abono, adentro de la cuenta.</p>
         @if (codigo) {
           <p>Tu trámite es <strong>{{ codigo }}</strong>. Guardalo.</p>
         } @else {
@@ -53,7 +53,7 @@ export class ArrepentimientoComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    document.title = 'StockControl — arrepentimiento';
+    document.title = 'TiendaCaja — arrepentimiento';
     const crudo = this.ruta.snapshot.queryParamMap.get('local');
     const id = crudo == null ? NaN : Number(crudo);
     if (Number.isInteger(id) && id > 0) this.idLocal = id;

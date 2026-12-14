@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography.Pkcs;
+using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Xml.Linq;
@@ -7,7 +7,7 @@ using StockControl.Dominio;
 namespace StockControl.Api.Fiscal;
 
 /// <summary>
-/// WSAA: pide token y sign para wsfe firmando el pedido (CMS) con el certificado de StockControl.
+/// WSAA: pide token y sign para wsfe firmando el pedido (CMS) con el certificado de TiendaCaja.
 /// Un solo ticket compartido por todos los locales, en memoria hasta poco antes de vencer. Sin homologar.
 /// </summary>
 public sealed class ClienteWsaa

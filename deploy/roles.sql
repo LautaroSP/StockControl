@@ -1,4 +1,4 @@
--- Roles de StockControl. Correr con psql, conectado a la base, como superusuario.
+-- Roles de TiendaCaja. Correr con psql, conectado a la base, como superusuario.
 -- No guarda claves: después, \password stockcontrol_migracion y \password stockcontrol_app.
 
 SELECT 'CREATE ROLE stockcontrol_migracion WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS'

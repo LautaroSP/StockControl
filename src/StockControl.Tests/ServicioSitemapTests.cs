@@ -21,18 +21,18 @@ public class ServicioSitemapTests
     [Fact]
     public void Sitemap_usa_urls_absolutas_con_https_del_host()
     {
-        var xml = ServicioSitemap.Sitemap("stockcontrol.com.ar");
-        Assert.Contains("<loc>https://stockcontrol.com.ar/</loc>", xml);
-        Assert.Contains("<loc>https://stockcontrol.com.ar/contacto</loc>", xml);
-        Assert.Contains("<loc>https://stockcontrol.com.ar/preguntas</loc>", xml);
-        Assert.Contains("<loc>https://stockcontrol.com.ar/tiendas</loc>", xml);
+        var xml = ServicioSitemap.Sitemap("tiendacaja.com");
+        Assert.Contains("<loc>https://tiendacaja.com/</loc>", xml);
+        Assert.Contains("<loc>https://tiendacaja.com/contacto</loc>", xml);
+        Assert.Contains("<loc>https://tiendacaja.com/preguntas</loc>", xml);
+        Assert.Contains("<loc>https://tiendacaja.com/tiendas</loc>", xml);
         Assert.DoesNotContain("<loc>/", xml);
     }
 
     [Fact]
     public void Sitemap_no_incluye_el_login()
     {
-        Assert.DoesNotContain("/login<", ServicioSitemap.Sitemap("stockcontrol.com.ar"));
+        Assert.DoesNotContain("/login<", ServicioSitemap.Sitemap("tiendacaja.com"));
     }
 
     [Fact]
@@ -52,17 +52,17 @@ public class ServicioSitemapTests
     [Fact]
     public void Robots_bloquea_el_panel_y_los_links_de_pedido()
     {
-        var robots = ServicioSitemap.Robots("stockcontrol.com.ar");
+        var robots = ServicioSitemap.Robots("tiendacaja.com");
         Assert.Contains("Disallow: /caja\n", robots);
         Assert.Contains("Disallow: /tienda/*/pedido/\n", robots);
         Assert.DoesNotContain("Disallow: /tienda/\n", robots);
-        Assert.Contains("Sitemap: https://stockcontrol.com.ar/sitemap.xml", robots);
+        Assert.Contains("Sitemap: https://tiendacaja.com/sitemap.xml", robots);
     }
 
     [Fact]
     public void Robots_bloquea_el_carrito_de_la_tienda()
     {
-        Assert.Contains("Disallow: /tienda/*/carrito\n", ServicioSitemap.Robots("stockcontrol.com.ar"));
+        Assert.Contains("Disallow: /tienda/*/carrito\n", ServicioSitemap.Robots("tiendacaja.com"));
     }
 
     [Fact]
@@ -72,9 +72,9 @@ public class ServicioSitemapTests
             [new TiendaSitemap(Abierta(), false, true, [10, 2])], Ahora);
         Assert.Equal(["/tienda/almagro", "/tienda/almagro/producto/2", "/tienda/almagro/producto/10"], rutas);
 
-        var xml = ServicioSitemap.Sitemap("stockcontrol.com.ar", rutas);
-        Assert.Contains("<loc>https://stockcontrol.com.ar/tienda/almagro</loc>", xml);
-        Assert.Contains("<loc>https://stockcontrol.com.ar/tienda/almagro/producto/2</loc>", xml);
+        var xml = ServicioSitemap.Sitemap("tiendacaja.com", rutas);
+        Assert.Contains("<loc>https://tiendacaja.com/tienda/almagro</loc>", xml);
+        Assert.Contains("<loc>https://tiendacaja.com/tienda/almagro/producto/2</loc>", xml);
     }
 
     [Fact]

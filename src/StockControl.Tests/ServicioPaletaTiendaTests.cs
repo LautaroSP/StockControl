@@ -8,7 +8,7 @@ public class ServicioPaletaTiendaTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Vacio_vuelve_a_la_paleta_de_stockcontrol(string? color)
+    public void Vacio_vuelve_a_la_paleta_de_tiendacaja(string? color)
     {
         var local = new Local { ColorMarca = "#112233" };
 

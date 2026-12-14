@@ -22,15 +22,15 @@ public class JwtServicioTests
         var jwt = new JwtServicio(new ConfigJwt(new Dictionary<string, string?>
         {
             ["Jwt:Clave"] = new string('a', 32),
-            ["Jwt:Emisor"] = "StockControl",
-            ["Jwt:Audiencia"] = "StockControl"
+            ["Jwt:Emisor"] = "TiendaCaja",
+            ["Jwt:Audiencia"] = "TiendaCaja"
         }));
         var usuario = new Usuario { Id = 7, NombreUsuario = "ana", Rol = Roles.Empleado, VersionSesion = 4 };
 
         var token = new JwtSecurityTokenHandler().ReadJwtToken(jwt.Emitir(usuario, null));
 
-        Assert.Equal("StockControl", token.Issuer);
-        Assert.Equal("StockControl", token.Audiences.Single());
+        Assert.Equal("TiendaCaja", token.Issuer);
+        Assert.Equal("TiendaCaja", token.Audiences.Single());
         Assert.Equal("4", token.Claims.Single(c => c.Type == "sesion").Value);
     }
 

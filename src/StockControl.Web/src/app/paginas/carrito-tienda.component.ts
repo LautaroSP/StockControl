@@ -117,7 +117,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
                   @default { <p class="meta">{{ modalidad === 'envio' ? 'El pago se coordina con el local y se paga al recibir.' : 'El pago se coordina con el local y se paga al retirar.' }}</p> }
                 }
                 @if (error) { <p class="error">{{ error }}</p> }
-                <p class="meta">Tus datos se usan para este pedido. Los guarda StockControl por cuenta de {{ t.nombre }}. <a routerLink="/privacidad">Ver privacidad</a>.</p>
+                <p class="meta">Tus datos se usan para este pedido. Los guarda TiendaCaja por cuenta de {{ t.nombre }}. <a routerLink="/privacidad">Ver privacidad</a>.</p>
                 <button class="btn btn-charge" type="submit" [disabled]="enviando || !puedeConfirmar">
                   {{ enviando ? 'Enviando…' : medioPago === 'mercadopago' ? 'Pagar ' + precio(total) : 'Confirmar pedido' }}
                 </button>
@@ -176,7 +176,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
                         <span class="ayuda-wrap">
                           <button type="button" class="ayuda" [attr.aria-expanded]="ayudaGestion" aria-describedby="ayuda-gestion-carrito" (click)="ayudaGestion = !ayudaGestion">?</button>
                           <span id="ayuda-gestion-carrito" class="ayuda-texto" [class.visible]="ayudaGestion" role="tooltip">
-                            Cobro por el servicio de la plataforma de pedidos online (StockControl). No es un cargo del local.
+                            Cobro por el servicio de la plataforma de pedidos online (TiendaCaja). No es un cargo del local.
                           </span>
                         </span>
                       </span>
@@ -189,7 +189,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
             </div>
           }
         }
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" [tienePoliticas]="!!t.politicasDevolucion" />
       </div>
     }
   `,

@@ -1,6 +1,6 @@
 namespace StockControl.Dominio;
 
-/// <summary>Fondo y botones de la tienda pública. Vacío es la paleta de StockControl.</summary>
+/// <summary>Fondo y botones de la tienda pública. Vacío es la paleta de TiendaCaja.</summary>
 public static class ServicioPaletaTienda
 {
     public const int Largo = 7;

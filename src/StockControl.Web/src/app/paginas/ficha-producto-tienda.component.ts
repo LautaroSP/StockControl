@@ -68,9 +68,6 @@ import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda'
                 </p>
               }
               <p><span [class]="p.hayStock ? 'badge' : 'badge badge-vencido'">{{ p.hayStock ? 'Hay stock' : 'Sin stock' }}</span></p>
-              @if ((t.gestionComprador ?? 0) > 0) {
-                <p>Cada pedido suma {{ precio(t.gestionComprador ?? 0) }} de gestión de StockControl.</p>
-              }
               @if (p.descripcion) { <p class="tienda-ficha-descripcion">{{ p.descripcion }}</p> }
               @if (enCarrito > 0) {
                 <span class="row tienda-cantidad">
@@ -94,7 +91,7 @@ import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda'
           </article>
         }
 
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" [tienePoliticas]="!!t.politicasDevolucion" />
 
         @if (t.vista === 'catalogo') {
           <sc-panel-carrito-tienda

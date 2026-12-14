@@ -15,7 +15,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
     <div class="auth" style="padding-top:72px">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Argentina</span>
         </div>
         <h1>Entrar</h1>
@@ -58,7 +58,7 @@ export class LoginComponent {
     private readonly router: Router,
     ruta: ActivatedRoute
   ) {
-    document.title = 'StockControl — entrar';
+    document.title = 'TiendaCaja — entrar';
     if (ruta.snapshot.queryParamMap.get('creada') === '1') {
       this.aviso = 'Cuenta creada. El mail de confirmación todavía no está activo: entrá con tu usuario.';
       this.sesion.salir();

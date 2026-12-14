@@ -22,7 +22,7 @@ const PANTALLAS = [
     <div class="landing">
       <nav class="landing-nav">
         <a class="brand" href="#inicio">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Punto de venta, stock y tienda online</span>
         </a>
         <div class="nav-public">
@@ -405,11 +405,11 @@ const PANTALLAS = [
       <footer class="site-foot" id="terminos">
         <h2>Términos y condiciones</h2>
         <div class="terminos">
-          <p>StockControl es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después se abona el plan publicado arriba: el mes o el año. Una promo, si está publicada, se elige al pagar. La tienda está incluida: cada pedido concretado tiene una gestión de $ 500, a cargo del dueño o del comprador.</p>
+          <p>TiendaCaja es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después se abona el plan publicado arriba: el mes o el año. Una promo, si está publicada, se elige al pagar. La tienda está incluida: cada pedido concretado tiene una gestión de $ 500, a cargo del dueño o del comprador.</p>
           <p><a routerLink="/terminos">Leer los términos</a> y la <a routerLink="/privacidad">política de privacidad</a>.</p>
         </div>
         <div class="foot-row">
-          <span>StockControl · Argentina</span>
+          <span>TiendaCaja · Argentina</span>
           <nav aria-label="Pie">
             <a routerLink="/registro">Registrate</a>
             <a routerLink="/login">Entrar</a>
@@ -476,7 +476,7 @@ export class LandingComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    document.title = 'StockControl — punto de venta, stock y tienda online';
+    document.title = 'TiendaCaja — punto de venta, stock y tienda online';
     this.api.contactoVentas().subscribe({
       next: (r) => {
         this.telefono = r.telefono;

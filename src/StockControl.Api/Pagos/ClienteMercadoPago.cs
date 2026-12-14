@@ -11,7 +11,7 @@ public sealed record PagoMp(string Estado, string Moneda, decimal Importe, strin
 public sealed record SuscripcionMp(string Id, string Estado, string? UrlPago);
 public sealed record CobroSuscripcionMp(string IdSuscripcion, string? IdPago, string? EstadoPago, string Moneda, decimal Importe, DateTimeOffset? Fecha);
 
-/// <summary>Checkout Pro (pago único) y Suscripciones (débito automático) con el Access Token de StockControl.</summary>
+/// <summary>Checkout Pro (pago único) y Suscripciones (débito automático) con el Access Token de TiendaCaja.</summary>
 public class ClienteMercadoPago
 {
     private readonly HttpClient _http;
@@ -45,8 +45,8 @@ public class ClienteMercadoPago
                 new
                 {
                     title = abono.Origen == Abono.OrigenGestion
-                        ? $"StockControl · {nombreLocal} · gestión de la tienda"
-                        : $"StockControl · {nombreLocal} · {(abono.Meses > 1 ? abono.Meses + " meses" : "1 mes")}",
+                        ? $"TiendaCaja · {nombreLocal} · gestión de la tienda"
+                        : $"TiendaCaja · {nombreLocal} · {(abono.Meses > 1 ? abono.Meses + " meses" : "1 mes")}",
                     quantity = 1,
                     unit_price = abono.Importe,
                     currency_id = "ARS"
@@ -82,7 +82,7 @@ public class ClienteMercadoPago
 
         var json = await Enviar(HttpMethod.Post, "preapproval", new
         {
-            reason = $"StockControl · {local.Nombre}",
+            reason = $"TiendaCaja · {local.Nombre}",
             external_reference = ReferenciaLocal(local.IdLocal),
             payer_email = mailPagador,
             auto_recurring = recurrencia,

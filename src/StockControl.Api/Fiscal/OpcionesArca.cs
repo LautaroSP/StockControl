@@ -1,7 +1,7 @@
-﻿namespace StockControl.Api.Fiscal;
+namespace StockControl.Api.Fiscal;
 
 /// <summary>
-/// Configuración de ARCA. El certificado y la clave privada son de StockControl (delegado por cada local) y
+/// Configuración de ARCA. El certificado y la clave privada son de TiendaCaja (delegado por cada local) y
 /// viven SOLO en el entorno: Arca__Certificado y Arca__ClavePrivada (PEM), o Arca__CertificadoRuta y Arca__ClavePrivadaRuta
 /// (archivos fuera del repo). Arca__Ambiente = homologacion | produccion. Arca__TopeConsumidorFinal opcional.
 /// </summary>

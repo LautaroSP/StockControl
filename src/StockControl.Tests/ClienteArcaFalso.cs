@@ -1,4 +1,4 @@
-﻿using StockControl.Dominio;
+using StockControl.Dominio;
 
 namespace StockControl.Tests;
 

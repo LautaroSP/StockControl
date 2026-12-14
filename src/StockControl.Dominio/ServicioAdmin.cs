@@ -214,7 +214,7 @@ public static class ServicioAdmin
         };
     }
 
-    public const string EmailVentasGenerico = "contacto@stockcontrol.com";
+    public const string EmailVentasGenerico = "contacto@tiendacaja.com";
 
     public static string GuardarTelefonoVentas(string telefono) =>
         ServicioOrdenCompra.NormalizarTelefono(telefono);

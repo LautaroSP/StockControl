@@ -76,21 +76,21 @@ builder.Services.AddHttpClient<ClienteOpenRouteService>(c =>
 {
     c.BaseAddress = new Uri("https://api.heigit.org/");
     c.Timeout = TimeSpan.FromSeconds(8);
-    c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["Nominatim:UserAgent"] ?? "StockControl/1.0 (tienda de locales)");
+    c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["Nominatim:UserAgent"] ?? "TiendaCaja/1.0 (tienda de locales)");
     c.DefaultRequestHeaders.Accept.ParseAdd("application/json");
 });
 builder.Services.AddHttpClient<ClienteNominatim>(c =>
 {
     c.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
     c.Timeout = TimeSpan.FromSeconds(10);
-    c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["Nominatim:UserAgent"] ?? "StockControl/1.0 (tienda de locales)");
+    c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["Nominatim:UserAgent"] ?? "TiendaCaja/1.0 (tienda de locales)");
     c.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es");
 });
 builder.Services.AddHttpClient<ClienteOpenFoodFacts>(c =>
 {
     c.BaseAddress = new Uri("https://world.openfoodfacts.org/");
     c.Timeout = TimeSpan.FromSeconds(10);
-    c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["OpenFoodFacts:UserAgent"] ?? "StockControl/1.0 (tienda de locales)");
+    c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["OpenFoodFacts:UserAgent"] ?? "TiendaCaja/1.0 (tienda de locales)");
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient(EnviadorPush.Cliente, c => c.Timeout = TimeSpan.FromSeconds(10))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -339,7 +339,7 @@ app.MapPost("/auth/recuperar", async (RecuperarClavePedido pedido, AppDbContext 
         await db.SaveChangesAsync();
         var enlace = urlWeb!.TrimEnd('/') + "/recuperar?token=" + token;
         var texto = $"Abrí este link para elegir una contraseña nueva. Vence en {ServicioRecuperarClave.MinutosDeVigencia} minutos.\n\n{enlace}\n\nSi no lo pediste, ignorá este mail: tu contraseña sigue igual.\n";
-        if (!await EnviarCorreo(clientes, apiKey!, desde!, usuario!.Email, "Recuperar la contraseña de StockControl", texto))
+        if (!await EnviarCorreo(clientes, apiKey!, desde!, usuario!.Email, "Recuperar la contraseña de TiendaCaja", texto))
             logs.CreateLogger("Correo").LogWarning("No se pudo mandar el mail de recuperación del usuario {IdUsuario}", usuario.Id);
     }
     return Results.Ok(new { mensaje = ServicioRecuperarClave.Respuesta });
@@ -1708,6 +1708,7 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
         local.GestionACargoComprador,
         local.PedidoMinimo,
         local.MinutosPreparacion,
+        politicasDevolucion = local.PoliticasDevolucion,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         terminosTiendaVigentes = ServicioTerminosTienda.Vigente(local),
         cbu = local.CbuTienda,
@@ -1746,6 +1747,7 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
         local.GestionACargoComprador = pedido.GestionACargoComprador;
         ServicioPedidoMinimo.Asignar(local, pedido.PedidoMinimo);
         ServicioTiempoPreparacion.Asignar(local, pedido.MinutosPreparacion);
+        ServicioPoliticasDevolucion.Asignar(local, pedido.PoliticasDevolucion);
         local.FiltroCategoriasTienda = ServicioTienda.NormalizarFiltroCategorias(pedido.FiltroCategorias);
         local.AparecerEnTiendas = pedido.AparecerEnTiendas;
         ServicioTransferenciaTienda.AsignarDatos(local, pedido.Cbu, pedido.AliasCbu, pedido.Titular, pedido.PlazoTransferenciaHoras);
@@ -1937,6 +1939,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         pedidoMinimo = catalogo ? local.PedidoMinimo : 0,
         minutosPreparacion = catalogo ? local.MinutosPreparacion : 0,
+        politicasDevolucion = ServicioPoliticasDevolucion.Publico(local),
         cuit = catalogo ? ServicioTienda.FormatearCuit(fiscal?.Cuit) : "",
         gestionComprador = catalogo && local.GestionACargoComprador ? ServicioGestionTienda.ImporteVigente(local) : 0m,
         categorias
@@ -4960,7 +4963,7 @@ static async Task<string> TelefonoVentas(AppDbContext db) =>
     await LocalesTienda.AjustePublico(db, Ajuste.TelefonoVentas) ?? "";
 
 static Task<bool> EnviarConfirmacion(IHttpClientFactory clientes, string apiKey, string desde, string para, string enlace) =>
-    EnviarCorreo(clientes, apiKey, desde, para, "Confirmá tu cuenta de StockControl",
+    EnviarCorreo(clientes, apiKey, desde, para, "Confirmá tu cuenta de TiendaCaja",
         "Abrí este enlace para activar la cuenta. Vence en 48 horas.\n\n" + enlace + "\n");
 
 static async Task<bool> EnviarCorreoArrepentimiento(
@@ -4978,7 +4981,7 @@ static async Task<bool> EnviarCorreoArrepentimiento(
     if (!string.IsNullOrEmpty(tramite.Nota)) texto += $"Nota: {tramite.Nota}\n";
     try
     {
-        return await EnviarCorreo(clientes, apiKey, desde, tramite.Correo, $"StockControl · {asunto}", texto);
+        return await EnviarCorreo(clientes, apiKey, desde, tramite.Correo, $"TiendaCaja · {asunto}", texto);
     }
     catch (Exception ex)
     {

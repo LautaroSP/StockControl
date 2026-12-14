@@ -71,9 +71,11 @@ export interface ConfiguracionTiendaDto {
   pedidoMinimo: number;
   /** Minutos. 0: no se muestra ni se precarga. */
   minutosPreparacion: number;
-  /** Vacío: botones verdes de StockControl. */
+  /** Opcional. Vacío: el pie no muestra el link. */
+  politicasDevolucion: string;
+  /** Vacío: botones verdes de TiendaCaja. */
   colorMarca: string | null;
-  /** Vacío: fondo crema de StockControl. */
+  /** Vacío: fondo crema de TiendaCaja. */
   colorFondo: string | null;
   /** Vacío: la ficha de producto queda clara. */
   colorFicha: string | null;
@@ -130,6 +132,8 @@ export interface TiendaPublicaDto {
   pedidoMinimo: number;
   /** Minutos estimados. 0: no se muestra. */
   minutosPreparacion: number;
+  /** Políticas del local. Vacío: el pie no muestra el link. */
+  politicasDevolucion?: string;
   /** Formateado 20-12345678-9. Vacío si la tienda no está en catálogo. */
   cuit?: string;
   /** Gestión que paga el comprador. 0 si la absorbe el local o está exento. */

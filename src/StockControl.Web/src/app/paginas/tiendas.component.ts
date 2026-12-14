@@ -199,7 +199,7 @@ export class TiendasComponent implements OnInit {
   busquedaProducto = '';
 
   constructor(private readonly api: ApiService, private readonly router: Router) {
-    document.title = 'Tiendas cerca — StockControl';
+    document.title = 'Tiendas cerca — TiendaCaja';
   }
 
   ngOnInit(): void {

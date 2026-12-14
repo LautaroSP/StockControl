@@ -20,7 +20,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
         <article class="panel legal">
           <h1>Arrepentimiento</h1>
           <p>El vendedor es {{ t.nombre }}. Tenés 10 días corridos desde la compra o, si ya se entregó, desde la entrega.</p>
-          <p>Lo que cobró el local lo devuelve el local. Si pagaste gestión a StockControl, esa parte la devuelve StockControl.</p>
+          <p>Lo que cobró el local lo devuelve el local. Si pagaste gestión a TiendaCaja, esa parte la devuelve TiendaCaja.</p>
           @if (codigo) {
             <p>Tu trámite es <strong>{{ codigo }}</strong>. Guardalo.</p>
           } @else {
@@ -38,7 +38,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
           }
           <p class="meta"><a [routerLink]="['/tienda', alias]">Volver a la tienda</a></p>
         </article>
-        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" />
+        <sc-pie-tienda [alias]="alias" [nombre]="t.nombre" [direccion]="t.direccion" [horario]="t.horario" [cuit]="t.cuit" [tienePoliticas]="!!t.politicasDevolucion" />
       </div>
     }
   `

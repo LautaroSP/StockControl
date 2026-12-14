@@ -11,7 +11,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
     <div class="auth">
       <div class="panel auth-card">
         <div class="brand" style="border:0;padding:0 0 8px">
-          <strong>StockControl</strong>
+          <strong>TiendaCaja</strong>
           <span>Argentina</span>
         </div>
         <h1>Crear cuenta</h1>
@@ -105,7 +105,7 @@ export class RegistroComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    document.title = 'StockControl — crear cuenta';
+    document.title = 'TiendaCaja — crear cuenta';
     this.api.captchaRegistro().subscribe({
       next: (r) => {
         if (!r.siteKey) return;

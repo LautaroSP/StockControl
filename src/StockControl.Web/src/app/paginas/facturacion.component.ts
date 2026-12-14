@@ -17,7 +17,7 @@ import { ApiService, ComprobanteFiscalDto, ConfiguracionFiscalDto } from '../ser
         <h2 style="font-size:16px;margin:0 0 8px">Datos del local</h2>
         <p class="meta">Monotributo · Factura C a consumidor final.</p>
         @if (!config.arcaDisponible) {
-          <p class="error">Este servidor todavía no tiene el certificado de StockControl cargado: se pueden guardar los datos, pero no emitir.</p>
+          <p class="error">Este servidor todavía no tiene el certificado de TiendaCaja cargado: se pueden guardar los datos, pero no emitir.</p>
         }
         <div class="toolbar">
           <label>CUIT <input type="text" inputmode="numeric" maxlength="13" placeholder="20-12345678-9" [(ngModel)]="config.cuit" /></label>
@@ -32,12 +32,12 @@ import { ApiService, ComprobanteFiscalDto, ConfiguracionFiscalDto } from '../ser
       </section>
 
       <section class="panel" style="padding:12px;margin-bottom:16px">
-        <h2 style="font-size:16px;margin:0 0 8px">Cómo delegar la facturación a StockControl</h2>
+        <h2 style="font-size:16px;margin:0 0 8px">Cómo delegar la facturación a TiendaCaja</h2>
         <ol class="meta" style="margin:0;padding-left:20px">
           <li>Entrá a ARCA con tu CUIT y clave fiscal.</li>
           <li>Abrí «Administrador de Relaciones de Clave Fiscal» y elegí «Nueva relación».</li>
           <li>Servicio: ARCA › WebService › Facturación Electrónica.</li>
-          <li>Representante: el CUIT de StockControl (te lo pasamos al activar el servicio).</li>
+          <li>Representante: el CUIT de TiendaCaja (te lo pasamos al activar el servicio).</li>
           <li>Confirmá. Después cargá acá tu CUIT y el punto de venta (tipo «Web Services»).</li>
         </ol>
       </section>

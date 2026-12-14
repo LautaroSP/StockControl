@@ -6,7 +6,7 @@ public static class ServicioQrTienda
     public const string Chico = "chico";
     public const string Mediano = "mediano";
     public const string Grande = "grande";
-    public const string Marca = "StockControl";
+    public const string Marca = "TiendaCaja";
 
     /// <summary>Ancho del afiche en la impresora térmica. No sigue al tamaño de la hoja.</summary>
     public const int LadoPosMm = 50;

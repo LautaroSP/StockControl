@@ -20,6 +20,9 @@ public static class LocalesTienda
         var id = await Escalar(db, "SELECT tienda_por_alias(@alias)", ("alias", valor));
         if (id is not int idLocal)
             return null;
+        // Antes de leer CUIT y el catálogo: el filtro de EF usa sesion.IdLocal.
+        // Sin esto, un visitante sin caja ve la tienda «cerrada» aunque tenga CUIT.
+        sesion.IdLocal = idLocal;
         alcance.FijarLocal(idLocal);
         await alcance.Aplicar(db.Database.GetDbConnection(), sesion);
         return await db.Locales.AsNoTracking().FirstOrDefaultAsync(l => l.IdLocal == idLocal);

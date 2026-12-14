@@ -9,7 +9,7 @@ namespace StockControl.Api.Pagos;
 public static class CobrosMercadoPagoApp
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
-    public const string Proposito = "StockControl.MercadoPago";
+    public const string Proposito = "TiendaCaja.MercadoPago";
 
     public static async Task<CobroMercadoPago> Iniciar(
         AppDbContext db,

@@ -75,7 +75,7 @@
 
     return `
       <div class="brand">
-        <strong>StockControl</strong>
+        <strong>TiendaCaja</strong>
         <span>${loc.full}</span>
       </div>
       ${switcher}
@@ -97,7 +97,7 @@
   function navAdmin(active) {
     return `
       <div class="brand">
-        <strong>StockControl</strong>
+        <strong>TiendaCaja</strong>
         <span>Admin · el servicio</span>
       </div>
       <nav class="nav">

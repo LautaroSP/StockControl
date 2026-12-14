@@ -143,7 +143,7 @@ export class CacheCajaService {
   }
 
   private abrir(): Promise<IDBDatabase> {
-    const nombre = `stockcontrol-caja-${this.sesion.idLocal()}`;
+    const nombre = `tiendacaja-caja-${this.sesion.idLocal()}`;
     let conexion = this.conexiones.get(nombre);
     if (!conexion) {
       conexion = new Promise<IDBDatabase>((resolver, rechazar) => {

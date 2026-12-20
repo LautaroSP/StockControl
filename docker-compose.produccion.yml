@@ -1,8 +1,12 @@
 # Arranque del servidor. La máquina sigue con docker-compose.yml.
 # docker compose -f docker-compose.yml -f docker-compose.produccion.yml --profile produccion up -d
 services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stockcontrol}
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       SEED_CLAVE: ""
+      Cors__Origenes: https://${SITIO:-localhost}
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=stockcontrol;Username=stockcontrol_app;Password=${STOCKCONTROL_APP_CLAVE}

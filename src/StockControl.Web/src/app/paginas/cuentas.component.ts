@@ -42,6 +42,7 @@ import { DialogoService } from '../servicios/dialogo.service';
             </div>
           }
         </div>
+        <div class="tabla-scroll">
         <table class="data">
           <thead><tr><th>Producto</th><th class="num">Cant</th><th class="num">Precio</th><th class="num">Subt</th></tr></thead>
           <tbody>
@@ -55,6 +56,7 @@ import { DialogoService } from '../servicios/dialogo.service';
             }
           </tbody>
         </table>
+        </div>
         <p><strong>Importe {{ dinero(d.importe) }} · Saldo {{ dinero(d.saldo) }}</strong></p>
         @if (d.pagos.length) {
           <p class="meta">Pagos:</p>
@@ -76,7 +78,7 @@ import { DialogoService } from '../servicios/dialogo.service';
         }
       </section>
     }
-    <section class="panel">
+    <section class="panel tabla-scroll">
       <table class="data">
         <thead><tr><th>Cliente</th><th>Fecha</th><th class="num">Importe</th><th class="num">Saldo</th><th>Estado</th><th></th></tr></thead>
         <tbody>

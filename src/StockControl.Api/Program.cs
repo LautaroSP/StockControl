@@ -89,7 +89,7 @@ builder.Services.AddHttpClient<ClienteNominatim>(c =>
 builder.Services.AddHttpClient<ClienteOpenFoodFacts>(c =>
 {
     c.BaseAddress = new Uri("https://world.openfoodfacts.org/");
-    c.Timeout = TimeSpan.FromSeconds(10);
+    c.Timeout = TimeSpan.FromSeconds(30);
     c.DefaultRequestHeaders.UserAgent.ParseAdd(builder.Configuration["OpenFoodFacts:UserAgent"] ?? "TiendaCaja/1.0 (tienda de locales)");
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient(EnviadorPush.Cliente, c => c.Timeout = TimeSpan.FromSeconds(10))

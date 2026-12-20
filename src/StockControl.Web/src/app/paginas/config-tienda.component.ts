@@ -78,11 +78,13 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
           <p class="gestion-aviso">Si no la pagás a tiempo (vencimiento del abono + 7 días), se cierra la tienda online. La caja del mostrador sigue. La deuda no se borra.</p>
           <label class="check gestion-check">
             <input type="checkbox" [(ngModel)]="aceptaTerminosTienda" [disabled]="terminosTiendaVigentes" />
-            @if (terminosTiendaVigentes) {
-              Ya aceptaste los <a routerLink="/terminos-tienda-online" target="_blank">términos de la tienda online</a>.
-            } @else {
-              Acepto los <a routerLink="/terminos-tienda-online" target="_blank">términos de la tienda online</a> (gestión, plazo e incumplimiento). Obligatorio para activar.
-            }
+            <span>
+              @if (terminosTiendaVigentes) {
+                Ya aceptaste los <a routerLink="/terminos-tienda-online" target="_blank">términos de la tienda online</a>.
+              } @else {
+                Acepto los <a routerLink="/terminos-tienda-online" target="_blank">términos de la tienda online</a> (gestión, plazo e incumplimiento). Obligatorio para activar.
+              }
+            </span>
           </label>
         </div>
       } @else {
@@ -322,18 +324,20 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
     .bloque-gestion {
       margin: 12px 0 20px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px;
       background: color-mix(in srgb, var(--panel) 92%, var(--ink) 8%);
-      display: grid; gap: 10px;
+      display: grid; gap: 10px; min-width: 0; max-width: 100%; box-sizing: border-box;
     }
+    .bloque-gestion > * { min-width: 0; max-width: 100%; overflow-wrap: break-word; }
     .gestion-titulo { margin: 0; font-size: 1.25rem; line-height: 1.25; }
     .gestion-texto { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
     .gestion-aviso {
       margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 15px; line-height: 1.4;
       background: color-mix(in srgb, #b33a2b 12%, var(--panel)); border: 1px solid color-mix(in srgb, #b33a2b 35%, var(--line));
     }
-    .gestion-opciones { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+    .gestion-opciones { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; min-width: 0; max-width: 100%; }
     .gestion-opciones legend { font-weight: 700; font-size: 1.05rem; margin-bottom: 4px; padding: 0; }
-    .gestion-check { align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.4; }
-    .gestion-check input { margin-top: 3px; }
+    .gestion-check { align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.4; min-width: 0; }
+    .gestion-check input { margin-top: 3px; flex-shrink: 0; }
+    .gestion-check span { min-width: 0; overflow-wrap: break-word; }
     .paleta-ayuda { font-size: 12px; margin-top: 0; }
     .paleta { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin: 8px 0 12px; }
     .paleta-controles { display: grid; gap: 10px; }

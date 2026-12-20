@@ -1,5 +1,6 @@
 import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { ApiService, PlanPublico } from '../servicios/api.service';
 import { montarCaptcha } from '../servicios/turnstile';
@@ -13,6 +14,9 @@ const PANTALLAS = [
   'Cargar un empleado',
   'El abono con Mercado Pago'
 ];
+
+/** URL o ID de YouTube del video del landing. Vacío = no se muestra el reproductor. */
+const VIDEO_LANDING = 'https://www.youtube.com/watch?v=OtrlZUFHYI8';
 
 @Component({
     selector: 'sc-landing',
@@ -37,6 +41,18 @@ const PANTALLAS = [
         <section class="hero">
           <div>
             <h1>Controlá tu negocio desde un solo lugar.</h1>
+            @if (videoEmbed) {
+              <div class="hero-video">
+                <iframe
+                  [src]="videoEmbed"
+                  title="TiendaCaja en acción"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            }
             <p class="lead">
               Administrá tus ventas, stock, empleados y cuentas pendientes.
               Cobrá con Mercado Pago y ofrecé tus productos desde tu propia tienda online.
@@ -429,6 +445,7 @@ const PANTALLAS = [
 export class LandingComponent implements OnInit, OnDestroy {
   readonly pantallas = PANTALLAS;
   readonly mostrarTiendasCerca = false;
+  readonly videoEmbed: SafeResourceUrl | null;
   indice = 0;
   planes: PlanPublico[] = [];
   telefono = '';
@@ -455,10 +472,15 @@ export class LandingComponent implements OnInit, OnDestroy {
   constructor(
     private readonly api: ApiService,
     private readonly tema: TemaService,
-    private readonly zona: NgZone
+    private readonly zona: NgZone,
+    sanitizer: DomSanitizer
   ) {
     if (tema.elegido()) tema.aplicar();
     else tema.mostrar('oscuro');
+    const id = idYoutube(VIDEO_LANDING);
+    this.videoEmbed = id
+      ? sanitizer.bypassSecurityTrustResourceUrl(`https://www.youtube-nocookie.com/embed/${id}`)
+      : null;
   }
 
   get titulo(): string {
@@ -581,4 +603,25 @@ export class LandingComponent implements OnInit, OnDestroy {
     this.tema.mostrar(this.tema.tema() === 'oscuro' ? 'claro' : 'oscuro');
     window.setTimeout(() => html.classList.remove('tema-suave'), 1100);
   }
+}
+
+function idYoutube(entrada: string): string | null {
+  const valor = entrada.trim();
+  if (!valor) return null;
+  if (/^[\w-]{11}$/.test(valor)) return valor;
+  try {
+    const url = new URL(valor);
+    if (url.hostname.includes('youtu.be')) {
+      const id = url.pathname.split('/').filter(Boolean)[0];
+      return id && /^[\w-]{11}$/.test(id) ? id : null;
+    }
+    const v = url.searchParams.get('v');
+    if (v && /^[\w-]{11}$/.test(v)) return v;
+    const partes = url.pathname.split('/').filter(Boolean);
+    const i = partes.findIndex((p) => p === 'embed' || p === 'shorts' || p === 'live');
+    if (i >= 0 && partes[i + 1] && /^[\w-]{11}$/.test(partes[i + 1])) return partes[i + 1];
+  } catch {
+    return null;
+  }
+  return null;
 }

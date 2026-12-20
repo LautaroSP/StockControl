@@ -255,7 +255,7 @@ public class ServicioAdminTests
     [Fact]
     public void El_mail_de_contacto_se_guarda_en_minusculas()
     {
-        Assert.Equal("contacto@tiendacaja.com", ServicioAdmin.GuardarEmailVentas("Contacto@tiendacaja.com"));
+        Assert.Equal("soporte@tiendacaja.io", ServicioAdmin.GuardarEmailVentas("Soporte@tiendacaja.io"));
     }
 
     [Fact]

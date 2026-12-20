@@ -1768,7 +1768,7 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
     {
         return Results.BadRequest(ex.Message);
     }
-    catch (DbUpdateException)
+    catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
     {
         return Results.BadRequest("Ese alias ya lo usa otra tienda. Elegí otro.");
     }

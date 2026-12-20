@@ -44,7 +44,7 @@ public static class LocalesTienda
     {
         var conexion = db.Database.GetDbConnection();
         if (conexion.State != ConnectionState.Open)
-            await conexion.OpenAsync();
+            await db.Database.OpenConnectionAsync();
         await using var cmd = conexion.CreateCommand();
         cmd.CommandText = sql;
         foreach (var (nombre, valor) in parametros)

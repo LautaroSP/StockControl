@@ -98,7 +98,6 @@ public class ClienteMercadoPagoLocal
         CrearOrden(token, new
         {
             type = "point",
-            total_amount = Dinero(importe),
             external_reference = referencia,
             expiration_time = "PT15M",
             description = "Venta en caja",

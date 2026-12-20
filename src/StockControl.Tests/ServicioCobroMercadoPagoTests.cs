@@ -79,6 +79,39 @@ public class ServicioCobroMercadoPagoTests
     }
 
     [Fact]
+    public void Point_sin_cuenta_point_pide_conectar_point()
+    {
+        var ex = Assert.Throws<ErrorNegocio>(() =>
+            ServicioCobroMercadoPago.ValidarApertura(false, IntegracionPago.Point, false, true, false));
+
+        Assert.Equal("Conectá Mercado Pago Point en Configuración.", ex.Message);
+    }
+
+    [Fact]
+    public void El_cobro_por_point_usa_la_app_point()
+    {
+        Assert.Equal(AppMercadoPago.Point, AppMercadoPago.DeModo(IntegracionPago.Point));
+    }
+
+    [Theory]
+    [InlineData(IntegracionPago.QrImpreso)]
+    [InlineData(IntegracionPago.QrPantalla)]
+    public void El_cobro_por_qr_usa_la_app_del_mostrador(string modo)
+    {
+        Assert.Equal(AppMercadoPago.Mostrador, AppMercadoPago.DeModo(modo));
+    }
+
+    [Theory]
+    [InlineData("mostrador", true)]
+    [InlineData("point", true)]
+    [InlineData("abono", false)]
+    [InlineData("", false)]
+    public void Solo_se_conectan_las_apps_conocidas(string app, bool valida)
+    {
+        Assert.Equal(valida, AppMercadoPago.Valida(app));
+    }
+
+    [Fact]
     public void Medio_manual_no_espera()
     {
         Assert.False(IntegracionPago.EsMercadoPago(IntegracionPago.Manual));

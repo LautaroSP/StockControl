@@ -31,7 +31,8 @@ public static class CobrosMercadoPagoApp
             .ToList();
         var modo = ServicioCobroMercadoPago.ModoDe(conIntegracion, total);
         var importe = ServicioCobroMercadoPago.ImporteDeLaOrden(conIntegracion);
-        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal);
+        var app = AppMercadoPago.DeModo(modo);
+        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal && c.App == app);
         var puesto = await db.PuestosMercadoPago.FirstOrDefaultAsync(p => p.NroCaja == nroCaja);
         var hayAbierto = await db.CobrosMercadoPago.AnyAsync(c =>
             c.NroCaja == nroCaja && c.Modo == IntegracionPago.QrImpreso && c.Estado == EstadoCobroMercadoPago.Esperando);
@@ -109,7 +110,8 @@ public static class CobrosMercadoPagoApp
         var cobro = await db.CobrosMercadoPago.FirstOrDefaultAsync(c => c.Id == id && c.IdLocal == idLocal);
         if (cobro == null || cobro.Estado != EstadoCobroMercadoPago.Esperando || cobro.IdOrdenMp.Length == 0)
             return cobro;
-        var cuenta = await db.CuentasMercadoPago.FirstAsync(c => c.IdLocal == idLocal);
+        var app = AppMercadoPago.DeModo(cobro.Modo);
+        var cuenta = await db.CuentasMercadoPago.FirstAsync(c => c.IdLocal == idLocal && c.App == app);
         var token = await TokenVigente(db, mp, protector, config, cuenta);
         var orden = await mp.ObtenerOrden(token, cobro.IdOrdenMp);
         await AplicarEstado(db, cobro, ServicioCobroMercadoPago.EstadoDesdeOrden(orden.Estado));
@@ -126,7 +128,8 @@ public static class CobrosMercadoPagoApp
         var cobro = await db.CobrosMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdOrdenMp == idOrden);
         if (cobro == null || cobro.Estado != EstadoCobroMercadoPago.Esperando)
             return cobro;
-        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstAsync(c => c.IdLocal == cobro.IdLocal);
+        var app = AppMercadoPago.DeModo(cobro.Modo);
+        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstAsync(c => c.IdLocal == cobro.IdLocal && c.App == app);
         var token = await TokenVigente(db, mp, protector, config, cuenta);
         var orden = await mp.ObtenerOrden(token, idOrden);
         if (orden.Id != idOrden) return cobro;
@@ -146,7 +149,8 @@ public static class CobrosMercadoPagoApp
         if (cobro == null) return null;
         if (cobro.Estado == EstadoCobroMercadoPago.Esperando && cobro.IdOrdenMp.Length > 0)
         {
-            var cuenta = await db.CuentasMercadoPago.FirstAsync(c => c.IdLocal == idLocal);
+            var app = AppMercadoPago.DeModo(cobro.Modo);
+            var cuenta = await db.CuentasMercadoPago.FirstAsync(c => c.IdLocal == idLocal && c.App == app);
             var token = await TokenVigente(db, mp, protector, config, cuenta);
             await mp.CancelarOrden(token, cobro.IdOrdenMp);
         }
@@ -164,7 +168,7 @@ public static class CobrosMercadoPagoApp
         int nroCaja,
         string nombreLocal)
     {
-        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal)
+        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal && c.App == AppMercadoPago.Mostrador)
             ?? throw new ErrorNegocio("Este local no tiene Mercado Pago conectado.");
         var token = await TokenVigente(db, mp, protector, config, cuenta);
         var idSucursalExterno = PuestoMercadoPago.IdSucursalDe(idLocal);
@@ -190,9 +194,7 @@ public static class CobrosMercadoPagoApp
         IConfiguration config,
         int idLocal)
     {
-        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal)
-            ?? throw new ErrorNegocio("Este local no tiene Mercado Pago conectado.");
-        var token = await TokenVigente(db, mp, protector, config, cuenta);
+        var token = await TokenPoint(db, mp, protector, config, idLocal);
         return await mp.ListarLectores(token);
     }
 
@@ -210,9 +212,7 @@ public static class CobrosMercadoPagoApp
         var activado = false;
         if (elegido.Length > 0)
         {
-            var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal)
-                ?? throw new ErrorNegocio("Este local no tiene Mercado Pago conectado.");
-            var token = await TokenVigente(db, mp, protector, config, cuenta);
+            var token = await TokenPoint(db, mp, protector, config, idLocal);
             var lectores = await mp.ListarLectores(token);
             ServicioCobroMercadoPago.ValidarLectorDeLaCuenta(lectores.Select(l => l.Id).ToList(), elegido);
             var lector = lectores.First(l => string.Equals(l.Id, elegido, StringComparison.OrdinalIgnoreCase));
@@ -244,12 +244,24 @@ public static class CobrosMercadoPagoApp
         if (cuenta.Vence > DateTimeOffset.UtcNow.AddMinutes(2))
             return protector.Unprotect(cuenta.TokenAcceso);
         var renovado = await mp.Renovar(
-            Exigir(config, "MercadoPago:ClientId"),
-            Exigir(config, "MercadoPago:ClientSecret"),
+            Exigir(config, ClaveConfig(cuenta.App, "ClientId")),
+            Exigir(config, ClaveConfig(cuenta.App, "ClientSecret")),
             protector.Unprotect(cuenta.TokenRenovacion));
         GuardarToken(protector, cuenta, renovado);
         await db.SaveChangesAsync();
         return renovado.Acceso;
+    }
+
+    /// <summary>MercadoPago:ClientId para el mostrador, MercadoPago:ClientIdPoint para Point.</summary>
+    public static string ClaveConfig(string app, string nombre) =>
+        app == AppMercadoPago.Point ? $"MercadoPago:{nombre}Point" : $"MercadoPago:{nombre}";
+
+    private static async Task<string> TokenPoint(
+        AppDbContext db, ClienteMercadoPagoLocal mp, IDataProtector protector, IConfiguration config, int idLocal)
+    {
+        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal && c.App == AppMercadoPago.Point)
+            ?? throw new ErrorNegocio("Conectá Mercado Pago Point para usar los lectores.");
+        return await TokenVigente(db, mp, protector, config, cuenta);
     }
 
     public static void GuardarToken(IDataProtector protector, CuentaMercadoPago cuenta, TokenMercadoPago token)
@@ -292,7 +304,7 @@ public static class CobrosMercadoPagoApp
     private static async Task Confirmar(AppDbContext db, int idCobro)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        await db.Database.SqlQuery<long>($"SELECT pg_advisory_xact_lock({idCobro}) AS \"Value\"").ToListAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(41, {idCobro})");
         var cobro = await db.CobrosMercadoPago.IgnoreQueryFilters().FirstAsync(c => c.Id == idCobro);
         if (!ServicioCobroMercadoPago.IntentarMarcarPagado(cobro))
         {

@@ -649,6 +649,7 @@ export interface MetodoPagoDto {
 
 export interface CuentaMercadoPagoDto {
   vinculada: boolean;
+  vinculadaPoint: boolean;
   puestos: { nroCaja: number; listo: boolean; urlQr: string; idLector: string }[];
 }
 
@@ -1325,8 +1326,8 @@ export class ApiService {
     return this.http.get<CuentaMercadoPagoDto>(`${this.base}/mercadopago/cuenta`);
   }
 
-  conectarMercadoPago() {
-    return this.http.get<{ url: string }>(`${this.base}/mercadopago/conectar`, { withCredentials: true });
+  conectarMercadoPago(app: 'mostrador' | 'point' = 'mostrador') {
+    return this.http.get<{ url: string }>(`${this.base}/mercadopago/conectar`, { params: { app }, withCredentials: true });
   }
 
   prepararPuestoMercadoPago(nro: number) {

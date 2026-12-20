@@ -863,7 +863,8 @@ app.MapPost("/mercadopago/webhook", async (HttpRequest req, AppDbContext db, Alc
         }
     }
     if (!FirmaWebhook.EsValida(req.Headers["x-signature"], req.Headers["x-request-id"], id, config["MercadoPago:WebhookSecret"] ?? "")
-        && !FirmaWebhook.EsValida(req.Headers["x-signature"], req.Headers["x-request-id"], id, config["MercadoPago:WebhookSecretMostrador"] ?? ""))
+        && !FirmaWebhook.EsValida(req.Headers["x-signature"], req.Headers["x-request-id"], id, config["MercadoPago:WebhookSecretMostrador"] ?? "")
+        && !FirmaWebhook.EsValida(req.Headers["x-signature"], req.Headers["x-request-id"], id, config["MercadoPago:WebhookSecretPoint"] ?? ""))
     {
         log.LogWarning("Aviso {Tipo} {Id} rechazado: firma inválida", tipo, id);
         return Results.Unauthorized();
@@ -4160,11 +4161,13 @@ app.MapPost("/cuentas/{id:int}/incobrable", async (int id, AppDbContext db, Sesi
 app.MapGet("/mercadopago/cuenta", async (AppDbContext db, SesionActual sesion) =>
 {
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
-    var vinculada = await db.CuentasMercadoPago.AnyAsync(c => c.IdLocal == sesion.IdLocal);
+    var apps = await db.CuentasMercadoPago.Where(c => c.IdLocal == sesion.IdLocal).Select(c => c.App).ToListAsync();
+    var vinculada = apps.Contains(AppMercadoPago.Mostrador);
+    var vinculadaPoint = apps.Contains(AppMercadoPago.Point);
     var puestos = await db.PuestosMercadoPago.OrderBy(p => p.NroCaja)
         .Select(p => new { p.NroCaja, listo = p.IdExterno != "", p.UrlQr, p.IdLector })
         .ToListAsync();
-    return Results.Ok(new { vinculada, puestos });
+    return Results.Ok(new { vinculada, vinculadaPoint, puestos });
 }).RequireAuthorization().RequireRateLimiting("api");
 
 app.MapGet("/mercadopago/lectores", async (AppDbContext db, SesionActual sesion, ClienteMercadoPagoLocal mp, IDataProtectionProvider proteccion, IConfiguration config, ILoggerFactory logs) =>
@@ -4190,14 +4193,16 @@ app.MapGet("/mercadopago/lectores", async (AppDbContext db, SesionActual sesion,
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapGet("/mercadopago/conectar", async (HttpContext http, SesionActual sesion, AppDbContext db, IDataProtectionProvider proteccion, IConfiguration config, IWebHostEnvironment env) =>
+app.MapGet("/mercadopago/conectar", async (string? app, HttpContext http, SesionActual sesion, AppDbContext db, IDataProtectionProvider proteccion, IConfiguration config, IWebHostEnvironment env) =>
 {
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
     if (sesion.IdUsuario is not int idUsuario) return Results.BadRequest("Elegí un local.");
     if (!Permisos.PuedeConfigurarLocal(sesion.Rol ?? "")) return Results.Forbid();
+    var appMp = string.IsNullOrWhiteSpace(app) ? AppMercadoPago.Mostrador : app;
+    if (!AppMercadoPago.Valida(appMp)) return Results.BadRequest("App de Mercado Pago desconocida.");
     try
     {
-        var clientId = CobrosMercadoPagoApp.Exigir(config, "MercadoPago:ClientId");
+        var clientId = CobrosMercadoPagoApp.Exigir(config, CobrosMercadoPagoApp.ClaveConfig(appMp, "ClientId"));
         var redirect = RedirectMercadoPago(config);
         var ahora = DateTimeOffset.UtcNow;
         var uso = UsoConexionMercadoPago.Nuevo(sesion.IdLocal.Value, idUsuario, ahora);
@@ -4212,7 +4217,7 @@ app.MapGet("/mercadopago/conectar", async (HttpContext http, SesionActual sesion
             Path = "/",
             IsEssential = true
         });
-        var state = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito).Protect(uso.Id.ToString());
+        var state = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito).Protect($"{appMp}:{uso.Id}");
         return Results.Ok(new { url = ClienteMercadoPagoLocal.UrlAutorizacion(clientId, redirect, state) });
     }
     catch (InvalidOperationException ex)
@@ -4229,7 +4234,9 @@ app.MapGet("/mercadopago/vuelta", async (HttpContext http, string? code, string?
     try
     {
         var texto = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito).Unprotect(state);
-        if (!Guid.TryParse(texto, out var idUso)) return error;
+        var partes = texto.Split(':', 2);
+        var appMp = partes.Length == 2 ? partes[0] : AppMercadoPago.Mostrador;
+        if (!AppMercadoPago.Valida(appMp) || !Guid.TryParse(partes[^1], out var idUso)) return error;
         Guid? idCookie = http.Request.Cookies.TryGetValue(UsoConexionMercadoPago.Cookie, out var cruda) && Guid.TryParse(cruda, out var cookie)
             ? cookie
             : null;
@@ -4243,15 +4250,15 @@ app.MapGet("/mercadopago/vuelta", async (HttpContext http, string? code, string?
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.UsadoEn, ahora));
         if (marcados != 1) return error;
         var token = await mp.CanjearCodigo(
-            CobrosMercadoPagoApp.Exigir(config, "MercadoPago:ClientId"),
-            CobrosMercadoPagoApp.Exigir(config, "MercadoPago:ClientSecret"),
+            CobrosMercadoPagoApp.Exigir(config, CobrosMercadoPagoApp.ClaveConfig(appMp, "ClientId")),
+            CobrosMercadoPagoApp.Exigir(config, CobrosMercadoPagoApp.ClaveConfig(appMp, "ClientSecret")),
             code,
             RedirectMercadoPago(config));
         var protector = proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito);
-        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdLocal == uso.IdLocal);
+        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdLocal == uso.IdLocal && c.App == appMp);
         if (cuenta == null)
         {
-            cuenta = new CuentaMercadoPago { IdLocal = uso.IdLocal };
+            cuenta = new CuentaMercadoPago { IdLocal = uso.IdLocal, App = appMp };
             db.CuentasMercadoPago.Add(cuenta);
         }
         CobrosMercadoPagoApp.GuardarToken(protector, cuenta, token);

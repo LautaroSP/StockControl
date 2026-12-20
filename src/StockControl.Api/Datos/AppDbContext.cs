@@ -489,7 +489,8 @@ public class AppDbContext : DbContext
         model.Entity<CuentaMercadoPago>(e =>
         {
             e.ToTable("CuentasMercadoPago");
-            e.HasKey(x => x.IdLocal);
+            e.HasKey(x => new { x.IdLocal, x.App });
+            e.Property(x => x.App).HasMaxLength(20);
             e.Property(x => x.TokenAcceso).HasColumnType("text");
             e.Property(x => x.TokenRenovacion).HasColumnType("text");
             e.Property(x => x.IdUsuarioMp).HasMaxLength(32);

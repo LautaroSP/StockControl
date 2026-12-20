@@ -11,7 +11,7 @@ namespace StockControl.Api.Tienda;
 public static class PagosPedidoTienda
 {
     public static Task<bool> AceptaMercadoPago(AppDbContext db, int idLocal) =>
-        db.CuentasMercadoPago.IgnoreQueryFilters().AnyAsync(c => c.IdLocal == idLocal);
+        db.CuentasMercadoPago.IgnoreQueryFilters().AnyAsync(c => c.IdLocal == idLocal && c.App == AppMercadoPago.Mostrador);
 
     /// <summary>Si MP no arma la preferencia, el pedido se cancela y libera el stock.</summary>
     public static async Task IniciarPago(
@@ -20,7 +20,7 @@ public static class PagosPedidoTienda
     {
         try
         {
-            var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstAsync(c => c.IdLocal == local.IdLocal);
+            var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstAsync(c => c.IdLocal == local.IdLocal && c.App == AppMercadoPago.Mostrador);
             var token = await CobrosMercadoPagoApp.TokenVigente(db, mp, protector, config, cuenta);
             var vuelta = $"{Url(config, "App:UrlWeb")}/tienda/{Uri.EscapeDataString(local.AliasTienda ?? "")}/pedido/{Uri.EscapeDataString(codigo)}";
             var aviso = $"{Url(config, "App:UrlApi")}/mercadopago/webhook?tienda={local.IdLocal}";
@@ -43,7 +43,7 @@ public static class PagosPedidoTienda
         AppDbContext db, SesionActual sesion, ClienteMercadoPagoLocal mp, IDataProtector protector, IConfiguration config,
         ColaPush cola, ILogger log, int idLocal, string idPago)
     {
-        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdLocal == idLocal);
+        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstOrDefaultAsync(c => c.IdLocal == idLocal && c.App == AppMercadoPago.Mostrador);
         if (cuenta == null) return;
         var token = await CobrosMercadoPagoApp.TokenVigente(db, mp, protector, config, cuenta);
         var pago = await mp.ObtenerPago(token, idPago);
@@ -77,7 +77,7 @@ public static class PagosPedidoTienda
     public static async Task<string> Token(
         AppDbContext db, ClienteMercadoPagoLocal mp, IDataProtector protector, IConfiguration config, int idLocal)
     {
-        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal)
+        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal && c.App == AppMercadoPago.Mostrador)
             ?? throw new ErrorNegocio("El local ya no tiene Mercado Pago conectado. Devolvé el pago desde la app de Mercado Pago.");
         return await CobrosMercadoPagoApp.TokenVigente(db, mp, protector, config, cuenta);
     }

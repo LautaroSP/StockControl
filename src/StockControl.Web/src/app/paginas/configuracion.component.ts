@@ -78,7 +78,16 @@ import { IconoComponent } from '../icono.component';
       @if (sesion.puedeConfigurarLocal()) {
         <button class="btn" type="button" (click)="conectarMp()">{{ mpVinculada ? 'Conectar otra cuenta' : 'Conectar Mercado Pago' }}</button>
       }
-      @if (mpVinculada) {
+      <p class="hint">Point: los lectores se conectan aparte, con la misma cuenta de Mercado Pago.</p>
+      @if (mpVinculadaPoint) {
+        <p class="cuenta-mp"><sc-icono nombre="check" /> Point conectado</p>
+      } @else {
+        <p class="meta">Point sin conectar.</p>
+      }
+      @if (sesion.puedeConfigurarLocal()) {
+        <button class="btn" type="button" (click)="conectarMp('point')">{{ mpVinculadaPoint ? 'Reconectar Point' : 'Conectar Point' }}</button>
+      }
+      @if (mpVinculadaPoint) {
         <button class="btn" type="button" [disabled]="cargandoLectores" (click)="cargarLectores()">{{ cargandoLectores ? 'Buscando lectores…' : 'Actualizar lectores Point' }}</button>
         @if (!cargandoLectores && lectoresCargados && lectoresMp.length === 0) {
           <p class="hint">Todavía no aparece ningún Point en la cuenta conectada. Encendé el Point Smart (N950), vinculalo desde la app de Mercado Pago a una sucursal y una caja, y tocá Actualizar.</p>
@@ -101,7 +110,7 @@ import { IconoComponent } from '../icono.component';
                 <span [id]="'ayuda-lector-' + nro" class="ayuda-texto" [class.visible]="ayudaLector === nro" role="tooltip">Sale solo de la cuenta de Mercado Pago conectada: tiene que ser un Point Smart (por ejemplo el N950) vinculado en la app de Mercado Pago a una sucursal y una caja. Al guardar se pasa a modo PDV si hace falta: reinicialo y al cobrar el monto llega solo, en el Point no se tipea nada.</span>
               </span>
             </span>
-            <select class="wide" [attr.aria-label]="'Lector Point del puesto ' + nro" [disabled]="!mpVinculada" [ngModel]="lectores[nro] || ''" (ngModelChange)="lector(nro, $event)">
+            <select class="wide" [attr.aria-label]="'Lector Point del puesto ' + nro" [disabled]="!mpVinculadaPoint" [ngModel]="lectores[nro] || ''" (ngModelChange)="lector(nro, $event)">
               <option value="">Sin lector</option>
               @for (lec of opcionesLector(nro); track lec.id) {
                 <option [value]="lec.id">{{ etiquetaLector(lec) }}</option>
@@ -175,6 +184,7 @@ export class ConfiguracionComponent implements OnInit {
   guardandoDolar = false;
   mensaje = '';
   mpVinculada = false;
+  mpVinculadaPoint = false;
   mpPuestos: CuentaMercadoPagoDto['puestos'] = [];
   lectores: Record<number, string> = {};
   lectoresMp: LectorMercadoPagoDto[] = [];
@@ -246,7 +256,7 @@ export class ConfiguracionComponent implements OnInit {
   }
 
   cargarLectores(): void {
-    if (!this.mpVinculada || this.cargandoLectores) return;
+    if (!this.mpVinculadaPoint || this.cargandoLectores) return;
     this.cargandoLectores = true;
     this.api.lectoresMercadoPago().subscribe({
       next: (r) => {
@@ -261,8 +271,8 @@ export class ConfiguracionComponent implements OnInit {
     });
   }
 
-  conectarMp(): void {
-    this.api.conectarMercadoPago().subscribe({
+  conectarMp(app: 'mostrador' | 'point' = 'mostrador'): void {
+    this.api.conectarMercadoPago(app).subscribe({
       next: (r) => { window.location.href = r.url; },
       error: (e) => (this.error = this.mensajeError(e, 'No se pudo iniciar la conexión.'))
     });
@@ -298,9 +308,10 @@ export class ConfiguracionComponent implements OnInit {
     this.api.cuentaMercadoPago().subscribe({
       next: (r) => {
         this.mpVinculada = r.vinculada;
+        this.mpVinculadaPoint = r.vinculadaPoint;
         this.mpPuestos = r.puestos;
         this.lectores = Object.fromEntries(r.puestos.map((p) => [p.nroCaja, p.idLector]));
-        if (r.vinculada) this.cargarLectores();
+        if (r.vinculadaPoint) this.cargarLectores();
       }
     });
   }

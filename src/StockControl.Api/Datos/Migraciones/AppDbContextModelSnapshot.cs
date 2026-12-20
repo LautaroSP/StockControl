@@ -877,10 +877,11 @@ namespace StockControl.Api.Datos.Migraciones
             modelBuilder.Entity("StockControl.Dominio.CuentaMercadoPago", b =>
                 {
                     b.Property<int>("IdLocal")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("IdLocal"));
+                    b.Property<string>("App")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("IdUsuarioMp")
                         .IsRequired()
@@ -898,7 +899,7 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<DateTimeOffset>("Vence")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("IdLocal");
+                    b.HasKey("IdLocal", "App");
 
                     b.ToTable("CuentasMercadoPago", (string)null);
                 });

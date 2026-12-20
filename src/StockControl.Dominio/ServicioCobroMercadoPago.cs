@@ -27,7 +27,9 @@ public static class ServicioCobroMercadoPago
     public static void ValidarApertura(bool vinculada, string modo, bool tieneQr, bool tieneLector, bool hayAbierto)
     {
         if (!vinculada)
-            throw new ErrorNegocio("Este local no tiene Mercado Pago conectado.");
+            throw new ErrorNegocio(modo == IntegracionPago.Point
+                ? "Conectá Mercado Pago Point en Configuración."
+                : "Este local no tiene Mercado Pago conectado.");
         if (!IntegracionPago.EsMercadoPago(modo))
             throw new ErrorNegocio("Ese medio no espera a Mercado Pago.");
         if (modo is IntegracionPago.QrImpreso or IntegracionPago.QrPantalla && !tieneQr)

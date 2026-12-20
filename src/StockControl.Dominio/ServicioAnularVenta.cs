@@ -10,6 +10,8 @@ public static class ServicioAnularVenta
         bool facturada = false,
         string rol = "")
     {
+        if (venta.Anulada)
+            throw new ErrorNegocio("Esa venta ya está anulada.");
         if (venta.IdCierre != null && !(facturada && Permisos.PuedeAnularVentaFacturada(rol)))
             throw new ErrorNegocio("No se puede anular una venta de una caja ya cerrada.");
 
@@ -24,9 +26,15 @@ public static class ServicioAnularVenta
                 continue;
             if (p.ProductoSector || p.EsGenerico)
                 continue;
+            var talle = ServicioTalles.Buscar(p, d.IdTalleProducto);
+            if (talle != null)
+                talle.Cantidad += d.Cantidad;
             p.Cantidad += d.Cantidad;
             p.FechaModificacion = DateTimeOffset.UtcNow;
             p.UsuarioModificacion = usuarioModificacion;
         }
+        venta.Anulada = true;
+        venta.FechaAnulacion = DateTimeOffset.UtcNow;
+        venta.UsuarioAnulacion = usuarioModificacion;
     }
 }

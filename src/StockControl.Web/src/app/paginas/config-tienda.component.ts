@@ -5,7 +5,7 @@ import { AjusteBanner, ApiService, ConfiguracionTiendaDto, ImagenTiendaDto, Luga
 import { DialogoService } from '../servicios/dialogo.service';
 import { IconoComponent } from '../icono.component';
 import { MapaComponent, Ubicacion } from '../mapa.component';
-import { BOTON_STOCK, FICHA_STOCK, FONDO_STOCK, hexDe, textoClaro } from '../servicios/paleta';
+import { avisosColores, BOTON_STOCK, FICHA_STOCK, FONDO_STOCK, hexDe, textoClaro } from '../servicios/paleta';
 
 const CENTRO_POR_DEFECTO: Ubicacion = { latitud: -34.603722, longitud: -58.381592 };
 const LADO_LOGO = 200;
@@ -281,6 +281,12 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         </div>
       </div>
       <button class="btn" type="button" (click)="limpiarColores()">Paleta de TiendaCaja</button>
+      @if (hex(form.colorMarca) || hex(form.colorFondo) || hex(form.colorFicha)) {
+        <label class="check" style="margin-top:10px;display:flex">
+          <input type="checkbox" [(ngModel)]="form.soloPaletaTienda" />
+          Desactivar modo oscuro en la tienda y dejar solo esta paleta
+        </label>
+      }
 
       <h2>Pago con Mercado Pago</h2>
       @if (mercadoPago) {
@@ -397,7 +403,7 @@ export class ConfigTiendaComponent implements OnInit {
     pedidoMinimo: 0,
     minutosPreparacion: 0,
     politicasDevolucion: '',
-    colorMarca: '', colorFondo: '', colorFicha: '',
+    colorMarca: '', colorFondo: '', colorFicha: '', soloPaletaTienda: true,
     aparecerEnTiendas: true,
     cuit: ''
   };
@@ -446,7 +452,8 @@ export class ConfigTiendaComponent implements OnInit {
           politicasDevolucion: form.politicasDevolucion ?? '',
           colorMarca: form.colorMarca ?? '',
           colorFondo: form.colorFondo ?? '',
-          colorFicha: form.colorFicha ?? ''
+          colorFicha: form.colorFicha ?? '',
+          soloPaletaTienda: form.soloPaletaTienda ?? true
         };
         this.aliasGuardado = form.alias;
         this.vista = vista;
@@ -686,6 +693,11 @@ export class ConfigTiendaComponent implements OnInit {
     }
     if (this.form.estado === 'activa' && !this.terminosTiendaVigentes && !this.aceptaTerminosTienda) {
       this.error = 'Tenés que aceptar los términos de la tienda online.';
+      return;
+    }
+    const avisos = avisosColores(this.hex(this.form.colorMarca), this.hex(this.form.colorFondo), this.hex(this.form.colorFicha));
+    if (avisos.length > 0
+      && !await this.dialogo.confirmar(`Con estos colores no se lee bien ${avisos.join(', ')}. ¿Guardar igual?`)) {
       return;
     }
     this.guardando = true;

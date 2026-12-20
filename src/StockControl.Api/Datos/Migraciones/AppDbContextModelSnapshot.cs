@@ -1163,6 +1163,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<int>("DescuentoMedioPorcentaje")
                         .HasColumnType("integer");
 
+                    b.Property<int>("RecargoMedioPorcentaje")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("DetalleAdjunto")
                         .HasColumnType("boolean");
 
@@ -1193,9 +1196,22 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<bool>("MultipleMetodoDePago")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("Anulada")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTimeOffset?>("FechaAnulacion")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("NotaRevision")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("UsuarioAnulacion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("NroCaja")
                         .HasColumnType("integer");
@@ -1282,6 +1298,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<int?>("IdProducto")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("IdTalleProducto")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1304,6 +1323,13 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<decimal>("SubTotal")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Talle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("");
 
                     b.HasKey("IdInformeVentaDetalle");
 
@@ -1365,6 +1391,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<int?>("IdProducto")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("IdTalleProducto")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1388,6 +1417,13 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<decimal>("SubTotal")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Talle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("");
 
                     b.HasKey("Id");
 
@@ -1449,6 +1485,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<int>("IdProducto")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("IdTalleProducto")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1457,6 +1496,13 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<decimal>("PrecioUnitario")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Talle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("");
 
                     b.HasKey("Id");
 
@@ -1497,6 +1543,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<int>("IdProducto")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("IdTalleProducto")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1517,6 +1566,13 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<decimal>("SubTotal")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
+
+                    b.Property<string>("Talle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("");
 
                     b.HasKey("Id");
 
@@ -1818,6 +1874,9 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(80)");
 
                     b.Property<int>("DescuentoPorcentaje")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RecargoPorcentaje")
                         .HasColumnType("integer");
 
                     b.Property<int>("IdLocal")
@@ -2463,6 +2522,11 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("EsIndumentaria")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTimeOffset?>("FechaModificacion")
                         .HasColumnType("timestamp with time zone");
 
@@ -2498,6 +2562,13 @@ namespace StockControl.Api.Datos.Migraciones
 
                     b.Property<bool>("Publicado")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("TipoTalle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("");
 
                     b.Property<string>("UsuarioModificacion")
                         .IsRequired()
@@ -2667,6 +2738,51 @@ namespace StockControl.Api.Datos.Migraciones
                         .IsUnique();
 
                     b.ToTable("SuscripcionesPush", (string)null);
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.TalleProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasDefaultValue("");
+
+                    b.Property<int>("IdLocal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IdProducto")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Talle")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdLocal", "Codigo")
+                        .IsUnique()
+                        .HasFilter("\"Codigo\" <> ''");
+
+                    b.HasIndex("IdProducto", "Talle")
+                        .IsUnique();
+
+                    b.ToTable("TallesProducto", (string)null);
                 });
 
             modelBuilder.Entity("StockControl.Dominio.UsoConexionMercadoPago", b =>
@@ -2962,6 +3078,15 @@ namespace StockControl.Api.Datos.Migraciones
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("StockControl.Dominio.TalleProducto", b =>
+                {
+                    b.HasOne("StockControl.Dominio.Producto", null)
+                        .WithMany("Talles")
+                        .HasForeignKey("IdProducto")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StockControl.Dominio.AumentoHistorial", b =>
                 {
                     b.Navigation("Items");
@@ -3004,6 +3129,11 @@ namespace StockControl.Api.Datos.Migraciones
             modelBuilder.Entity("StockControl.Dominio.PedidoTienda", b =>
                 {
                     b.Navigation("Lineas");
+                });
+
+            modelBuilder.Entity("StockControl.Dominio.Producto", b =>
+                {
+                    b.Navigation("Talles");
                 });
 #pragma warning restore 612, 618
         }

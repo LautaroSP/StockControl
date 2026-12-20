@@ -122,6 +122,39 @@ public class ServicioCobroMercadoPagoTests
     }
 
     [Fact]
+    public void Serial_y_modelo_salen_del_id_del_lector()
+    {
+        Assert.Equal("N950NCB801293637", ServicioCobroMercadoPago.SerialLector("NEWLAND_N950__N950NCB801293637"));
+        Assert.Equal("N950", ServicioCobroMercadoPago.ModeloLector("NEWLAND_N950__N950NCB801293637"));
+        Assert.Equal("N950NCB801293637", ServicioCobroMercadoPago.SerialLector(" N950NCB801293637 "));
+        Assert.Equal("", ServicioCobroMercadoPago.ModeloLector("N950NCB801293637"));
+    }
+
+    [Fact]
+    public void Lector_tiene_que_ser_de_la_cuenta_conectada()
+    {
+        var lectores = new List<string> { "NEWLAND_N950__N950NCB801293637" };
+        ServicioCobroMercadoPago.ValidarLectorDeLaCuenta(lectores, "NEWLAND_N950__N950NCB801293637");
+        ServicioCobroMercadoPago.ValidarLectorDeLaCuenta(lectores, "");
+
+        var ex = Assert.Throws<ErrorNegocio>(() =>
+            ServicioCobroMercadoPago.ValidarLectorDeLaCuenta(lectores, "NEWLAND_N950__OTRO123"));
+
+        Assert.Equal("Ese lector no está en la cuenta de Mercado Pago conectada.", ex.Message);
+    }
+
+    [Fact]
+    public void Solo_hay_que_pasar_a_pdv_si_no_esta_en_pdv()
+    {
+        Assert.False(ServicioCobroMercadoPago.HayQuePasarAPdv("PDV"));
+        Assert.False(ServicioCobroMercadoPago.HayQuePasarAPdv(" pdv "));
+        Assert.True(ServicioCobroMercadoPago.HayQuePasarAPdv("STANDALONE"));
+        Assert.True(ServicioCobroMercadoPago.HayQuePasarAPdv("SELF_SERVICE"));
+        Assert.True(ServicioCobroMercadoPago.HayQuePasarAPdv("UNDEFINED"));
+        Assert.True(ServicioCobroMercadoPago.HayQuePasarAPdv(null));
+    }
+
+    [Fact]
     public void Orden_procesada_es_pagada()
     {
         Assert.Equal(EstadoCobroMercadoPago.Pagado, ServicioCobroMercadoPago.EstadoDesdeOrden("processed"));

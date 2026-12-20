@@ -45,6 +45,8 @@ public class LineaCuenta : ILineaVendida
     public decimal AhorroDescuento { get; set; }
     public decimal AhorroCombo { get; set; }
     public string NombreCombo { get; set; } = "";
+    public int? IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 }
 
 public class PagoCuenta

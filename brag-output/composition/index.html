@@ -1,0 +1,277 @@
+<!doctype html>
+<html
+  lang="es"
+  data-resolution="landscape"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Fondo","default":"#f4efe4"},
+    {"id":"color-ink","type":"color","label":"Texto","default":"#1b241f"},
+    {"id":"color-ink-soft","type":"color","label":"Texto suave","default":"#4a574f"},
+    {"id":"color-forest","type":"color","label":"Bosque","default":"#1d4a38"},
+    {"id":"color-charge","type":"color","label":"Cobrar","default":"#c45c1a"},
+    {"id":"font-display","type":"string","label":"Tipografía","default":"Outfit"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --color-ground: #f4efe4;
+        --color-ink: #1b241f;
+        --color-ink-soft: #4a574f;
+        --color-forest: #1d4a38;
+        --color-charge: #c45c1a;
+        --font-display: Outfit, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--color-ground);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        font-family: var(--font-display);
+        color: var(--color-ink);
+        background: var(--color-ground);
+        overflow: hidden;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .scene-inner {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 6% 7%;
+        position: relative;
+        z-index: 1;
+      }
+      .glow {
+        position: absolute;
+        width: 760px;
+        height: 760px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(42, 107, 82, 0.2) 0%, rgba(244, 239, 228, 0) 68%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .brand {
+        font-size: 96px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--color-forest);
+        line-height: 1.05;
+      }
+      .claim {
+        margin-top: 28px;
+        font-size: 42px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        text-align: center;
+        max-width: 1100px;
+        line-height: 1.25;
+      }
+      .label {
+        margin-bottom: 18px;
+        font-size: 26px;
+        font-weight: 500;
+        color: var(--color-forest);
+        letter-spacing: 0.02em;
+      }
+      .shot-frame {
+        width: 1480px;
+        height: 780px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #d9d0c0;
+        box-shadow: 0 22px 56px rgba(27, 36, 31, 0.14);
+        background: #fffdf8;
+        position: relative;
+      }
+      .shot-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+        display: block;
+      }
+      .shot-frame.tienda img {
+        object-position: center top;
+      }
+      .promises {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .chip {
+        background: #fffdf8;
+        border: 1px solid #d9d0c0;
+        border-radius: 999px;
+        padding: 12px 22px;
+        font-size: 22px;
+        font-weight: 500;
+        color: var(--color-forest);
+        box-shadow: 0 8px 20px rgba(27, 36, 31, 0.06);
+      }
+      .cta {
+        margin-top: 28px;
+        font-size: 30px;
+        font-weight: 500;
+        color: var(--color-charge);
+      }
+      .tagline {
+        margin-top: 16px;
+        font-size: 28px;
+        color: var(--color-ink-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="22"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Scene 1: Hook -->
+      <div id="scene-hook" class="clip scene" data-start="0" data-duration="4.2" data-track-index="1" data-track-kind="graphics">
+        <div class="glow" id="hook-glow" style="left: 30%; top: 10%"></div>
+        <div class="scene-inner">
+          <div id="hook-brand" class="brand">TiendaCaja</div>
+          <div id="hook-claim" class="claim">Controlá tu negocio desde un solo lugar.</div>
+        </div>
+      </div>
+
+      <!-- Scene 2: Caja real -->
+      <div id="scene-caja" class="clip scene" data-start="4.2" data-duration="6.8" data-track-index="1" data-track-kind="graphics">
+        <div class="glow" id="caja-glow" style="right: 5%; top: 0%"></div>
+        <div class="scene-inner">
+          <div id="caja-label" class="label">La caja en el mostrador</div>
+          <div class="shot-frame" id="caja-frame">
+            <img id="caja-img" src="assets/captures/caja.png" alt="Caja de Don sabio" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 3: Promesas + tienda real -->
+      <div id="scene-tienda" class="clip scene" data-start="11" data-duration="5.5" data-track-index="1" data-track-kind="graphics">
+        <div class="glow" id="tienda-glow" style="left: 15%; bottom: -15%"></div>
+        <div class="scene-inner">
+          <div class="promises" id="promises">
+            <div class="chip" id="chip-1">7 días gratis</div>
+            <div class="chip" id="chip-2">Sin instalar nada</div>
+            <div class="chip" id="chip-3">Desde PC o celular</div>
+          </div>
+          <div id="tienda-label" class="label">Tu tienda online</div>
+          <div class="shot-frame tienda" id="tienda-frame">
+            <img id="tienda-img" src="assets/captures/tienda.png" alt="Tienda Don sabio" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 4: Outro -->
+      <div id="scene-outro" class="clip scene" data-start="16.5" data-duration="5.5" data-track-index="1" data-track-kind="graphics">
+        <div class="glow" id="outro-glow" style="left: 35%; top: 15%"></div>
+        <div class="scene-inner">
+          <div id="outro-brand" class="brand">TiendaCaja</div>
+          <div id="outro-tag" class="tagline">Punto de venta, stock y tienda online</div>
+          <div id="outro-cta" class="cta">Probalo 7 días gratis.</div>
+        </div>
+      </div>
+
+      <audio
+        id="music"
+        class="clip"
+        data-start="0"
+        data-duration="22"
+        data-track-index="2"
+        data-volume="1"
+        data-fade-in="0.4"
+        data-fade-out="1.2"
+        data-media-start="0"
+        data-automation='{"version":1,"lanes":[{"target":"volume","points":[{"t":0,"v":0.28},{"t":0.4,"v":0.14},{"t":16.4,"v":0.14},{"t":17,"v":0.3},{"t":20.5,"v":0.26},{"t":22,"v":0}]}]}'
+        src="assets/music/happy-beats-business-moves-vol-11-by-ende-dot-app.mp3"
+      ></audio>
+      <audio
+        id="vo"
+        class="clip"
+        data-start="0.35"
+        data-duration="16.576"
+        data-track-index="3"
+        data-volume="1"
+        src="assets/voiceover.wav"
+      ></audio>
+      <!-- beat-locked / grid -->
+      <audio id="sfx-caja" class="clip" data-start="5.8" data-duration="0.18" data-track-index="4" data-volume="0.5" src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+      <audio id="sfx-chip" class="clip" data-start="11.6" data-duration="0.12" data-track-index="4" data-volume="0.4" src="assets/sfx/interface/bong_001.ogg"></audio>
+      <audio id="sfx-tienda" class="clip" data-start="12.65" data-duration="0.18" data-track-index="4" data-volume="0.5" src="assets/sfx/impact/impactSoft_medium_004.ogg"></audio>
+      <audio id="sfx-logo" class="clip" data-start="16.9" data-duration="0.15" data-track-index="4" data-volume="0.55" src="assets/sfx/impact/impactSoft_medium_004.ogg"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      gsap.set(["#hook-brand", "#hook-claim", "#hook-glow"], { opacity: 0 });
+      tl.fromTo("#hook-glow", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 1.1, ease: "power2.out" }, 0.15);
+      tl.fromTo("#hook-brand", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "power4.out" }, 0.35);
+      tl.fromTo("#hook-claim", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "power3.out" }, 1.1);
+      tl.to(["#hook-brand", "#hook-claim", "#hook-glow"], { opacity: 0, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 3.55);
+
+      // Scene 2 — real caja UI
+      gsap.set(["#caja-label", "#caja-frame", "#caja-glow"], { opacity: 0 });
+      tl.fromTo("#caja-glow", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, 4.35);
+      tl.fromTo("#caja-label", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 4.7);
+      // beat-locked: ~5.80
+      tl.fromTo(
+        "#caja-frame",
+        { opacity: 0, y: 24, scale: 0.97, filter: "blur(8px)" },
+        { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.7, ease: "power4.out" },
+        5.55,
+      );
+      tl.to("#caja-img", { scale: 1.04, duration: 4.2, ease: "none", transformOrigin: "70% 40%" }, 5.9);
+      tl.to(["#caja-label", "#caja-frame", "#caja-glow"], { opacity: 0, filter: "blur(6px)", duration: 0.45, ease: "power2.in" }, 10.5);
+
+      // Scene 3 — promises + real tienda
+      gsap.set(["#chip-1", "#chip-2", "#chip-3", "#tienda-label", "#tienda-frame", "#tienda-glow"], { opacity: 0 });
+      tl.fromTo("#tienda-glow", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 11.1);
+      tl.fromTo("#chip-1", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 11.2);
+      tl.fromTo("#chip-2", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 11.6);
+      tl.fromTo("#chip-3", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 12.12);
+      tl.fromTo("#tienda-label", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 12.4);
+      // beat-locked: ~12.65
+      tl.fromTo(
+        "#tienda-frame",
+        { opacity: 0, y: 22, filter: "blur(8px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "power4.out" },
+        12.55,
+      );
+      tl.to("#tienda-img", { y: -40, duration: 2.6, ease: "power1.inOut" }, 13.1);
+      tl.to(["#promises", "#tienda-label", "#tienda-frame", "#tienda-glow"], { opacity: 0, filter: "blur(6px)", duration: 0.45, ease: "power2.in" }, 15.95);
+
+      // Scene 4 — outro
+      gsap.set(["#outro-brand", "#outro-tag", "#outro-cta", "#outro-glow"], { opacity: 0 });
+      tl.fromTo("#outro-glow", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out", overwrite: "auto" }, 16.6);
+      tl.fromTo("#outro-brand", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.6, ease: "power4.out" }, 16.85);
+      tl.fromTo("#outro-tag", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power3.out" }, 17.45);
+      tl.fromTo("#outro-cta", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power3.out" }, 17.95);
+      tl.to("#outro-glow", { scale: 1.04, duration: 1.5, ease: "sine.inOut", overwrite: "auto" }, 18.5);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

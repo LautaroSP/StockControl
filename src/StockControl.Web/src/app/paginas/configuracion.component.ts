@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ApiService, ConfiguracionLocalDto, CuentaMercadoPagoDto, PlantillasCartelDto, TamanoCartel } from '../servicios/api.service';
+import { ApiService, ConfiguracionLocalDto, CuentaMercadoPagoDto, LectorMercadoPagoDto, PlantillasCartelDto, TamanoCartel } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,6 +29,19 @@ import { IconoComponent } from '../icono.component';
         <label class="field grow">Factor genérico <input class="wide" type="number" min="0.0001" step="0.01" [(ngModel)]="form.factorGananciaGenerico" /></label>
       </div>
       <p class="hint">Sector y genérico se cobran a precio libre. La ganancia se estima como precio − precio / factor. Si el factor genérico queda en 1, usa el factor de ganancia. Con los dos en 1 no se estima.</p>
+
+      <div style="margin-top:12px">
+        <label class="check"><input type="checkbox" [(ngModel)]="usaPreciosDolares" /> Precios en dólares</label>
+        @if (usaPreciosDolares) {
+          <div class="row" style="margin-top:8px;align-items:end">
+            <label class="field grow">Cotización del dólar ($) <input class="wide" type="number" min="0.01" step="0.01" [(ngModel)]="cotizacionDolar" /></label>
+            <button class="btn" type="button" [disabled]="guardandoDolar" (click)="guardarDolares()">Guardar dólar</button>
+          </div>
+          <p class="hint">Al guardar la cotización, se recalculan en pesos todos los productos marcados en dólares.</p>
+        } @else {
+          <button class="btn" type="button" style="margin-top:6px" [disabled]="guardandoDolar" (click)="guardarDolares()">Guardar opción de dólares</button>
+        }
+      </div>
 
       <h2><sc-icono nombre="stock" /> Stock</h2>
       <label class="check"><input type="checkbox" [(ngModel)]="form.stockRigido" /> No permitir vender sin stock suficiente</label>
@@ -65,6 +78,12 @@ import { IconoComponent } from '../icono.component';
       @if (sesion.puedeConfigurarLocal()) {
         <button class="btn" type="button" (click)="conectarMp()">{{ mpVinculada ? 'Conectar otra cuenta' : 'Conectar Mercado Pago' }}</button>
       }
+      @if (mpVinculada) {
+        <button class="btn" type="button" [disabled]="cargandoLectores" (click)="cargarLectores()">{{ cargandoLectores ? 'Buscando lectores…' : 'Actualizar lectores Point' }}</button>
+        @if (!cargandoLectores && lectoresCargados && lectoresMp.length === 0) {
+          <p class="hint">Todavía no aparece ningún Point en la cuenta conectada. Encendé el Point Smart (N950), vinculalo desde la app de Mercado Pago a una sucursal y una caja, y tocá Actualizar.</p>
+        }
+      }
       @for (nro of puestos(); track nro) {
         <div class="row" style="align-items:center; margin-top:8px">
           <strong style="width:80px">Puesto {{ nro }}</strong>
@@ -79,10 +98,15 @@ import { IconoComponent } from '../icono.component';
               Lector Point
               <span class="ayuda-wrap">
                 <button type="button" class="ayuda" [attr.aria-expanded]="ayudaLector === nro" [attr.aria-describedby]="'ayuda-lector-' + nro" (click)="ayudaLector = ayudaLector === nro ? 0 : nro">?</button>
-                <span [id]="'ayuda-lector-' + nro" class="ayuda-texto" [class.visible]="ayudaLector === nro" role="tooltip">El identificador del Point de la cuenta conectada, con el modelo y el número. Por ejemplo NEWLAND_N950__N950NCB801293637. El aparato tiene que estar en esa misma cuenta, en modo PDV y encendido. Al cobrar, el monto llega solo: en el Point no se tipea nada.</span>
+                <span [id]="'ayuda-lector-' + nro" class="ayuda-texto" [class.visible]="ayudaLector === nro" role="tooltip">Sale solo de la cuenta de Mercado Pago conectada: tiene que ser un Point Smart (por ejemplo el N950) vinculado en la app de Mercado Pago a una sucursal y una caja. Al guardar se pasa a modo PDV si hace falta: reinicialo y al cobrar el monto llega solo, en el Point no se tipea nada.</span>
               </span>
             </span>
-            <input class="wide" type="text" [attr.aria-label]="'Lector Point del puesto ' + nro" [ngModel]="lectores[nro] || ''" (ngModelChange)="lector(nro, $event)" />
+            <select class="wide" [attr.aria-label]="'Lector Point del puesto ' + nro" [disabled]="!mpVinculada" [ngModel]="lectores[nro] || ''" (ngModelChange)="lector(nro, $event)">
+              <option value="">Sin lector</option>
+              @for (lec of opcionesLector(nro); track lec.id) {
+                <option [value]="lec.id">{{ etiquetaLector(lec) }}</option>
+              }
+            </select>
           </div>
           <button class="btn" type="button" (click)="guardarLector(nro)">Guardar lector</button>
         </div>
@@ -146,10 +170,16 @@ export class ConfiguracionComponent implements OnInit {
   readonly tamanos: TamanoCartel[] = ['grande', 'chico'];
   plantillas: PlantillasCartelDto = { grande: null, chico: null };
   error = '';
+  usaPreciosDolares = false;
+  cotizacionDolar = 0;
+  guardandoDolar = false;
   mensaje = '';
   mpVinculada = false;
   mpPuestos: CuentaMercadoPagoDto['puestos'] = [];
   lectores: Record<number, string> = {};
+  lectoresMp: LectorMercadoPagoDto[] = [];
+  cargandoLectores = false;
+  lectoresCargados = false;
   ayudaLector = 0;
 
   constructor(
@@ -161,6 +191,12 @@ export class ConfiguracionComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.api.configuracionDolares().subscribe({
+      next: (d) => {
+        this.usaPreciosDolares = d.usaPreciosDolares;
+        this.cotizacionDolar = d.cotizacionDolar;
+      }
+    });
     if (!this.sesion.puedeConfigurarLocal()) {
       void this.router.navigateByUrl('/caja');
       return;
@@ -194,6 +230,37 @@ export class ConfiguracionComponent implements OnInit {
     this.lectores[nro] = valor;
   }
 
+  opcionesLector(nro: number): LectorMercadoPagoDto[] {
+    const actual = this.lectores[nro] ?? '';
+    if (!actual || this.lectoresMp.some((l) => l.id === actual)) return this.lectoresMp;
+    const partes = actual.split('__');
+    return [{ id: actual, serial: partes[partes.length - 1] || actual, modelo: '', modo: '' }, ...this.lectoresMp];
+  }
+
+  etiquetaLector(lec: LectorMercadoPagoDto): string {
+    const modo = (lec.modo || '').trim().toUpperCase();
+    if (modo === 'PDV') return `${lec.serial} · PDV (integrado)`;
+    if (modo === 'SELF_SERVICE') return `${lec.serial} · autoservicio`;
+    if (modo === 'STANDALONE') return `${lec.serial} · sin integrar`;
+    return modo ? `${lec.serial} · ${lec.modo}` : `${lec.serial} · no aparece en la cuenta conectada`;
+  }
+
+  cargarLectores(): void {
+    if (!this.mpVinculada || this.cargandoLectores) return;
+    this.cargandoLectores = true;
+    this.api.lectoresMercadoPago().subscribe({
+      next: (r) => {
+        this.lectoresMp = r;
+        this.lectoresCargados = true;
+        this.cargandoLectores = false;
+      },
+      error: (e) => {
+        this.cargandoLectores = false;
+        this.error = this.mensajeError(e, 'No se pudieron listar los lectores de Mercado Pago.');
+      }
+    });
+  }
+
   conectarMp(): void {
     this.api.conectarMercadoPago().subscribe({
       next: (r) => { window.location.href = r.url; },
@@ -213,10 +280,14 @@ export class ConfiguracionComponent implements OnInit {
   }
 
   guardarLector(nro: number): void {
+    const nroPuesto = nro;
     const id = this.lectores[nro] ?? this.puesto(nro)?.idLector ?? '';
     this.api.guardarLectorMercadoPago(nro, id).subscribe({
-      next: () => {
-        this.mensaje = `Lector del puesto ${nro} guardado.`;
+      next: (r) => {
+        this.error = '';
+        this.mensaje = r.activado
+          ? `Lector del puesto ${nroPuesto} guardado. Reiniciá el Point para que tome el modo PDV.`
+          : `Lector del puesto ${nroPuesto} guardado.`;
         this.cargarMp();
       },
       error: (e) => (this.error = this.mensajeError(e, 'No se pudo guardar el lector.'))
@@ -229,6 +300,7 @@ export class ConfiguracionComponent implements OnInit {
         this.mpVinculada = r.vinculada;
         this.mpPuestos = r.puestos;
         this.lectores = Object.fromEntries(r.puestos.map((p) => [p.nroCaja, p.idLector]));
+        if (r.vinculada) this.cargarLectores();
       }
     });
   }
@@ -287,6 +359,26 @@ export class ConfiguracionComponent implements OnInit {
         this.mensaje = r.recalculados > 0 ? `Configuración guardada. Productos actualizados: ${r.recalculados}.` : 'Configuración guardada.';
       },
       error: (e) => (this.error = this.mensajeError(e, 'No se pudo guardar la configuración.'))
+    });
+  }
+
+  guardarDolares(): void {
+    this.guardandoDolar = true;
+    this.error = '';
+    this.mensaje = '';
+    this.api.guardarConfiguracionDolares(this.usaPreciosDolares, Number(this.cotizacionDolar) || 0).subscribe({
+      next: (r) => {
+        this.guardandoDolar = false;
+        this.usaPreciosDolares = r.usaPreciosDolares;
+        this.cotizacionDolar = r.cotizacionDolar;
+        this.mensaje = r.actualizados > 0
+          ? `Dólar guardado · ${r.actualizados} productos actualizados.`
+          : 'Configuración de dólares guardada.';
+      },
+      error: (e) => {
+        this.guardandoDolar = false;
+        this.error = this.mensajeError(e, 'No se pudo guardar la cotización.');
+      }
     });
   }
 

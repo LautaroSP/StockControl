@@ -95,7 +95,8 @@ public static class ServicioCatalogoProveedor
             {
                 p.Costo = f.Costo;
                 p.Precio = f.Precio;
-                p.Cantidad += f.Cantidad;
+                if (!p.EsIndumentaria)
+                    p.Cantidad += f.Cantidad;
                 p.IdProveedor = idProveedor;
                 p.FechaModificacion = ahora;
                 p.UsuarioModificacion = usuario;
@@ -155,7 +156,12 @@ public static class ServicioCatalogoProveedor
             };
         }
 
-        var avisos = new List<string> { $"Ya existe: suma {cantidad:0.###} al stock." };
+        var avisos = new List<string>
+        {
+            existente.EsIndumentaria
+                ? "Ya existe y es de indumentaria: el stock no se suma, cargalo por talle."
+                : $"Ya existe: suma {cantidad:0.###} al stock."
+        };
         decimal precio;
         if (existente.IdGrupoProducto > 0)
         {

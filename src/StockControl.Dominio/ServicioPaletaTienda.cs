@@ -7,45 +7,23 @@ public static class ServicioPaletaTienda
     public const string TintaOscura = "#1b241f";
     const double ContrasteMinimo = 4.5;
 
-    /// <summary>Color del botón. El texto blanco tiene que leerse encima.</summary>
-    public static string? Normalizar(string? color)
-    {
-        var hex = Hex(color);
-        if (hex == null) return null;
-        if (Contraste(hex, "#ffffff") < ContrasteMinimo)
-            throw new ErrorNegocio("Ese color no se lee con el texto blanco del botón.");
-        return hex;
-    }
-
-    /// <summary>Color de la página. El texto claro o el oscuro tiene que leerse encima.</summary>
-    public static string? NormalizarFondo(string? color)
-    {
-        var hex = Hex(color);
-        if (hex == null) return null;
-        if (Contraste(hex, "#ffffff") < ContrasteMinimo && Contraste(hex, TintaOscura) < ContrasteMinimo)
-            throw new ErrorNegocio("Ese fondo no se lee ni con texto claro ni con texto oscuro.");
-        return hex;
-    }
+    /// <summary>El contraste lo advierte la pantalla; acá solo se valida el formato.</summary>
+    public static string? Normalizar(string? color) => Hex(color);
 
     /// <summary>El fondo es oscuro: el título y lo que está sobre la página van en blanco.</summary>
     public static bool TextoClaro(string? fondo) =>
         fondo != null && Contraste(fondo, TintaOscura) < ContrasteMinimo;
 
-    /// <summary>Fondo de la ficha. El texto claro o el oscuro tiene que leerse encima.</summary>
-    public static string? NormalizarFicha(string? color)
-    {
-        var hex = Hex(color);
-        if (hex == null) return null;
-        if (Contraste(hex, "#ffffff") < ContrasteMinimo && Contraste(hex, TintaOscura) < ContrasteMinimo)
-            throw new ErrorNegocio("Esa ficha no se lee ni con texto claro ni con texto oscuro.");
-        return hex;
-    }
+    /// <summary>Solo desactiva el modo oscuro si el check está activo y el local personalizó algún color.</summary>
+    public static bool UsaSoloPaleta(Local local) =>
+        local.SoloPaletaTienda
+        && (local.ColorMarca != null || local.ColorFondo != null || local.ColorFicha != null);
 
     public static void Asignar(Local local, string? boton, string? fondo, string? ficha = null)
     {
         local.ColorMarca = Normalizar(boton);
-        local.ColorFondo = NormalizarFondo(fondo);
-        local.ColorFicha = NormalizarFicha(ficha);
+        local.ColorFondo = Normalizar(fondo);
+        local.ColorFicha = Normalizar(ficha);
     }
 
     static string? Hex(string? color)

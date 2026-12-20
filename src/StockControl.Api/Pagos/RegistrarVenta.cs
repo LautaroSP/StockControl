@@ -34,6 +34,7 @@ public static class RegistrarVenta
             Descuento = resultado.Descuento,
             DescuentoMedio = resultado.DescuentoMedio,
             DescuentoMedioPorcentaje = resultado.DescuentoMedioPorcentaje,
+            RecargoMedioPorcentaje = resultado.RecargoMedioPorcentaje,
             PrecioCosto = resultado.PrecioCosto,
             DetalleAdjunto = true,
             NroCaja = nroCaja,

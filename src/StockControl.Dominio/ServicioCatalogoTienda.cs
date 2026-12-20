@@ -136,14 +136,24 @@ public static class ServicioCatalogoTienda
 
     public static ProductoTienda AProductoTienda(
         Producto producto, GrupoProductos? grupo, IEnumerable<ImagenProducto>? imagenes = null, IReadOnlyDictionary<int, decimal>? reservado = null,
-        IEnumerable<Oferta>? ofertasTienda = null, DateOnly hoy = default)
+        IEnumerable<Oferta>? ofertasTienda = null, DateOnly hoy = default,
+        IEnumerable<TalleProducto>? talles = null, IReadOnlyDictionary<int, decimal>? reservadoPorTalle = null)
     {
         var oferta = ServicioOfertas.AplicableEnTienda(ofertasTienda ?? [], producto.Id, hoy);
         var precio = ServicioOfertas.PrecioUnitarioConOferta(oferta, producto.Precio, 1);
+        var reserva = reservado ?? new Dictionary<int, decimal>();
+        var listaTalles = (talles ?? producto.Talles)
+            .OrderBy(t => t.Orden).ThenBy(t => t.Id)
+            .Select(t => new TalleTienda(t.Id, t.Talle, ServicioTalles.Disponible(t, reservadoPorTalle) > 0))
+            .ToList();
+        var hayStock = producto.EsIndumentaria
+            ? listaTalles.Any(t => t.HayStock)
+            : ServicioPedidosTienda.Disponible(producto, reserva) > 0;
         return new(producto.Id, producto.Codigo, producto.Nombre, precio, ServicioCategorias.Efectiva(producto, grupo),
-            ServicioPedidosTienda.Disponible(producto, reservado ?? new Dictionary<int, decimal>()) > 0,
+            hayStock,
             (imagenes ?? []).Where(i => i.IdProducto == producto.Id).OrderBy(i => i.Orden).Select(ServicioImagenesTienda.ATienda).ToList(),
-            producto.Descripcion ?? "", producto.Precio, ServicioOfertas.Descripcion(oferta), producto.Precio - precio);
+            producto.Descripcion ?? "", producto.Precio, ServicioOfertas.Descripcion(oferta), producto.Precio - precio,
+            producto.EsIndumentaria, producto.TipoTalle ?? "", ServicioTalles.Etiqueta(producto.TipoTalle), listaTalles);
     }
 
     static IQueryable<Producto> Filtrar(IQueryable<Producto> productos, int idLocal, string? busqueda)

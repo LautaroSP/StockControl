@@ -55,6 +55,11 @@ import { TicketComponent } from './ticket.component';
       <section class="panel tabla-scroll" style="margin-bottom:16px">
         <div class="toolbar" style="padding:12px 12px 0">
           <strong style="font-size:14px">Caja {{ cierre.nroCaja }} · cierre {{ cierre.idCierre }} · cerró {{ cierre.nombreCierre }}</strong>
+          @if (totalInicioCierre() > 0) {
+            <label class="check" style="margin-left:auto">
+              <input type="checkbox" [(ngModel)]="sumarInicioCierre" /> Sumar inicio de caja
+            </label>
+          }
         </div>
         <table class="data">
           <thead>
@@ -66,7 +71,7 @@ import { TicketComponent } from './ticket.component';
             </tr>
           </thead>
           <tbody>
-            @for (f of cierre.filas; track f.metodoPago) {
+            @for (f of filasCierre(); track f.metodoPago) {
               <tr>
                 <td>{{ cierre.nroCaja }}</td>
                 <td>{{ f.metodoPago }}</td>
@@ -157,6 +162,41 @@ import { TicketComponent } from './ticket.component';
       </div>
     }
 
+    @if (modalCierre) {
+      <div class="modal-back show">
+        <div class="modal">
+          <h2 style="margin:0 0 6px;font-size:18px">Registrar cierre de caja</h2>
+          <p class="meta" style="margin:0 0 12px">Indicá cuánta plata queda en caja por medio de pago (podés dejar $ 0). No cambia la ganancia del día.</p>
+          @for (bloque of modalCierre.bloques; track bloque.nroCaja) {
+            <div class="panel pad" style="margin-bottom:10px">
+              <strong style="display:block;margin-bottom:8px">Caja {{ bloque.nroCaja }}</strong>
+              @for (l of bloque.lineas; track $index) {
+                <div class="row" style="margin-bottom:6px">
+                  <select class="grow" [(ngModel)]="l.idMetodoPago">
+                    @for (m of mediosPago; track m.id) {
+                      <option [ngValue]="m.id">{{ m.descripcion }}</option>
+                    }
+                  </select>
+                  <input style="width:110px" type="number" min="0" step="0.01" [(ngModel)]="l.importe" placeholder="0" />
+                  @if (bloque.lineas.length > 1) {
+                    <button class="btn" type="button" (click)="quitarLineaCierre(bloque, $index)">×</button>
+                  }
+                </div>
+              }
+              <button class="btn" type="button" (click)="agregarLineaCierre(bloque)">+ Agregar medio</button>
+            </div>
+          }
+          @if (errorCierre) {
+            <p class="error">{{ errorCierre }}</p>
+          }
+          <div class="row" style="margin-top:10px">
+            <button class="btn btn-primary grow" type="button" [disabled]="cerrandoCaja" (click)="confirmarCierre()">Confirmar cierre</button>
+            <button class="btn" type="button" (click)="modalCierre = null">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    }
+
     @if (ticket) {
       <sc-ticket [ticket]="ticket" [nombreLocal]="nombreTicket" [formato]="formatoTicket" />
     }
@@ -177,10 +217,15 @@ export class InformesComponent implements OnInit {
   detalle: VentaDetalleDto | null = null;
   ticket: TicketDto | null = null;
   cierre: CajaDetalleDto | null = null;
+  sumarInicioCierre = false;
   error = '';
   ventasAbiertas = true;
   formatoTicket = 'POS-80';
   nombreTicket = '';
+  mediosPago: { id: number; descripcion: string }[] = [];
+  modalCierre: { fecha?: string; todas: boolean; bloques: { nroCaja: number; lineas: { idMetodoPago: number; importe: number }[] }[] } | null = null;
+  cerrandoCaja = false;
+  errorCierre = '';
 
   constructor(
     private readonly api: ApiService,
@@ -362,11 +407,69 @@ export class InformesComponent implements OnInit {
     });
   }
 
-  private async ejecutarCierre(fecha: string | undefined, todas: boolean, confirmado: boolean): Promise<void> {
-    const msg = fecha ? `¿Cerrar la caja del ${fechaVisible(fecha)}?` : '¿Cerrar la caja de hoy?';
-    if (!confirmado && !await this.dialogo.confirmar(msg)) return;
-    this.api.cerrarCaja(fecha, this.desglose, todas).subscribe({
+  private async ejecutarCierre(fecha: string | undefined, todas: boolean, _confirmado: boolean): Promise<void> {
+    this.errorCierre = '';
+    const abrirModal = (puestos: number[]) => {
+      const primero = this.mediosPago[0]?.id ?? 0;
+      const bloques = puestos.map((nro) => ({
+        nroCaja: nro,
+        lineas: primero ? [{ idMetodoPago: primero, importe: 0 }] : []
+      }));
+      this.modalCierre = { fecha, todas, bloques };
+    };
+    const cargarYMostrar = (puestos: number[]) => {
+      if (this.mediosPago.length > 0) {
+        abrirModal(puestos);
+        return;
+      }
+      this.api.mediosPago().subscribe({
+        next: (ms) => {
+          this.mediosPago = ms.filter((m) => m.activo).map((m) => ({ id: m.id, descripcion: m.descripcion }));
+          abrirModal(puestos);
+        },
+        error: () => (this.error = 'No se pudieron cargar los medios de pago.')
+      });
+    };
+    if (todas) {
+      this.api.cajasAbiertas(fecha).subscribe({
+        next: (abiertas) => {
+          const puestos = abiertas.filter((c) => c.tickets > 0).map((c) => c.nroCaja);
+          cargarYMostrar(puestos.length > 0 ? puestos : [this.sesion.nroCaja() ?? 1]);
+        },
+        error: () => (this.error = 'No se pudieron consultar las cajas abiertas.')
+      });
+    } else {
+      cargarYMostrar([this.sesion.nroCaja() ?? 1]);
+    }
+  }
+
+  agregarLineaCierre(bloque: { lineas: { idMetodoPago: number; importe: number }[] }): void {
+    const usados = new Set(bloque.lineas.map((l) => l.idMetodoPago));
+    const libre = this.mediosPago.find((m) => !usados.has(m.id)) ?? this.mediosPago[0];
+    if (!libre) return;
+    bloque.lineas = [...bloque.lineas, { idMetodoPago: libre.id, importe: 0 }];
+  }
+
+  quitarLineaCierre(bloque: { lineas: { idMetodoPago: number; importe: number }[] }, i: number): void {
+    bloque.lineas = bloque.lineas.filter((_, idx) => idx !== i);
+  }
+
+  confirmarCierre(): void {
+    if (!this.modalCierre || this.cerrandoCaja) return;
+    const { fecha, todas, bloques } = this.modalCierre;
+    const fondos = bloques.map((b) => ({
+      nroCaja: b.nroCaja,
+      lineas: b.lineas
+        .filter((l) => l.idMetodoPago > 0)
+        .map((l) => ({ idMetodoPago: Number(l.idMetodoPago), importe: Number(l.importe) || 0 }))
+    }));
+    this.cerrandoCaja = true;
+    this.errorCierre = '';
+    this.api.cerrarCaja(fecha, this.desglose, todas, fondos).subscribe({
       next: (r) => {
+        this.cerrandoCaja = false;
+        this.modalCierre = null;
+        this.sumarInicioCierre = false;
         this.cierre = {
           idCierre: r.idCierre,
           nroCaja: r.nroCaja,
@@ -375,12 +478,58 @@ export class InformesComponent implements OnInit {
           tipoDesglose: this.desglose === 'usuario' ? 'Usuario' : 'Medio',
           filas: r.filas
         };
+        this.api.cierre(r.idCierre).subscribe({
+          next: (det) => {
+            if (this.cierre?.idCierre === det.idCierre) this.cierre = det;
+          }
+        });
         this.cargarVentas();
         this.cargarPendientes();
         this.error = '';
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo cerrar la caja.')
+      error: (err) => {
+        this.cerrandoCaja = false;
+        this.errorCierre = typeof err.error === 'string' ? err.error : 'No se pudo cerrar la caja.';
+      }
     });
+  }
+
+  totalInicioCierre(): number {
+    const lineas = this.cierre?.apertura?.lineas ?? [];
+    return lineas.reduce((s, l) => s + Number(l.importe || 0), 0);
+  }
+
+  filasCierre(): { metodoPago: string; cantidadVentas: number; total: number }[] {
+    if (!this.cierre) return [];
+    const base = this.cierre.filas;
+    const ap = this.cierre.apertura;
+    const inicioTotal = this.totalInicioCierre();
+    if (!this.sumarInicioCierre || !ap || inicioTotal <= 0) return base;
+    const esPorMedio = this.cierre.tipoDesglose !== 'Usuario';
+    const usadas = new Set<string>();
+    const res: { metodoPago: string; cantidadVentas: number; total: number }[] = [];
+    for (const f of base) {
+      if (f.metodoPago === 'Total') {
+        if (esPorMedio) {
+          for (const l of ap.lineas) {
+            const k = l.descripcionMetodoPago.toLowerCase();
+            if (l.importe > 0 && !usadas.has(k)) {
+              res.push({ metodoPago: l.descripcionMetodoPago, cantidadVentas: 0, total: l.importe });
+            }
+          }
+        }
+        res.push({ ...f, total: f.total + inicioTotal });
+      } else {
+        const extra = esPorMedio
+          ? ap.lineas
+              .filter((l) => l.descripcionMetodoPago.localeCompare(f.metodoPago, undefined, { sensitivity: 'accent' }) === 0)
+              .reduce((s, l) => s + Number(l.importe || 0), 0)
+          : 0;
+        if (esPorMedio) usadas.add(f.metodoPago.toLowerCase());
+        res.push({ ...f, total: f.total + extra });
+      }
+    }
+    return res;
   }
 }
 

@@ -10,6 +10,8 @@ public sealed class ResultadoRecepcion
 {
     public int ProductosActualizados { get; set; }
     public int LineasSinProducto { get; set; }
+    /// <summary>Productos de indumentaria: no se suma stock, se carga por talle con el ajuste.</summary>
+    public int LineasIndumentaria { get; set; }
 }
 
 public static class ServicioRecepcionOrden
@@ -37,6 +39,11 @@ public static class ServicioRecepcionOrden
                 continue;
             }
             if (p.ProductoSector || p.EsGenerico) continue;
+            if (p.EsIndumentaria)
+            {
+                resultado.LineasIndumentaria++;
+                continue;
+            }
             p.Cantidad += linea.CantidadRecibida.Value * linea.UnidadesPack;
             p.FechaModificacion = fecha;
             p.UsuarioModificacion = nombreUsuario;

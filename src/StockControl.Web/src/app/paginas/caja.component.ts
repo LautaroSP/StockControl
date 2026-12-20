@@ -14,6 +14,7 @@ import {
   OfertaVigenteDto,
   PedidoEsperaDto,
   ProductoDto,
+  TalleProductoDto,
   TicketDto,
   VentaPedidoDto
 } from '../servicios/api.service';
@@ -94,6 +95,22 @@ const SEGUNDOS_LECTOR = 10;
     @if (balanzaAbierta) {
       <sc-balanza-caja (aceptarPesadas)="aceptarBalanza($event)" (cerrar)="cerrarBalanza()" />
     }
+    @if (tallePendiente) {
+      <div class="modal-back show">
+        <div class="modal">
+          <h2 style="margin:0 0 8px;font-size:18px">{{ tallePendiente.nombre }}</h2>
+          <p class="meta">Elegí el talle:</p>
+          <div class="row">
+            @for (t of tallePendiente.talles ?? []; track t.id) {
+              <button class="btn" type="button" (click)="elegirTalle(t)">{{ t.talle }}<span class="meta"> ({{ t.cantidad }})</span></button>
+            }
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn grow" type="button" (click)="cerrarTalles()">Cancelar (Esc)</button>
+          </div>
+        </div>
+      </div>
+    }
     @if (bloqueada()) {
       <section class="panel pad caja-bloqueada">
         <h2 style="margin:0 0 8px;font-size:18px">Local vencido</h2>
@@ -165,6 +182,9 @@ const SEGUNDOS_LECTOR = 10;
                 <tr class="clickable" (dblclick)="sacar(l)">
                   <td>
                     {{ l.nombre }}
+                    @if (recargoDeMedio; as r) {
+                      <span class="badge">+{{ r.porcentaje }} %</span>
+                    }
                     @if (l.precioAnterior != null) {
                       <span class="badge badge-aviso">Antes {{ dinero(l.precioAnterior) }}</span>
                     }
@@ -363,6 +383,34 @@ const SEGUNDOS_LECTOR = 10;
     @if (mostrarVolverArriba) {
       <button class="btn volver-arriba" type="button" (click)="volverArriba()">Volver arriba</button>
     }
+    @if (aperturaPendiente) {
+      <div class="modal-back show">
+        <div class="modal">
+          <h2 style="margin:0 0 6px;font-size:18px">Abrir Caja {{ sesion.nroCaja() }}</h2>
+          <p class="meta" style="margin:0 0 12px">Indicá con cuánta plata arranca la caja (podés dejar $ 0).</p>
+          @for (l of lineasApertura; track $index) {
+            <div class="row" style="margin-bottom:8px">
+              <select class="grow" [(ngModel)]="l.idMetodoPago">
+                @for (m of mediosPago; track m.id) {
+                  <option [ngValue]="m.id">{{ m.descripcion }}</option>
+                }
+              </select>
+              <input style="width:120px" type="number" min="0" step="0.01" [(ngModel)]="l.importe" placeholder="0" />
+              @if (lineasApertura.length > 1) {
+                <button class="btn" type="button" (click)="quitarLineaApertura($index)">×</button>
+              }
+            </div>
+          }
+          <button class="btn" type="button" style="margin-bottom:10px" (click)="agregarLineaApertura()">+ Agregar medio</button>
+          @if (errorApertura) {
+            <p class="error">{{ errorApertura }}</p>
+          }
+          <div class="row" style="margin-top:8px">
+            <button class="btn btn-primary grow" type="button" [disabled]="abriendoCaja" (click)="confirmarApertura()">Abrir caja</button>
+          </div>
+        </div>
+      </div>
+    }
     @if (ticket) {
       <sc-ticket [ticket]="ticket" [nombreLocal]="nombreTicket" [formato]="formatoTicket" [pendiente]="ticketPendiente" />
     }
@@ -393,6 +441,11 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   gruposFiltro: { idGrupoProducto: number; nombreGrupo: string }[] = [];
   scanner = '';
   balanzaAbierta = false;
+  aperturaPendiente = false;
+  abriendoCaja = false;
+  errorApertura = '';
+  lineasApertura: { idMetodoPago: number; importe: number }[] = [];
+  tallePendiente: ProductoDto | null = null;
   cobrando = false;
   mensaje = '';
   mpVinculado = false;
@@ -456,6 +509,13 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.round((this.activo.lineas.reduce((n, l) => n + this.subtotalLinea(l), 0) - this.descuentoDeCombos) * 100) / 100;
   }
 
+  get recargoDeMedio(): { porcentaje: number; descripcion: string } | null {
+    if (this.activo.pagos.length !== 1) return null;
+    const medio = this.mediosPago.find((m) => m.id === this.activo.pagos[0].idMetodoPago);
+    const porcentaje = medio?.recargoPorcentaje || 0;
+    return porcentaje > 0 ? { porcentaje, descripcion: medio!.descripcion } : null;
+  }
+
   get descuentoDeMedio(): { porcentaje: number; importe: number; descripcion: string } | null {
     if (this.activo.pagos.length !== 1) return null;
     const medio = this.mediosPago.find((m) => m.id === this.activo.pagos[0].idMetodoPago);
@@ -506,8 +566,24 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.activo.usarDesc ? Number(this.activo.descuento) || 0 : 0;
   }
 
+  private totalProducto(idProducto: number): number {
+    return this.activo.lineas
+      .filter((x) => x.idProducto === idProducto)
+      .reduce((suma, x) => suma + (Number(x.cantidad) || 0), 0);
+  }
+
+  /** Llevás/pagás cuenta todos los talles del producto: se reparte entre líneas en orden, como el servidor. */
   cobradas(l: LineaCarritoPendiente): number {
-    return cantidadCobrada(this.ofertaDe(l), Number(l.cantidad));
+    const oferta = this.ofertaDe(l);
+    if (oferta?.tipo !== 'llevaPaga') return Number(l.cantidad);
+    let restantes = cantidadCobrada(oferta, this.totalProducto(l.idProducto));
+    for (const x of this.activo.lineas) {
+      if (x.idProducto !== l.idProducto) continue;
+      const propias = Math.min(Number(x.cantidad) || 0, restantes);
+      if (x === l) return propias;
+      restantes -= propias;
+    }
+    return 0;
   }
 
   subtotalLinea(l: LineaCarritoPendiente): number {
@@ -515,10 +591,16 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   precioLinea(l: LineaCarritoPendiente): number {
+    const base = this.precioLineaSinMedio(l);
+    const r = this.recargoDeMedio;
+    return r ? Math.round(base * (1 + r.porcentaje / 100) * 100) / 100 : base;
+  }
+
+  private precioLineaSinMedio(l: LineaCarritoPendiente): number {
     if (l.sector || l.generico || l.porKilo) return Number(l.precioUnitario);
     if (this.activo.alCosto) return precioConOferta(this.ofertaDe(l), Number(l.costo));
     const desc = this.activo.usarDesc ? Math.min(100, Math.max(0, Number(this.activo.descuento) || 0)) : 0;
-    const lista = precioUnitarioConOferta(this.ofertaDe(l), Number(l.precioUnitario), Number(l.cantidad));
+    const lista = precioUnitarioConOferta(this.ofertaDe(l), Number(l.precioUnitario), this.totalProducto(l.idProducto));
     const costo = Number(l.costo);
     const margen = Math.max(0, lista - costo);
     return Math.round((lista - (margen * desc) / 100) * 100) / 100;
@@ -579,6 +661,10 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostListener('window:keydown', ['$event'])
   atajo(e: KeyboardEvent): void {
     if (this.dialogo.visible()) return;
+    if (e.key === 'Escape' && this.tallePendiente) {
+      this.cerrarTalles();
+      return;
+    }
     if (e.key !== 'F1' && e.key !== 'F2' && e.key !== 'F3' && e.key !== 'F4') return;
     e.preventDefault();
     this.seleccionar(Number(e.key.slice(1)) - 1);
@@ -652,6 +738,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     if (pend?.length) this.activo.lineas = pend.map((l) => ({ ...l }));
     this.api.cuentaMercadoPago().subscribe({ next: (r) => (this.mpVinculado = r.vinculada) });
     this.cargarMedios();
+    this.verificarApertura();
     this.nombreTicket = this.sesion.nombreLocal();
     this.api.configuracionTicket().subscribe({
       next: (c) => {
@@ -840,9 +927,16 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.scanner = '';
-    const local = this.productos.find((x) => x.codigo.toLowerCase() === codigo.toLowerCase());
+    const buscado = codigo.toLowerCase();
+    const local = this.productos.find((x) => x.codigo.toLowerCase() === buscado);
     if (local) {
       void this.agregarProducto(local).finally(() => this.focoLector());
+      return;
+    }
+    const localConTalle = this.productos.find((x) => (x.talles ?? []).some((t) => t.codigo && t.codigo.toLowerCase() === buscado));
+    const talleLocal = localConTalle?.talles?.find((t) => t.codigo && t.codigo.toLowerCase() === buscado);
+    if (localConTalle && talleLocal) {
+      void this.agregarProducto(localConTalle, talleLocal).finally(() => this.focoLector());
       return;
     }
     if (this.sinConexion) {
@@ -853,25 +947,34 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
       next: (r) => {
         const p = r.items[0];
         if (p) void this.agregarProducto(p).finally(() => this.focoLector());
-        else {
-          this.error = `No hay producto ${codigo}`;
-          this.focoLector();
-        }
+        else void this.escanearDesdeCache(codigo);
       },
       error: () => void this.escanearDesdeCache(codigo)
     });
   }
 
   private async escanearDesdeCache(codigo: string): Promise<void> {
+    const buscado = codigo.toLowerCase();
     const todos = await this.cache.productos().catch(() => [] as ProductoDto[]);
-    const p = todos.find((x) => x.codigo.toLowerCase() === codigo.toLowerCase());
-    if (p) await this.agregarProducto(p);
+    const p = todos.find((x) => x.codigo.toLowerCase() === buscado);
+    if (p) {
+      await this.agregarProducto(p);
+      this.focoLector();
+      return;
+    }
+    const conTalle = todos.find((x) => (x.talles ?? []).some((t) => t.codigo && t.codigo.toLowerCase() === buscado));
+    const talle = conTalle?.talles?.find((t) => t.codigo && t.codigo.toLowerCase() === buscado);
+    if (conTalle && talle) await this.agregarProducto(conTalle, talle);
     else this.error = `No hay producto ${codigo}`;
     this.focoLector();
   }
 
-  async agregarProducto(p: ProductoDto): Promise<void> {
+  async agregarProducto(p: ProductoDto, talleElegido?: TalleProductoDto): Promise<void> {
     this.error = '';
+    if (p.esIndumentaria && !talleElegido) {
+      this.tallePendiente = p;
+      return;
+    }
     if (p.productoSector) {
       const raw = await this.dialogo.pedir(`Precio de ${p.nombre}`);
       const precio = Number((raw ?? '').replace(',', '.'));
@@ -886,6 +989,10 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         sector: true,
         generico: false
       });
+      return;
+    }
+    if (talleElegido) {
+      this.agregarLineaConTalle(p, talleElegido);
       return;
     }
     const ya = this.activo.lineas.find((l) => l.idProducto === p.id && !l.generico && !l.sector);
@@ -904,6 +1011,37 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private agregarLineaConTalle(p: ProductoDto, talle: TalleProductoDto): void {
+    const ya = this.activo.lineas.find((l) => l.idProducto === p.id && l.idTalleProducto === talle.id && !l.generico && !l.sector);
+    if (ya) ya.cantidad = Number(ya.cantidad) + 1;
+    else {
+      this.activo.lineas.push({
+        idProducto: p.id,
+        codigo: talle.codigo || p.codigo,
+        nombre: `${p.nombre} · ${talle.talle}`,
+        cantidad: 1,
+        precioUnitario: p.precio,
+        costo: p.costo,
+        sector: false,
+        generico: false,
+        idTalleProducto: talle.id,
+        talle: talle.talle
+      });
+    }
+  }
+
+  elegirTalle(t: TalleProductoDto): void {
+    const p = this.tallePendiente;
+    this.tallePendiente = null;
+    if (p) this.agregarLineaConTalle(p, t);
+    this.focoLector();
+  }
+
+  cerrarTalles(): void {
+    this.tallePendiente = null;
+    this.focoLector();
+  }
+
   abrirBalanza(): void {
     if (this.bloqueada() || this.cobrando) return;
     this.balanzaAbierta = true;
@@ -913,6 +1051,60 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.activo.lineas.push(...lineas);
     this.balanzaAbierta = false;
     this.focoLector();
+  }
+
+  private verificarApertura(): void {
+    this.api.aperturaActual().subscribe({
+      next: (r) => {
+        if (r.abierta) {
+          this.aperturaPendiente = false;
+          return;
+        }
+        this.aperturaPendiente = true;
+        this.errorApertura = '';
+        if (r.ultimoCierre.length > 0) {
+          this.lineasApertura = r.ultimoCierre.map((l) => ({ idMetodoPago: l.idMetodoPago, importe: Number(l.importe) || 0 }));
+        } else {
+          const primero = this.mediosPago[0]?.id ?? 0;
+          this.lineasApertura = primero ? [{ idMetodoPago: primero, importe: 0 }] : [];
+        }
+      },
+      error: () => { /* sin conexión sigue */ }
+    });
+  }
+
+  agregarLineaApertura(): void {
+    const usados = new Set(this.lineasApertura.map((l) => l.idMetodoPago));
+    const libre = this.mediosPago.find((m) => !usados.has(m.id)) ?? this.mediosPago[0];
+    if (!libre) return;
+    this.lineasApertura = [...this.lineasApertura, { idMetodoPago: libre.id, importe: 0 }];
+  }
+
+  quitarLineaApertura(i: number): void {
+    this.lineasApertura = this.lineasApertura.filter((_, idx) => idx !== i);
+  }
+
+  confirmarApertura(): void {
+    if (this.abriendoCaja) return;
+    const lineas = this.lineasApertura
+      .filter((l) => l.idMetodoPago > 0)
+      .map((l) => ({ idMetodoPago: Number(l.idMetodoPago), importe: Number(l.importe) || 0 }));
+    if (lineas.length === 0 && this.mediosPago[0]) {
+      lineas.push({ idMetodoPago: this.mediosPago[0].id, importe: 0 });
+    }
+    this.abriendoCaja = true;
+    this.errorApertura = '';
+    this.api.abrirCaja(lineas).subscribe({
+      next: () => {
+        this.abriendoCaja = false;
+        this.aperturaPendiente = false;
+        this.toast = 'Caja abierta.';
+      },
+      error: (err) => {
+        this.abriendoCaja = false;
+        this.errorApertura = typeof err.error === 'string' ? err.error : 'No se pudo abrir la caja.';
+      }
+    });
   }
 
   cerrarBalanza(): void {
@@ -1056,7 +1248,10 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   private descontarStockLocal(items: ItemVenta[]): void {
     for (const item of items) {
       const p = this.productos.find((x) => x.id === item.idProducto);
-      if (p && !p.productoSector) p.cantidad = Math.max(0, p.cantidad - item.cantidad);
+      if (!p || p.productoSector) continue;
+      p.cantidad = Math.max(0, p.cantidad - item.cantidad);
+      const t = item.idTalleProducto ? p.talles?.find((x) => x.id === item.idTalleProducto) : undefined;
+      if (t) t.cantidad = Math.max(0, t.cantidad - item.cantidad);
     }
   }
 
@@ -1238,7 +1433,9 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
       nombre: l.nombre,
       cantidad: Number(l.cantidad),
       precioUnitario: Number(l.precioUnitario),
-      porKilo: !!l.porKilo
+      porKilo: !!l.porKilo,
+      idTalleProducto: l.idTalleProducto ?? 0,
+      talle: l.talle ?? ''
     }));
   }
 

@@ -128,6 +128,14 @@ public static class ServicioAbono
         local.EstadoAbono = string.IsNullOrEmpty(abono.EstadoAnterior) ? AlDia : abono.EstadoAnterior;
     }
 
+    public const int DiasConciliacion = 3;
+
+    /// <summary>Pago único por Mercado Pago que sigue sin aviso. Se le pregunta a Mercado Pago por si el webhook no llegó.</summary>
+    public static bool EsperaPagoMp(Abono abono, DateTimeOffset ahora) =>
+        abono.Estado == Abono.Pendiente
+        && abono.Origen is Abono.OrigenMp or Abono.OrigenGestion
+        && abono.FechaCreacion > ahora.AddDays(-DiasConciliacion);
+
     public static void ValidarPagoMp(string estado, string moneda, decimal importe, decimal? esperado = null)
     {
         if (estado != "approved")

@@ -42,7 +42,7 @@ Estados: **sí** · **no** · **parcial** (hay código, no cierra la tarjeta).
 | 26 | 03 | [Admin: alta de locales](03-admin-alta-locales.md) | sí | Listado, alta con dueño nuevo, vencimiento, canal de pago, teléfono de ventas, baja del local y total del mes |
 | 27 | 04 | [Dueño: contratar otro local](04-dueno-contratar-local.md) | sí | Aunque el primero siga en prueba. El nuevo nace pendiente, sin trial, y no opera hasta el pago |
 | 28 | 28 | [Landing](28-landing.md) | sí | Inicio público con el recorrido, precio, contacto de ventas y términos. Ruta lazy |
-| 29 | 21 | [Pasarela pagos QR MP](21-pasarela-pagos-qr.md) | sí | Probada en el mostrador con QR. Point y el QR impreso quedan en el producto |
+| 29 | 21 | [Pasarela pagos QR MP](21-pasarela-pagos-qr.md) | sí | Probada en el mostrador con QR. Point Smart (N950) se elige de la lista de la cuenta conectada y se pasa a PDV al guardar; el QR impreso queda en el producto |
 | 30 | 30 | [Mantenimiento y 404](30-mantenimiento-y-404.md) | sí | Página estática si Kestrel no responde. El 404 de una ruta lo muestra Angular. Sin test de dominio: no hay regla nueva |
 | 31 | 32 | [Teclado de la caja](32-teclado-caja.md) | sí | Foco al lector al volver y tras 10 s. Enter y + como en el escritorio. Sin test de dominio: es foco, no hay regla nueva |
 | 32 | 31 | [Iconos](31-iconos.md) | sí | Barra y Configuración. Mercado Pago: check verde y «Conectar otra cuenta» |
@@ -106,9 +106,13 @@ Estados: **sí** · **no** · **parcial** (hay código, no cierra la tarjeta).
 | 91 | 90 | [Tienda: tiempo de preparación](90-tienda-tiempo-preparacion.md) | sí | Default en minutos (0 = no mostrar ni precargar). Comprador lo ve aproximado en el carrito. Panel: «Avisar en X min» por wa.me sin cambiar estado ni guardar. Requiere migración `TiempoPreparacion` |
 | 92 | 91 | [SEO: tiendas en Google y landing](91-seo-tiendas-y-landing.md) | sí | Sitemap de tiendas y fichas; Googlebot/Bingbot al HTML de Open Graph; copy de punto de venta / gestor de stock; `og:image` y meta en SPA. Requiere migración `SitemapTiendas` |
 | 93 | 92 | [Tienda: políticas de devolución](92-tienda-politicas-devolucion.md) | sí | Texto opcional en Configuración; link en el pie; página `/tienda/{alias}/devoluciones`. Requiere migración `PoliticasDevolucionTienda` |
+| 94 | 93 | [Indumentaria: talles](93-indumentaria-talles.md) | sí | Tilde en el producto, tipo de talle (ropa, calzado ARG/EUR/US, pantalón, libre), stock y código opcional por talle. Caja (selector y código de talle, también sin conexión) y tienda (chips, carrito, reserva y entrega) venden por talle. Precio único. Sin color. Requiere migración `IndumentariaTalles` |
 
 ## Log
 
+- 2026-12-20 · 21 Pasarela de pagos · ajuste · El lector Point ya no se tipea: se elige de la lista de la cuenta de Mercado Pago conectada (`GET /terminals/v1/list`, serial + modo), se valida que sea de esa cuenta y al guardar se pasa a PDV (`PATCH /terminals/v1/setup`) si no lo está. Tests xUnit del dominio
+- 2026-12-20 · 93 Indumentaria: talles · sí · Tilde Indumentaria con tipo de talle precargado y grilla editable; stock = suma de talles, código opcional único por talle. Caja con selector (código de talle directo; sin conexión incluida), tienda con chips y carrito por talle, reserva y entrega por talle, oferta cross-talle. 1105 tests xUnit. Probado en Docker local (alta, ajuste, venta, anulación, pedido, entrega, edición de grilla). Requiere migración `IndumentariaTalles` en producción: build local listo, sin desplegar
+- 2026-12-20 · 93 Indumentaria: talles · no · Alta de tarjeta. Producto con talles hijos (`TallesProducto`), stock = suma, código de barras opcional por talle, precio único. Caja con selector de talle, tienda con chips, reserva y entrega por talle. Color, precio por talle y recepción por talle fuera de v1
 - 2026-12-14 · 92 Tienda: políticas de devolución · sí · `Local.PoliticasDevolucion`, config, pie y `/tienda/{alias}/devoluciones` con disclaimer. Tests xUnit. Migración `PoliticasDevolucionTienda`
 - 2026-12-14 · 92 Tienda: políticas de devolución · no · Alta de tarjeta. Texto opcional del local; pie y página pública con disclaimer. Plan en `plans/plan-92-tienda-politicas-devolucion.md`
 - 2026-12-09 · 91 SEO: tiendas en Google y landing · sí · `tiendas_sitemap`, sitemap con tiendas/fichas (tope), HTML para Googlebot/Bingbot en tienda y producto (sin meta refresh), landing/FAQs, `og:image`, meta en SPA. Tests xUnit. Migración `SitemapTiendas`

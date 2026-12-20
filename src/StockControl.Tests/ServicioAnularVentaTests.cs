@@ -78,4 +78,23 @@ public class ServicioAnularVentaTests
         Assert.Throws<ErrorNegocio>(() => ServicioAnularVenta.Anular(venta, [prod]));
         Assert.Equal(8, prod.Cantidad);
     }
+
+    [Fact]
+    public void Anular_marca_la_venta_y_no_permite_anular_dos_veces()
+    {
+        var prod = Comun();
+        var venta = new InformeVenta
+        {
+            NroCaja = 1,
+            Detalles = [new InformeVentaDetalle { IdProducto = 1, Codigo = "779", Nombre = "Coca", Cantidad = 2 }]
+        };
+
+        ServicioAnularVenta.Anular(venta, [prod], "lautaro");
+
+        Assert.True(venta.Anulada);
+        Assert.Equal("lautaro", venta.UsuarioAnulacion);
+        Assert.NotNull(venta.FechaAnulacion);
+        Assert.Throws<ErrorNegocio>(() => ServicioAnularVenta.Anular(venta, [prod], "lautaro"));
+        Assert.Equal(10, prod.Cantidad);
+    }
 }

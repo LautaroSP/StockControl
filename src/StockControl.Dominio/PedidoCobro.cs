@@ -8,6 +8,9 @@ public class ItemCarrito
     public decimal Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }
     public bool PorKilo { get; set; }
+    /// <summary>0 si el producto no es de indumentaria.</summary>
+    public int IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 }
 
 public class LineaVenta : ILineaVendida
@@ -25,6 +28,9 @@ public class LineaVenta : ILineaVendida
     public decimal AhorroDescuento { get; set; }
     public decimal AhorroCombo { get; set; }
     public string NombreCombo { get; set; } = "";
+    /// <summary>0 si no es de indumentaria.</summary>
+    public int IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 }
 
 public class PedidoCobro
@@ -38,6 +44,8 @@ public class PedidoCobro
     public bool DesdeSinConexion { get; init; }
     /// <summary>Unidades apartadas por pedidos de la tienda: con stock rígido no se venden en caja.</summary>
     public IReadOnlyDictionary<int, decimal> Reservado { get; init; } = new Dictionary<int, decimal>();
+    /// <summary>Lo mismo, por talle (clave: Id de TalleProducto).</summary>
+    public IReadOnlyDictionary<int, decimal> ReservadoPorTalle { get; init; } = new Dictionary<int, decimal>();
     public string MetodoPago { get; init; } = "Efectivo";
     public IReadOnlyList<Oferta> Ofertas { get; init; } = [];
     public IReadOnlyList<OfertaCombo> Combos { get; init; } = [];
@@ -54,6 +62,7 @@ public class ResultadoCobro
     public decimal Descuento { get; set; }
     public decimal DescuentoMedio { get; set; }
     public int DescuentoMedioPorcentaje { get; set; }
+    public int RecargoMedioPorcentaje { get; set; }
     public string PrecioCosto { get; set; } = "NO";
     /// <summary>El stock rígido habría rechazado esta venta (solo se marca si vino sin conexión).</summary>
     public bool StockEnConflicto { get; set; }

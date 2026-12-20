@@ -18,6 +18,8 @@ public class InformeVentaDetalle : ILineaVendida
     public decimal AhorroDescuento { get; set; }
     public decimal AhorroCombo { get; set; }
     public string NombreCombo { get; set; } = "";
+    public int? IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 
     public static InformeVentaDetalle Desde(LineaVenta l, int idLocal) => new()
     {
@@ -34,6 +36,8 @@ public class InformeVentaDetalle : ILineaVendida
         AhorroOferta = l.AhorroOferta,
         AhorroDescuento = l.AhorroDescuento,
         AhorroCombo = l.AhorroCombo,
-        NombreCombo = l.NombreCombo
+        NombreCombo = l.NombreCombo,
+        IdTalleProducto = l.IdTalleProducto > 0 ? l.IdTalleProducto : null,
+        Talle = l.Talle ?? ""
     };
 }

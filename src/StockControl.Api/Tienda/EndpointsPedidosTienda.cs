@@ -34,7 +34,7 @@ public static class EndpointsPedidosTienda
             var items = Items(carrito.Items);
             var cotizacion = ServicioPedidosTienda.Cotizar(
                 local.IdLocal, items, await Productos(db, items), await ReservasTienda.DelLocal(db, local.IdLocal), await StockRigido(db),
-                await OfertasTienda(db, local.IdLocal, ahora), DiaArgentina.Hoy(ahora));
+                await OfertasTienda(db, local.IdLocal, ahora), DiaArgentina.Hoy(ahora), await ReservasTienda.PorTalle(db, local.IdLocal));
             var desglose = ServicioGestionTienda.Desglose(local, cotizacion.Total);
             var comprador = new { gestion = desglose.ACargoComprador ? desglose.Gestion : 0, total = desglose.Total };
             var km = await Kilometros(rutas, local, carrito.Latitud, carrito.Longitud, cancelar);
@@ -45,7 +45,8 @@ public static class EndpointsPedidosTienda
                 {
                     idProducto = l.IdProducto, nombre = l.Nombre, cantidad = l.Cantidad,
                     precioUnitario = l.PrecioUnitario, subTotal = l.SubTotal, maximo = l.Maximo,
-                    precioLista = l.PrecioLista, oferta = l.Oferta, ahorro = l.Ahorro
+                    precioLista = l.PrecioLista, oferta = l.Oferta, ahorro = l.Ahorro,
+                    idTalleProducto = l.IdTalleProducto, talle = l.Talle
                 }),
                 noDisponibles = cotizacion.NoDisponibles,
                 total = cotizacion.Total,
@@ -99,7 +100,7 @@ public static class EndpointsPedidosTienda
                 new DatosComprador(pedido.Nombre, pedido.Telefono, pedido.Email),
                 items, await Productos(db, items), await ReservasTienda.DelLocal(db, local.IdLocal), await StockRigido(db), medio, gestionVencida,
                 new DatosEnvio(pedido.Modalidad, pedido.DireccionEnvio, pedido.Latitud, pedido.Longitud, km),
-                await OfertasTienda(db, local.IdLocal, ahoraPedido), pedido.PedidoMinimoVisto);
+                await OfertasTienda(db, local.IdLocal, ahoraPedido), pedido.PedidoMinimoVisto, await ReservasTienda.PorTalle(db, local.IdLocal));
             db.PedidosTienda.Add(creado.Pedido);
             await db.SaveChangesAsync();
             MensajePush? push = null;
@@ -173,9 +174,10 @@ public static class EndpointsPedidosTienda
             lineas = pedido.Lineas.OrderBy(l => l.Id).Select(l => new
             {
                 nombre = l.Nombre, cantidad = l.Cantidad, precioUnitario = l.PrecioUnitario, subTotal = l.SubTotal,
-                precioLista = l.PrecioLista > 0 ? l.PrecioLista : l.PrecioUnitario, oferta = l.Oferta, ahorro = l.Ahorro
+                precioLista = l.PrecioLista > 0 ? l.PrecioLista : l.PrecioUnitario, oferta = l.Oferta, ahorro = l.Ahorro,
+                idTalleProducto = l.IdTalleProducto, talle = l.Talle
             }),
-            local = new { nombre = local.Nombre, direccion = local.Direccion, horario = local.Horario, whatsApp = local.WhatsApp, correo = local.Correo, instagram = local.Instagram, colorMarca = local.ColorMarca, colorFondo = local.ColorFondo, colorFicha = local.ColorFicha, logo = local.LogoTienda, textoClaro = ServicioPaletaTienda.TextoClaro(local.ColorFondo), textoClaroFicha = ServicioPaletaTienda.TextoClaro(local.ColorFicha) }
+            local = new { nombre = local.Nombre, direccion = local.Direccion, horario = local.Horario, whatsApp = local.WhatsApp, correo = local.Correo, instagram = local.Instagram, colorMarca = local.ColorMarca, colorFondo = local.ColorFondo, colorFicha = local.ColorFicha, logo = local.LogoTienda, textoClaro = ServicioPaletaTienda.TextoClaro(local.ColorFondo), textoClaroFicha = ServicioPaletaTienda.TextoClaro(local.ColorFicha), soloPaleta = ServicioPaletaTienda.UsaSoloPaleta(local) }
         });
     }
 
@@ -249,13 +251,13 @@ public static class EndpointsPedidosTienda
         var lista = items ?? [];
         if (lista.Count > ServicioPedidosTienda.MaximoLineas)
             throw new ErrorNegocio($"Un pedido admite hasta {ServicioPedidosTienda.MaximoLineas} productos distintos.");
-        return lista.Select(i => new ItemPedidoTienda(i.IdProducto, i.Cantidad)).ToList();
+        return lista.Select(i => new ItemPedidoTienda(i.IdProducto, i.Cantidad, i.IdTalleProducto)).ToList();
     }
 
     private static Task<List<Producto>> Productos(AppDbContext db, List<ItemPedidoTienda> items)
     {
         var ids = items.Select(i => i.IdProducto).Distinct().ToList();
-        return db.Productos.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync();
+        return db.Productos.AsNoTracking().Include(p => p.Talles).Where(p => ids.Contains(p.Id)).ToListAsync();
     }
 
     private static Task<List<Oferta>> OfertasTienda(AppDbContext db, int idLocal, DateTimeOffset ahora) =>

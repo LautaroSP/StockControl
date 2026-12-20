@@ -57,4 +57,7 @@ public class LineaPedidoTienda
     public decimal PrecioLista { get; set; }
     public string? Oferta { get; set; }
     public decimal Ahorro { get; set; }
+    /// <summary>Null si el producto no es de indumentaria.</summary>
+    public int? IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 }

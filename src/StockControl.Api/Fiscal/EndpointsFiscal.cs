@@ -91,7 +91,7 @@ public static class EndpointsFiscal
     {
         if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
         if (!Permisos.PuedeFacturar(sesion.Rol ?? "")) return Results.Forbid();
-        var ventas = await db.InformeVenta.AsNoTracking().Where(v => v.IdCierre == idCierre)
+        var ventas = await db.InformeVenta.AsNoTracking().Where(v => !v.Anulada && v.IdCierre == idCierre)
             .Select(v => new { v.IdInformeVenta, v.Total }).Take(TopePagina * 10).ToListAsync();
         var ids = ventas.Select(v => v.IdInformeVenta).ToList();
         var facturadas = await db.ComprobantesFiscalesVentas.AsNoTracking()

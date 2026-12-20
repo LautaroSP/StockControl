@@ -383,4 +383,45 @@ public class ServicioAbonoTests
 
         Assert.Equal(ServicioAbono.PrecioMensual, ServicioAbono.TotalDelMes(estados));
     }
+
+    [Theory]
+    [InlineData(Abono.OrigenMp)]
+    [InlineData(Abono.OrigenGestion)]
+    public void Pago_unico_pendiente_y_reciente_se_concilia(string origen)
+    {
+        var abono = new Abono { Estado = Abono.Pendiente, Origen = origen, FechaCreacion = Ahora.AddHours(-2) };
+
+        Assert.True(ServicioAbono.EsperaPagoMp(abono, Ahora));
+    }
+
+    [Fact]
+    public void Abono_aprobado_no_se_concilia()
+    {
+        var abono = new Abono { Estado = Abono.Aprobado, Origen = Abono.OrigenMp, FechaCreacion = Ahora.AddHours(-2) };
+
+        Assert.False(ServicioAbono.EsperaPagoMp(abono, Ahora));
+    }
+
+    [Theory]
+    [InlineData(Abono.OrigenAdmin)]
+    [InlineData(Abono.OrigenDebito)]
+    public void Abono_sin_pago_unico_de_mercado_pago_no_se_concilia(string origen)
+    {
+        var abono = new Abono { Estado = Abono.Pendiente, Origen = origen, FechaCreacion = Ahora.AddHours(-2) };
+
+        Assert.False(ServicioAbono.EsperaPagoMp(abono, Ahora));
+    }
+
+    [Fact]
+    public void Abono_pendiente_viejo_deja_de_conciliarse()
+    {
+        var abono = new Abono
+        {
+            Estado = Abono.Pendiente,
+            Origen = Abono.OrigenMp,
+            FechaCreacion = Ahora.AddDays(-ServicioAbono.DiasConciliacion - 1)
+        };
+
+        Assert.False(ServicioAbono.EsperaPagoMp(abono, Ahora));
+    }
 }

@@ -111,7 +111,7 @@ public static class OperacionesFiscales
     private static async Task<List<InformeVenta>> VentasDeLaCaja(
         AppDbContext db, int idCierre, IReadOnlyCollection<int>? idsVentas, CancellationToken ct)
     {
-        var consulta = db.InformeVenta.Where(v => v.IdCierre == idCierre);
+        var consulta = db.InformeVenta.Where(v => !v.Anulada && v.IdCierre == idCierre);
         if (idsVentas is { Count: > 0 })
             consulta = consulta.Where(v => idsVentas.Contains(v.IdInformeVenta));
         return await consulta.OrderBy(v => v.IdInformeVenta).ToListAsync(ct);

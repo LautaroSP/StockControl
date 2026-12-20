@@ -1247,6 +1247,12 @@ html.tema-suave .reel-track {
 }
 
 @media print {
+  html, body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
   html, body, .app, .main {
     background: #fff !important;
     color: #000 !important;
@@ -1262,13 +1268,18 @@ html.tema-suave .reel-track {
   }
   section.panel.constancia-print,
   section.panel.constancia-print * { color: #000 !important; }
-  .app { display: block; height: auto; overflow: visible; }
-  .main { overflow: visible; padding: 0; }
+  .app { display: block; height: auto !important; min-height: 0 !important; overflow: visible; }
+  .main { height: auto !important; min-height: 0 !important; overflow: visible; padding: 0; }
   .ticket-print {
     display: block !important;
     background: #fff !important;
     color: #000 !important;
+    height: auto !important;
+    break-inside: avoid;
   }
+  .ticket-pos58 { width: 100%; max-width: 54mm; }
+  .ticket-pos80 { width: 100%; max-width: 74mm; }
+  :has(> .ticket-print) > :not(.ticket-print) { display: none !important; }
   .carteles-print, .orden-print { display: block !important; }
   :has(> .orden-print) > :not(.orden-print) { display: none !important; }
   .qr-tienda-print {

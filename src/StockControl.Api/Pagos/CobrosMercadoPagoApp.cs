@@ -183,16 +183,55 @@ public static class CobrosMercadoPagoApp
         await db.SaveChangesAsync();
     }
 
-    public static async Task GuardarLector(AppDbContext db, int idLocal, int nroCaja, string idLector)
+    public static async Task<IReadOnlyList<TerminalMercadoPago>> ListarLectores(
+        AppDbContext db,
+        ClienteMercadoPagoLocal mp,
+        IDataProtector protector,
+        IConfiguration config,
+        int idLocal)
     {
+        var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal)
+            ?? throw new ErrorNegocio("Este local no tiene Mercado Pago conectado.");
+        var token = await TokenVigente(db, mp, protector, config, cuenta);
+        return await mp.ListarLectores(token);
+    }
+
+    /// <summary>Valida que el lector sea de la cuenta conectada y lo pasa a PDV si hace falta. Devuelve si hubo que activarlo.</summary>
+    public static async Task<bool> GuardarLector(
+        AppDbContext db,
+        ClienteMercadoPagoLocal mp,
+        IDataProtector protector,
+        IConfiguration config,
+        int idLocal,
+        int nroCaja,
+        string idLector)
+    {
+        var elegido = idLector.Trim();
+        var activado = false;
+        if (elegido.Length > 0)
+        {
+            var cuenta = await db.CuentasMercadoPago.FirstOrDefaultAsync(c => c.IdLocal == idLocal)
+                ?? throw new ErrorNegocio("Este local no tiene Mercado Pago conectado.");
+            var token = await TokenVigente(db, mp, protector, config, cuenta);
+            var lectores = await mp.ListarLectores(token);
+            ServicioCobroMercadoPago.ValidarLectorDeLaCuenta(lectores.Select(l => l.Id).ToList(), elegido);
+            var lector = lectores.First(l => string.Equals(l.Id, elegido, StringComparison.OrdinalIgnoreCase));
+            elegido = lector.Id;
+            if (ServicioCobroMercadoPago.HayQuePasarAPdv(lector.Modo))
+            {
+                await mp.ActivarModoPdv(token, lector.Id);
+                activado = true;
+            }
+        }
         var puesto = await db.PuestosMercadoPago.FirstOrDefaultAsync(p => p.NroCaja == nroCaja);
         if (puesto == null)
         {
             puesto = new PuestoMercadoPago { IdLocal = idLocal, NroCaja = nroCaja };
             db.PuestosMercadoPago.Add(puesto);
         }
-        puesto.IdLector = idLector.Trim();
+        puesto.IdLector = elegido;
         await db.SaveChangesAsync();
+        return activado;
     }
 
     public static async Task<string> TokenVigente(
@@ -262,7 +301,7 @@ public static class CobrosMercadoPagoApp
         }
         var pedido = JsonSerializer.Deserialize<PedidoGuardado>(cobro.PedidoJson, Json)
             ?? throw new ErrorNegocio("El cobro no tiene el carrito.");
-        var productos = await db.Productos.IgnoreQueryFilters().Where(p => p.IdLocal == cobro.IdLocal).ToListAsync();
+        var productos = await db.Productos.IgnoreQueryFilters().Include(p => p.Talles).Where(p => p.IdLocal == cobro.IdLocal).ToListAsync();
         var rigido = (await db.Configuracion.IgnoreQueryFilters()
             .FirstOrDefaultAsync(c => c.IdLocal == cobro.IdLocal && c.Clave == "StockRigido"))?.Valor == "1";
         var hoy = DiaArgentina.Hoy();
@@ -278,8 +317,10 @@ public static class CobrosMercadoPagoApp
             CobrarAlCosto = pedido.CobrarAlCosto,
             StockRigido = rigido,
             Reservado = await ReservasTienda.DelLocal(db, cobro.IdLocal),
+            ReservadoPorTalle = await ReservasTienda.PorTalle(db, cobro.IdLocal),
             MetodoPago = "Mercado Pago"
         });
+        ServicioDescuentoMedio.AplicarRecargoGuardado(resultado, pedido.RecargoMedioPorcentaje);
         ServicioDescuentoMedio.AplicarGuardado(resultado, pedido.DescuentoMedioPorcentaje);
         var venta = await RegistrarVenta.Guardar(db, cobro.IdLocal, cobro.IdUsuario, cobro.NroCaja, resultado, pedido.Pagos);
         if (pedido.IdPedidoEspera is int idEspera)
@@ -288,6 +329,8 @@ public static class CobrosMercadoPagoApp
                 .ExecuteDeleteAsync();
         var restas = StockEnBase.Tomar(db.ChangeTracker.Entries<Producto>());
         await StockEnBase.Restar(db, cobro.IdLocal, restas);
+        var restasTalles = StockEnBase.TomarTalles(db.ChangeTracker.Entries<TalleProducto>());
+        await StockEnBase.RestarTalles(db, cobro.IdLocal, restasTalles);
         await db.SaveChangesAsync();
         cobro.IdInformeVenta = venta.IdInformeVenta;
         await db.SaveChangesAsync();

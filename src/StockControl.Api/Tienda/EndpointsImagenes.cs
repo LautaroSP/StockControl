@@ -210,7 +210,7 @@ public static class EndpointsImagenes
     }
 
     /// <summary>Una imagen propia idéntica puede estar en otro producto del local: el archivo se borra solo si nadie más lo usa.</summary>
-    private static async Task LiberarPropia(AppDbContext db, AlmacenImagenes almacen, ImagenProducto imagen)
+    public static async Task LiberarPropia(AppDbContext db, AlmacenImagenes almacen, ImagenProducto imagen)
     {
         if (imagen.Origen != ServicioImagenesTienda.OrigenPropia) return;
         var enUso = await db.ImagenesProducto.AsNoTracking()

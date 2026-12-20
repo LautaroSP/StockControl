@@ -33,7 +33,7 @@ const ESTADOS: Record<PedidoTiendaDto['estado'], string> = {
       <div class="tienda" [class.tienda-marca]="!!propio(p.local.colorMarca)" [class.tienda-fondo]="!!propio(p.local.colorFondo)" [style.--acento]="propio(p.local.colorMarca)" [style.--fondo]="propio(p.local.colorFondo)" [style.--tinta]="propio(p.local.colorFondo) ? tinta(p.local) : null">
         <header class="tienda-cabecera">
           <h1>{{ p.local.nombre }}</h1>
-          <sc-tema [fijo]="false" />
+          @if (!pedido?.local?.soloPaleta) { <sc-tema [fijo]="false" /> }
         </header>
         <a class="btn" [routerLink]="['/tienda', alias]">Volver a la tienda</a>
 
@@ -44,7 +44,7 @@ const ESTADOS: Record<PedidoTiendaDto['estado'], string> = {
           <ul class="carrito-lineas">
             @for (l of p.lineas; track $index) {
               <li>
-                <span class="carrito-nombre">{{ l.cantidad }} × {{ l.nombre }}</span>
+                <span class="carrito-nombre">{{ l.cantidad }} × {{ l.nombre }}@if (l.talle) { <span class="meta">· {{ l.talle }}</span> }</span>
                 <span class="carrito-importe">
                   @if (l.ahorro > 0) { <s class="precio-tachado">{{ precio(l.precioLista * l.cantidad) }}</s> }
                   {{ precio(l.subTotal) }}
@@ -165,7 +165,7 @@ export class PedidoTiendaComponent implements OnInit, OnDestroy {
   readonly tinta = tintaDe;
 
   propio(color: string | null): string | null {
-    return colorSiClaro(this.tema.tema(), color);
+    return colorSiClaro(this.tema.tema(), color, !!this.pedido?.local?.soloPaleta);
   }
   private codigo = '';
   private reintento?: ReturnType<typeof setTimeout>;
@@ -235,7 +235,7 @@ export class PedidoTiendaComponent implements OnInit, OnDestroy {
   }
 
   whatsApp(p: PedidoTiendaDto): string {
-    const productos = p.lineas.map((l) => `${l.cantidad} × ${l.nombre}`).join('\n');
+    const productos = p.lineas.map((l) => `${l.cantidad} × ${l.nombre}${l.talle ? ' · ' + l.talle : ''}`).join('\n');
     const pago = p.transferencia ? `\nTe transferí ${this.precio(p.total)}. Te mando el comprobante.` : '';
     const texto = `Hola, soy ${p.nombre}. Hice el pedido N° ${p.numero} en la tienda:\n${productos}\nTotal ${this.precio(p.total)}${pago}\n${location.href}`;
     return `https://wa.me/${p.local.whatsApp}?text=${encodeURIComponent(texto)}`;

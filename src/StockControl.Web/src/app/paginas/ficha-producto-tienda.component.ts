@@ -31,7 +31,7 @@ import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda'
                 <sc-icono nombre="carrito" /> {{ precio(totalCarrito) }}
               </button>
             }
-            <sc-tema [fijo]="false" />
+            @if (!tienda.soloPaleta) { <sc-tema [fijo]="false" /> }
           </div>
         </header>
 
@@ -69,6 +69,14 @@ import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda'
               }
               <p><span [class]="p.hayStock ? 'badge' : 'badge badge-vencido'">{{ p.hayStock ? 'Hay stock' : 'Sin stock' }}</span></p>
               @if (p.descripcion) { <p class="tienda-ficha-descripcion">{{ p.descripcion }}</p> }
+              @if (p.esIndumentaria) {
+                <p class="meta">{{ p.etiquetaTalle || 'Talle' }}:</p>
+                <div class="row">
+                  @for (t of p.talles ?? []; track t.id) {
+                    <button class="btn" type="button" [class.btn-primary]="talleElegidoId === t.id" [disabled]="!t.hayStock" (click)="elegirTalle(t.id)">{{ t.talle }}</button>
+                  }
+                </div>
+              }
               @if (enCarrito > 0) {
                 <span class="row tienda-cantidad">
                   <button class="btn" type="button" aria-label="Restar" (click)="poner(enCarrito - 1)">−</button>
@@ -76,7 +84,7 @@ import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda'
                   <button class="btn" type="button" aria-label="Sumar" [disabled]="enCarrito >= maximo" (click)="poner(enCarrito + 1)">+</button>
                 </span>
               } @else {
-                <button class="btn btn-primary" type="button" [disabled]="!p.hayStock" (click)="poner(1)">Agregar</button>
+                <button class="btn btn-primary" type="button" [disabled]="!p.hayStock || (p.esIndumentaria && talleElegidoId === null)" (click)="poner(1)">Agregar</button>
               }
               <sc-contacto-tienda
                 class="tienda-ficha-consulta"
@@ -103,7 +111,7 @@ import { descripcionProducto, ponerDescripcion } from '../servicios/meta-tienda'
             [minutosPreparacion]="t.minutosPreparacion"
             [abierto]="carritoAbierto"
             (abiertoChange)="carritoAbierto = $event"
-            (cambiar)="cambiarLinea($event.idProducto, $event.cantidad)"
+            (cambiar)="cambiarLinea($event.idProducto, $event.cantidad, $event.idTalleProducto)"
           />
         }
       </div>
@@ -129,6 +137,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
   error = '';
   elegida = 0;
   enCarrito = 0;
+  talleElegidoId: number | null = null;
   unidades = 0;
   cotizacion: CotizacionTiendaDto | null = null;
   carritoAbierto = !window.matchMedia('(max-width: 800px)').matches;
@@ -192,7 +201,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
   }
 
   propio(color: string | null): string | null {
-    return colorSiClaro(this.tema.tema(), color);
+    return colorSiClaro(this.tema.tema(), color, !!this.tienda?.soloPaleta);
   }
 
   get totalCarrito(): number {
@@ -207,15 +216,26 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
     return this.api.urlImagenTienda(this.alias, idImagen);
   }
 
-  poner(cantidad: number): void {
-    if (!this.producto) return;
-    this.carrito.poner(this.alias, this.producto.id, cantidad);
+  elegirTalle(idTalle: number): void {
+    this.talleElegidoId = idTalle;
     this.leerCarrito();
   }
 
-  cambiarLinea(idProducto: number, cantidad: number): void {
-    this.carrito.poner(this.alias, idProducto, cantidad);
+  poner(cantidad: number): void {
+    if (!this.producto) return;
+    this.carrito.poner(this.alias, this.producto.id, cantidad, this.producto.esIndumentaria ? this.talleElegidoId : null);
     this.leerCarrito();
+  }
+
+  cambiarLinea(idProducto: number, cantidad: number, idTalleProducto?: number | null): void {
+    this.carrito.poner(this.alias, idProducto, cantidad, idTalleProducto ?? null);
+    this.leerCarrito();
+  }
+
+  private cantidadDeEste(items: { idProducto: number; cantidad: number; idTalleProducto?: number | null }[]): number {
+    if (!this.producto) return 0;
+    const idTalle = this.producto.esIndumentaria ? this.talleElegidoId : null;
+    return items.find((i) => i.idProducto === this.producto!.id && (i.idTalleProducto ?? null) === idTalle)?.cantidad ?? 0;
   }
 
   precio(n: number): string {
@@ -224,7 +244,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
 
   private leerCarrito(): void {
     const items = this.carrito.items(this.alias);
-    this.enCarrito = items.find((i) => i.idProducto === this.producto?.id)?.cantidad ?? 0;
+    this.enCarrito = this.cantidadDeEste(items);
     this.unidades = items.reduce((total, i) => total + i.cantidad, 0);
     if (items.length === 0) {
       this.cotizacion = null;
@@ -234,7 +254,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
       next: (c) => {
         c.noDisponibles.forEach((id) => this.carrito.sacar(this.alias, id));
         const quedan = this.carrito.items(this.alias);
-        this.enCarrito = quedan.find((i) => i.idProducto === this.producto?.id)?.cantidad ?? 0;
+        this.enCarrito = this.cantidadDeEste(quedan);
         this.unidades = quedan.reduce((total, i) => total + i.cantidad, 0);
         this.cotizacion = c;
       }

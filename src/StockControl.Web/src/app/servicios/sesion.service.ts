@@ -20,6 +20,8 @@ export interface LineaCarritoPendiente {
   generico: boolean;
   porKilo?: boolean;
   precioAnterior?: number | null;
+  idTalleProducto?: number;
+  talle?: string;
 }
 
 export interface CarritoCaja {

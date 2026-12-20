@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<UsuarioLocal> UsuarioLocales => Set<UsuarioLocal>();
     public DbSet<Producto> Productos => Set<Producto>();
+    public DbSet<TalleProducto> TallesProducto => Set<TalleProducto>();
     public DbSet<GrupoProductos> GrupoProductos => Set<GrupoProductos>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<MetodoPago> MetodosPago => Set<MetodoPago>();
@@ -67,6 +68,8 @@ public class AppDbContext : DbContext
     public DbSet<ConfiguracionFiscal> ConfiguracionesFiscales => Set<ConfiguracionFiscal>();
     public DbSet<ComprobanteFiscal> ComprobantesFiscales => Set<ComprobanteFiscal>();
     public DbSet<ComprobanteFiscalVenta> ComprobantesFiscalesVentas => Set<ComprobanteFiscalVenta>();
+    public DbSet<AperturaCaja> AperturasCaja => Set<AperturaCaja>();
+    public DbSet<FondoCajaLinea> FondosCajaLineas => Set<FondoCajaLinea>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -87,6 +90,9 @@ public class AppDbContext : DbContext
             e.Property(x => x.ColorMarca).HasMaxLength(ServicioPaletaTienda.Largo);
             e.Property(x => x.ColorFondo).HasMaxLength(ServicioPaletaTienda.Largo);
             e.Property(x => x.ColorFicha).HasMaxLength(ServicioPaletaTienda.Largo);
+            e.Property(x => x.SoloPaletaTienda).HasDefaultValue(true);
+            e.Property(x => x.UsaPreciosDolares).HasDefaultValue(false);
+            e.Property(x => x.CotizacionDolar).HasPrecision(14, 2).HasDefaultValue(0m);
             e.Property(x => x.LogoTienda).HasMaxLength(ServicioImagenesTienda.LargoMaximoArchivo);
             e.Property(x => x.BannerTienda).HasMaxLength(ServicioImagenesTienda.LargoMaximoArchivo);
             e.Property(x => x.AjusteBanner).HasMaxLength(20).HasDefaultValue(ServicioBannerTienda.Centrado);
@@ -156,14 +162,33 @@ public class AppDbContext : DbContext
             e.Property(x => x.Cantidad).HasPrecision(14, 3);
             e.Property(x => x.Costo).HasPrecision(14, 2);
             e.Property(x => x.Precio).HasPrecision(14, 2);
+            e.Property(x => x.EnDolares).HasDefaultValue(false);
+            e.Property(x => x.CostoUsd).HasPrecision(14, 2);
+            e.Property(x => x.PrecioUsd).HasPrecision(14, 2);
             e.Property(x => x.PrecioPorKilo).HasPrecision(14, 2);
             e.Property(x => x.ValorGanancia).HasPrecision(14, 2);
             e.Property(x => x.UsuarioModificacion).HasMaxLength(80);
             e.Property(x => x.Descripcion).HasMaxLength(500);
             e.Property(x => x.Destacado).HasDefaultValue(false);
+            e.Property(x => x.EsIndumentaria).HasDefaultValue(false);
+            e.Property(x => x.TipoTalle).HasMaxLength(20).HasDefaultValue("");
             e.HasIndex(x => new { x.IdLocal, x.Publicado });
             e.HasOne<Categoria>().WithMany().HasForeignKey(x => x.IdCategoria).OnDelete(DeleteBehavior.SetNull);
             e.Ignore(x => x.EsGenerico);
+            e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
+        });
+
+        model.Entity<TalleProducto>(e =>
+        {
+            e.ToTable("TallesProducto");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Talle).HasMaxLength(ServicioTalles.LargoMaximoTalle);
+            e.Property(x => x.Codigo).HasMaxLength(ServicioTalles.LargoMaximoCodigo).HasDefaultValue("");
+            e.Property(x => x.Cantidad).HasPrecision(14, 3);
+            e.HasIndex(x => new { x.IdLocal, x.Codigo }).IsUnique().HasFilter("\"Codigo\" <> ''");
+            e.HasIndex(x => new { x.IdProducto, x.Talle }).IsUnique();
+            e.HasOne<Producto>().WithMany(x => x.Talles).HasForeignKey(x => x.IdProducto).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
 
@@ -226,6 +251,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.DescuentoMedio).HasPrecision(14, 2);
             e.HasIndex(x => new { x.IdLocal, x.Fecha });
             e.Property(x => x.NotaRevision).HasMaxLength(200);
+            e.Property(x => x.Anulada).HasDefaultValue(false);
+            e.Property(x => x.UsuarioAnulacion).HasMaxLength(100);
             e.Property(x => x.EsTiendaOnline).HasDefaultValue(false);
             e.HasIndex(x => new { x.IdLocal, x.EsTiendaOnline, x.Fecha });
             e.HasIndex(x => new { x.IdLocal, x.IdVentaCliente }).IsUnique().HasFilter("\"IdVentaCliente\" IS NOT NULL");
@@ -267,6 +294,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.SubTotal).HasPrecision(14, 2);
             e.Property(x => x.Cantidad).HasPrecision(14, 3);
             e.Property(x => x.DescripcionOferta).HasMaxLength(20).HasDefaultValue("");
+            e.Property(x => x.Talle).HasMaxLength(ServicioTalles.LargoMaximoTalle).HasDefaultValue("");
             ConfigurarAhorros(e);
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
@@ -529,6 +557,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Nombre).HasMaxLength(200);
             e.Property(x => x.Cantidad).HasPrecision(14, 3);
             e.Property(x => x.PrecioUnitario).HasPrecision(14, 2);
+            e.Property(x => x.Talle).HasMaxLength(ServicioTalles.LargoMaximoTalle).HasDefaultValue("");
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
 
@@ -675,6 +704,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.Costo).HasPrecision(14, 2);
             e.Property(x => x.SubTotal).HasPrecision(14, 2);
             e.Property(x => x.DescripcionOferta).HasMaxLength(20);
+            e.Property(x => x.Talle).HasMaxLength(ServicioTalles.LargoMaximoTalle).HasDefaultValue("");
             ConfigurarAhorros(e);
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
@@ -775,6 +805,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.PrecioLista).HasPrecision(14, 2);
             e.Property(x => x.Oferta).HasMaxLength(60);
             e.Property(x => x.Ahorro).HasPrecision(14, 2).HasDefaultValue(0m);
+            e.Property(x => x.Talle).HasMaxLength(ServicioTalles.LargoMaximoTalle).HasDefaultValue("");
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
 
@@ -808,6 +839,29 @@ public class AppDbContext : DbContext
             e.Property(x => x.P256dh).HasMaxLength(200);
             e.Property(x => x.Auth).HasMaxLength(100);
             e.HasIndex(x => new { x.IdLocal, x.IdUsuario, x.Endpoint }).IsUnique();
+            e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
+        });
+
+        model.Entity<AperturaCaja>(e =>
+        {
+            e.ToTable("AperturasCaja");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.NombreUsuario).HasMaxLength(100);
+            e.HasIndex(x => new { x.IdLocal, x.NroCaja, x.IdCierre });
+            e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
+        });
+
+        model.Entity<FondoCajaLinea>(e =>
+        {
+            e.ToTable("FondosCajaLineas");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Tipo).HasMaxLength(20);
+            e.Property(x => x.DescripcionMetodoPago).HasMaxLength(80);
+            e.Property(x => x.Importe).HasPrecision(14, 2);
+            e.HasIndex(x => new { x.IdLocal, x.IdAperturaCaja });
+            e.HasIndex(x => new { x.IdLocal, x.IdCierre });
             e.HasQueryFilter(x => _sesion.IdLocal != null && x.IdLocal == _sesion.IdLocal);
         });
     }

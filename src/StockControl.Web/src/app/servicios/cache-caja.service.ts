@@ -79,12 +79,16 @@ export class CacheCajaService {
   }
 
   /** Baja el stock de la copia local para no vender de más en este puesto. Es informativo. */
-  async descontarStock(items: { idProducto: number; cantidad: number }[]): Promise<void> {
+  async descontarStock(items: { idProducto: number; cantidad: number; idTalleProducto?: number }[]): Promise<void> {
     const productos = await this.productos();
     for (const item of items) {
       const p = productos.find((x) => x.id === item.idProducto);
       if (!p || p.productoSector) continue;
       p.cantidad = Math.max(0, p.cantidad - item.cantidad);
+      if (item.idTalleProducto) {
+        const talle = p.talles?.find((t) => t.id === item.idTalleProducto);
+        if (talle) talle.cantidad = Math.max(0, talle.cantidad - item.cantidad);
+      }
       await this.poner('productos', p);
     }
   }

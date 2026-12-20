@@ -23,6 +23,14 @@ public class Producto
     public bool Destacado { get; set; }
     /// <summary>Texto plano opcional para la ficha de la tienda. Hasta ServicioCatalogoTienda.LargoMaximoDescripcion.</summary>
     public string? Descripcion { get; set; }
+    /// <summary>Se vende por talle: el stock es la suma de <see cref="Talles"/>.</summary>
+    public bool EsIndumentaria { get; set; }
+    /// <summary>ropa, calzado_arg, calzado_eur, calzado_us, pantalon o libre. Vacío si no es indumentaria.</summary>
+    public string TipoTalle { get; set; } = "";
+    public bool EnDolares { get; set; }
+    public decimal? CostoUsd { get; set; }
+    public decimal? PrecioUsd { get; set; }
+    public List<TalleProducto> Talles { get; set; } = new();
 
     public bool EsGenerico => Codigo.StartsWith("GENERIC-", StringComparison.OrdinalIgnoreCase);
 }

@@ -24,9 +24,22 @@ export function tintaDeFicha(color: { colorFicha: string | null; textoClaroFicha
   return color.textoClaroFicha ? '#ffffff' : '#1b241f';
 }
 
-/** En oscuro la tienda usa la paleta de TiendaCaja. */
-export function colorSiClaro(tema: 'claro' | 'oscuro', color: string | null): string | null {
-  return tema === 'oscuro' ? null : color;
+/** Colores que no se leen bien. Es aviso: el dueño puede guardarlos igual. */
+export function avisosColores(boton: string, fondo: string, ficha: string): string[] {
+  const avisos: string[] = [];
+  if (boton && contraste(boton, '#ffffff') < CONTRASTE) avisos.push('el texto blanco de los botones');
+  if (fondo && !seLee(fondo)) avisos.push('el texto sobre el fondo');
+  if (ficha && !seLee(ficha)) avisos.push('el texto de las fichas');
+  return avisos;
+}
+
+function seLee(fondo: string): boolean {
+  return contraste(fondo, '#ffffff') >= CONTRASTE || contraste(fondo, TINTA_OSCURA) >= CONTRASTE;
+}
+
+/** En oscuro la tienda usa la paleta de TiendaCaja, salvo que el local haya desactivado el modo oscuro. */
+export function colorSiClaro(tema: 'claro' | 'oscuro', color: string | null, soloPaleta = false): string | null {
+  return tema === 'oscuro' && !soloPaleta ? null : color;
 }
 
 function contraste(a: string, b: string): number {

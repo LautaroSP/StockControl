@@ -41,11 +41,15 @@ public class ServicioPaletaTiendaTests
     }
 
     [Fact]
-    public void Color_ilegible_con_texto_blanco_se_rechaza()
+    public void Colores_que_no_se_leen_se_guardan_igual()
     {
-        var error = Assert.Throws<ErrorNegocio>(() => ServicioPaletaTienda.Normalizar("#ffff00"));
+        var local = new Local();
 
-        Assert.Contains("no se lee", error.Message);
+        ServicioPaletaTienda.Asignar(local, "#ffff00", "#808080", "#808080");
+
+        Assert.Equal("#ffff00", local.ColorMarca);
+        Assert.Equal("#808080", local.ColorFondo);
+        Assert.Equal("#808080", local.ColorFicha);
     }
 
     [Fact]
@@ -72,15 +76,7 @@ public class ServicioPaletaTiendaTests
     [Fact]
     public void Fondo_oscuro_lleva_texto_claro()
     {
-        Assert.True(ServicioPaletaTienda.TextoClaro(ServicioPaletaTienda.NormalizarFondo("#1d4a38")));
-    }
-
-    [Fact]
-    public void Fondo_del_medio_que_no_se_lee_se_rechaza()
-    {
-        var error = Assert.Throws<ErrorNegocio>(() => ServicioPaletaTienda.NormalizarFondo("#808080"));
-
-        Assert.Contains("fondo", error.Message);
+        Assert.True(ServicioPaletaTienda.TextoClaro(ServicioPaletaTienda.Normalizar("#1d4a38")));
     }
 
     [Fact]
@@ -105,10 +101,14 @@ public class ServicioPaletaTiendaTests
     }
 
     [Fact]
-    public void Ficha_del_medio_que_no_se_lee_se_rechaza()
+    public void Solo_paleta_aplica_solo_si_hay_color_propio_y_esta_activo()
     {
-        var error = Assert.Throws<ErrorNegocio>(() => ServicioPaletaTienda.NormalizarFicha("#808080"));
+        var sinColor = new Local { SoloPaletaTienda = true };
+        var conColor = new Local { SoloPaletaTienda = true, ColorMarca = "#2a6b52" };
+        var desactivado = new Local { SoloPaletaTienda = false, ColorMarca = "#2a6b52" };
 
-        Assert.Contains("ficha", error.Message);
+        Assert.False(ServicioPaletaTienda.UsaSoloPaleta(sinColor));
+        Assert.True(ServicioPaletaTienda.UsaSoloPaleta(conColor));
+        Assert.False(ServicioPaletaTienda.UsaSoloPaleta(desactivado));
     }
 }

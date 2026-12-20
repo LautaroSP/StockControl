@@ -10,6 +10,8 @@ public sealed record TokenMercadoPago(string Acceso, string Renovacion, DateTime
 
 public sealed record OrdenMercadoPago(string Id, string Estado, string? QrData);
 
+public sealed record TerminalMercadoPago(string Id, string Modo);
+
 /// <summary>Órdenes y OAuth con el token del local. No usa el token del abono.</summary>
 public class ClienteMercadoPagoLocal
 {
@@ -102,6 +104,28 @@ public class ClienteMercadoPagoLocal
             description = "Venta en caja",
             config = new { point = new { terminal_id = idLector, print_on_terminal = "no_ticket" } },
             transactions = new { payments = new[] { new { amount = Dinero(importe) } } }
+        });
+
+    public async Task<IReadOnlyList<TerminalMercadoPago>> ListarLectores(string token)
+    {
+        var json = await Enviar(token, HttpMethod.Get, "terminals/v1/list?limit=50&offset=0");
+        var lectores = new List<TerminalMercadoPago>();
+        if (json.ValueKind != JsonValueKind.Object) return lectores;
+        if (!json.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object) return lectores;
+        if (!data.TryGetProperty("terminals", out var terminals) || terminals.ValueKind != JsonValueKind.Array) return lectores;
+        foreach (var terminal in terminals.EnumerateArray())
+        {
+            var id = Texto(terminal, "id");
+            if (!string.IsNullOrWhiteSpace(id))
+                lectores.Add(new TerminalMercadoPago(id, Texto(terminal, "operating_mode") ?? ""));
+        }
+        return lectores;
+    }
+
+    public Task ActivarModoPdv(string token, string idLector) =>
+        Enviar(token, HttpMethod.Patch, "terminals/v1/setup", new
+        {
+            terminals = new[] { new { id = idLector, operating_mode = "PDV" } }
         });
 
     public async Task<OrdenMercadoPago> ObtenerOrden(string token, string idOrden)

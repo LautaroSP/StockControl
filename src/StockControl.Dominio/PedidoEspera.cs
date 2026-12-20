@@ -24,6 +24,8 @@ public class LineaPedidoEspera
     public string Nombre { get; set; } = "";
     public decimal Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }
+    public int? IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 }
 
 public class PedidoYaCobrado : ErrorNegocio

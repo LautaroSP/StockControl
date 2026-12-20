@@ -68,6 +68,17 @@ public class ClienteMercadoPago
             Texto(json, "external_reference"), Fecha(json, "date_approved"));
     }
 
+    /// <summary>El id del último pago aprobado con esa referencia. Null si no hay.</summary>
+    public async Task<string?> BuscarPagoAprobado(string referencia)
+    {
+        var json = await Enviar(HttpMethod.Get,
+            $"v1/payments/search?external_reference={Uri.EscapeDataString(referencia)}&status=approved&sort=date_created&criteria=desc&limit=1");
+        if (!json.TryGetProperty("results", out var resultados) || resultados.ValueKind != JsonValueKind.Array) return null;
+        foreach (var pago in resultados.EnumerateArray())
+            return Texto(pago, "id");
+        return null;
+    }
+
     public async Task<SuscripcionMp> CrearSuscripcion(Local local, string mailPagador, DateTimeOffset inicio, decimal importe)
     {
         var recurrencia = new Dictionary<string, object>

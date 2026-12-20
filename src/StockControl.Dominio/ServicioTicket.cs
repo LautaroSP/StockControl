@@ -13,6 +13,8 @@ public sealed class LineaTicket
     public AhorroTicket? Ahorro { get; init; }
     /// <summary>Solo en ventas anteriores a los ahorros: la oferta que tenía la línea.</summary>
     public string Nota { get; init; } = "";
+    /// <summary>Porcentaje de recargo por medio de pago aplicado al producto. 0 si no hubo.</summary>
+    public int RecargoPorcentaje { get; init; }
 }
 
 public sealed class Ticket
@@ -50,7 +52,8 @@ public static class ServicioTicket
         venta.Descuento,
         venta.Fecha,
         venta.NroCaja,
-        DescuentoMedioDe(venta));
+        DescuentoMedioDe(venta),
+        venta.RecargoMedioPorcentaje);
 
     public static Ticket DeCuenta(CuentaPendiente cuenta, string cliente) => Armar(
         cuenta.Lineas,
@@ -67,7 +70,8 @@ public static class ServicioTicket
         decimal descuentoPorcentaje,
         DateTimeOffset fecha,
         int? nroCaja,
-        AhorroTicket? descuentoMedio = null)
+        AhorroTicket? descuentoMedio = null,
+        int recargoPorcentaje = 0)
     {
         var lista = lineas.ToList();
         if (lista.Count == 0)
@@ -77,7 +81,7 @@ public static class ServicioTicket
         {
             Fecha = fecha,
             NroCaja = nroCaja,
-            Lineas = lista.Select(ArmarLinea).ToList(),
+            Lineas = lista.Select(l => ArmarLinea(l, recargoPorcentaje)).ToList(),
             Ahorros = [.. AhorrosDeCombos(lista), .. AhorroDeDescuento(lista, descuentoPorcentaje), .. AhorroMedio(descuentoMedio)],
             Total = total,
             Medios = medios,
@@ -108,7 +112,7 @@ public static class ServicioTicket
         return [];
     }
 
-    private static LineaTicket ArmarLinea(ILineaVendida l)
+    private static LineaTicket ArmarLinea(ILineaVendida l, int recargoPorcentaje)
     {
         var nombre = string.IsNullOrWhiteSpace(l.Nombre) ? l.Codigo : l.Nombre;
         if (l.PrecioBase is not decimal precioBase)
@@ -118,7 +122,8 @@ public static class ServicioTicket
                 Cantidad = l.Cantidad,
                 Precio = l.Precio,
                 SubTotal = l.SubTotal,
-                Nota = l.DescripcionOferta
+                Nota = l.DescripcionOferta,
+                RecargoPorcentaje = recargoPorcentaje
             };
 
         return new LineaTicket
@@ -127,7 +132,8 @@ public static class ServicioTicket
             Cantidad = l.Cantidad,
             Precio = precioBase,
             SubTotal = Math.Round(precioBase * l.Cantidad, 2, MidpointRounding.AwayFromZero),
-            Ahorro = l.AhorroOferta != 0 ? new AhorroTicket($"Oferta {l.DescripcionOferta}".Trim(), l.AhorroOferta) : null
+            Ahorro = l.AhorroOferta != 0 ? new AhorroTicket($"Oferta {l.DescripcionOferta}".Trim(), l.AhorroOferta) : null,
+            RecargoPorcentaje = recargoPorcentaje
         };
     }
 

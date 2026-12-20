@@ -13,8 +13,9 @@ public static class ServicioEntregaPedidoTienda
         foreach (var linea in pedido.Lineas)
         {
             var producto = productos.FirstOrDefault(p => p.Id == linea.IdProducto && p.IdLocal == pedido.IdLocal);
-            DescontarStock(producto, linea.Cantidad);
-            resultado.Lineas.Add(ALineaVenta(linea, producto));
+            var talle = TalleDe(linea, producto);
+            DescontarStock(producto, talle, linea.Cantidad);
+            resultado.Lineas.Add(ALineaVenta(linea, producto, talle));
         }
         if (pedido.Envio > 0)
         {
@@ -33,23 +34,35 @@ public static class ServicioEntregaPedidoTienda
         return resultado;
     }
 
+    private static TalleProducto? TalleDe(LineaPedidoTienda linea, Producto? producto)
+    {
+        if (producto == null || !producto.EsIndumentaria)
+            return null;
+        return ServicioTalles.Buscar(producto, linea.IdTalleProducto)
+            ?? throw new ErrorNegocio($"El talle {linea.Talle} de «{producto.Nombre}» ya no existe. Revisá el producto antes de entregar.");
+    }
+
     /// <summary>La reserva ya apartó las unidades: no se vuelve a exigir stock. Si alguien lo bajó a mano, queda en 0.</summary>
-    private static void DescontarStock(Producto? producto, decimal cantidad)
+    private static void DescontarStock(Producto? producto, TalleProducto? talle, decimal cantidad)
     {
         if (producto == null || producto.ProductoSector || producto.EsGenerico)
             return;
         producto.Cantidad = Math.Max(0, producto.Cantidad - cantidad);
+        if (talle != null)
+            talle.Cantidad = Math.Max(0, talle.Cantidad - cantidad);
     }
 
-    private static LineaVenta ALineaVenta(LineaPedidoTienda linea, Producto? producto) => new()
+    private static LineaVenta ALineaVenta(LineaPedidoTienda linea, Producto? producto, TalleProducto? talle) => new()
     {
         IdProducto = producto?.Id ?? 0,
         Codigo = linea.Codigo,
-        Nombre = linea.Nombre,
+        Nombre = ServicioTalles.NombreConTalle(linea.Nombre, talle?.Talle ?? linea.Talle),
         Cantidad = linea.Cantidad,
         Precio = linea.PrecioUnitario,
         Costo = producto?.Costo,
         SubTotal = linea.SubTotal,
-        PrecioBase = linea.PrecioLista > 0 ? linea.PrecioLista : linea.PrecioUnitario
+        PrecioBase = linea.PrecioLista > 0 ? linea.PrecioLista : linea.PrecioUnitario,
+        IdTalleProducto = talle?.Id ?? linea.IdTalleProducto ?? 0,
+        Talle = talle?.Talle ?? linea.Talle ?? ""
     };
 }

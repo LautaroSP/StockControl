@@ -2,6 +2,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
+export interface TalleProductoDto {
+  id: number;
+  idProducto?: number;
+  talle: string;
+  cantidad: number;
+  codigo: string;
+  orden: number;
+}
+
 export interface ProductoDto {
   id: number;
   idLocal: number;
@@ -28,6 +37,12 @@ export interface ProductoDto {
   destacado?: boolean;
   /** Texto de la ficha de la tienda. Al guardar: vacío la borra. */
   descripcion?: string | null;
+  esIndumentaria?: boolean;
+  tipoTalle?: string;
+  talles?: TalleProductoDto[];
+  enDolares?: boolean;
+  costoUsd?: number | null;
+  precioUsd?: number | null;
 }
 
 export type OrdenTienda = 'nombre' | 'precio';
@@ -79,6 +94,8 @@ export interface ConfiguracionTiendaDto {
   colorFondo: string | null;
   /** Vacío: la ficha de producto queda clara. */
   colorFicha: string | null;
+  soloPaletaTienda?: boolean;
+  soloPaleta?: boolean;
   /** Sale en /tiendas. Sin tildar, el link propio sigue andando. */
   aparecerEnTiendas: boolean;
   /** CUIT o CUIL del local. Sin valor, la tienda no se publica. */
@@ -110,6 +127,8 @@ export interface TiendaPublicaDto {
   colorMarca: string | null;
   colorFondo: string | null;
   colorFicha: string | null;
+  soloPaletaTienda?: boolean;
+  soloPaleta?: boolean;
   logo: string | null;
   banner: string | null;
   ajusteBanner: AjusteBanner;
@@ -162,6 +181,10 @@ export interface ProductoTiendaDto {
   precioLista: number;
   oferta: string;
   ahorro: number;
+  esIndumentaria?: boolean;
+  tipoTalle?: string;
+  etiquetaTalle?: string;
+  talles?: { id: number; talle: string; hayStock: boolean }[];
 }
 
 export interface FiltroProductos {
@@ -177,6 +200,7 @@ export interface FiltroProductos {
 export interface ItemCarritoTienda {
   idProducto: number;
   cantidad: number;
+  idTalleProducto?: number | null;
 }
 
 export interface EnvioTiendaDto {
@@ -189,7 +213,7 @@ export interface EnvioTiendaDto {
 }
 
 export interface CotizacionTiendaDto {
-  lineas: { idProducto: number; nombre: string; cantidad: number; precioUnitario: number; subTotal: number; maximo: number | null; precioLista: number; oferta: string; ahorro: number }[];
+  lineas: { idProducto: number; nombre: string; cantidad: number; precioUnitario: number; subTotal: number; maximo: number | null; precioLista: number; oferta: string; ahorro: number; idTalleProducto: number | null; talle: string }[];
   noDisponibles: number[];
   total: number;
   /** Gestión a cargo del comprador (0 si la absorbe el local) y total de productos + gestión. El envío se suma aparte. */
@@ -248,7 +272,7 @@ export interface PedidoPanelDto {
   vencePago: string | null;
   esperaPago: boolean;
   siguientes: EstadoPedidoTienda[];
-  lineas: { id: number; codigo: string; nombre: string; cantidad: number; precioUnitario: number; subTotal: number }[];
+  lineas: { id: number; codigo: string; nombre: string; cantidad: number; precioUnitario: number; subTotal: number; idTalleProducto: number | null; talle: string }[];
 }
 
 export interface AvisoDto {
@@ -300,8 +324,8 @@ export interface PedidoTiendaDto {
   venceElPago: string | null;
   /** Solo mientras el local no confirmó la transferencia. */
   transferencia: { cbu: string; alias: string; titular: string } | null;
-  lineas: { nombre: string; cantidad: number; precioUnitario: number; subTotal: number; precioLista: number; oferta: string | null; ahorro: number }[];
-  local: { nombre: string; direccion: string; horario: string; whatsApp: string; correo: string; instagram: string; colorMarca: string | null; colorFondo: string | null; colorFicha: string | null; logo: string | null; textoClaro: boolean; textoClaroFicha: boolean };
+  lineas: { nombre: string; cantidad: number; precioUnitario: number; subTotal: number; precioLista: number; oferta: string | null; ahorro: number; idTalleProducto: number | null; talle: string }[];
+  local: { nombre: string; direccion: string; horario: string; whatsApp: string; correo: string; instagram: string; colorMarca: string | null; colorFondo: string | null; colorFicha: string | null; logo: string | null; textoClaro: boolean; textoClaroFicha: boolean; soloPaleta?: boolean };
 }
 
 export interface ImagenProductoDto {
@@ -574,6 +598,8 @@ export interface ItemVenta {
   cantidad: number;
   precioUnitario: number;
   porKilo?: boolean;
+  idTalleProducto?: number;
+  talle?: string;
 }
 
 export interface ConfiguracionLocalDto {
@@ -618,11 +644,19 @@ export interface MetodoPagoDto {
   activo: boolean;
   integracion: string;
   descuentoPorcentaje: number;
+  recargoPorcentaje: number;
 }
 
 export interface CuentaMercadoPagoDto {
   vinculada: boolean;
   puestos: { nroCaja: number; listo: boolean; urlQr: string; idLector: string }[];
+}
+
+export interface LectorMercadoPagoDto {
+  id: string;
+  serial: string;
+  modelo: string;
+  modo: string;
 }
 
 export type TipoOferta = 'descuento' | 'llevaPaga' | 'precioDesde' | 'precioExacto' | 'precio';
@@ -712,6 +746,8 @@ export interface LineaPedidoCargadaDto {
   generico: boolean;
   porKilo?: boolean;
   precioAnterior: number | null;
+  idTalleProducto: number;
+  talle: string;
 }
 
 export interface PedidoCargadoDto {
@@ -1037,8 +1073,9 @@ export class ApiService {
     return this.http.get<{ total: number; umbralStockBajo: number; items: ProductoDto[] }>(`${this.base}/productos`, { params });
   }
 
-  productos(q = '', opts?: FiltroProductos) {
-    const params = this.filtroProductos(q, opts).set('tamano', 100);
+  productos(q = '', opts?: FiltroProductos, pagina = 1) {
+    let params = this.filtroProductos(q, opts).set('tamano', 100);
+    if (pagina > 1) params = params.set('pagina', String(pagina));
     return this.http.get<{ total: number; umbralStockBajo: number; puedeModificarPrecio: boolean; items: ProductoDto[] }>(`${this.base}/productos`, { params });
   }
 
@@ -1100,7 +1137,13 @@ export class ApiService {
       precioPorKilo: p.precioPorKilo ?? 0,
       idGrupoProducto: p.idGrupoProducto ?? 0,
       idCategoria: p.idCategoria ?? undefined,
-      descripcion: p.descripcion ?? ''
+      descripcion: p.descripcion ?? '',
+      esIndumentaria: p.esIndumentaria ?? false,
+      tipoTalle: p.tipoTalle ?? '',
+      talles: (p.talles ?? []).map((t) => ({ id: t.id ?? 0, talle: t.talle, cantidad: t.cantidad, codigo: t.codigo ?? '', orden: t.orden ?? 0 })),
+      enDolares: p.enDolares ?? false,
+      costoUsd: p.enDolares ? (p.costoUsd ?? 0) : null,
+      precioUsd: p.enDolares ? (p.precioUsd ?? 0) : null
     });
   }
 
@@ -1115,12 +1158,22 @@ export class ApiService {
       precioPorKilo: p.precioPorKilo ?? 0,
       idGrupoProducto: p.idGrupoProducto ?? 0,
       idCategoria: p.idCategoria ?? undefined,
-      descripcion: p.descripcion ?? ''
+      descripcion: p.descripcion ?? '',
+      esIndumentaria: p.esIndumentaria ?? false,
+      tipoTalle: p.tipoTalle ?? '',
+      talles: (p.talles ?? []).map((t) => ({ id: t.id ?? 0, talle: t.talle, cantidad: t.cantidad, codigo: t.codigo ?? '', orden: t.orden ?? 0 })),
+      enDolares: p.enDolares ?? false,
+      costoUsd: p.enDolares ? (p.costoUsd ?? 0) : null,
+      precioUsd: p.enDolares ? (p.precioUsd ?? 0) : null
     });
   }
 
-  sumarStock(id: number, cantidad: number) {
-    return this.http.post<ProductoDto>(`${this.base}/productos/${id}/stock`, { cantidad });
+  borrarProducto(id: number) {
+    return this.http.delete<void>(`${this.base}/productos/${id}`);
+  }
+
+  sumarStock(id: number, cantidad: number, idTalleProducto?: number) {
+    return this.http.post<ProductoDto>(`${this.base}/productos/${id}/stock`, { cantidad, idTalleProducto });
   }
 
   cobrar(pedido: VentaPedidoDto) {
@@ -1264,8 +1317,8 @@ export class ApiService {
     return this.http.post<MetodoPagoDto>(`${this.base}/medios-pago`, { descripcion, integracion, descuentoPorcentaje: 0 });
   }
 
-  editarMedioPago(id: number, descripcion: string, integracion: string, descuentoPorcentaje: number) {
-    return this.http.put<MetodoPagoDto>(`${this.base}/medios-pago/${id}`, { descripcion, integracion, descuentoPorcentaje });
+  editarMedioPago(id: number, descripcion: string, integracion: string, descuentoPorcentaje: number, recargoPorcentaje = 0) {
+    return this.http.put<MetodoPagoDto>(`${this.base}/medios-pago/${id}`, { descripcion, integracion, descuentoPorcentaje, recargoPorcentaje });
   }
 
   cuentaMercadoPago() {
@@ -1280,8 +1333,12 @@ export class ApiService {
     return this.http.post<CuentaMercadoPagoDto['puestos'][number]>(`${this.base}/mercadopago/puestos/${nro}`, {});
   }
 
+  lectoresMercadoPago() {
+    return this.http.get<LectorMercadoPagoDto[]>(`${this.base}/mercadopago/lectores`);
+  }
+
   guardarLectorMercadoPago(nro: number, idLector: string) {
-    return this.http.put(`${this.base}/mercadopago/puestos/${nro}`, { idLector });
+    return this.http.put<{ activado: boolean }>(`${this.base}/mercadopago/puestos/${nro}`, { idLector });
   }
 
   cobroMercadoPagoAbierto() {
@@ -1310,7 +1367,7 @@ export class ApiService {
     return this.http.post<MetodoPagoDto>(`${this.base}/medios-pago/${id}/activar`, {});
   }
 
-  ventas(opts: { desde?: string; hasta?: string; medio?: string; nroCaja?: number; idCierre?: number; soloRevisar?: boolean; pagina?: number; tamano?: number } = {}) {
+  ventas(opts: { desde?: string; hasta?: string; medio?: string; nroCaja?: number; idCierre?: number; soloRevisar?: boolean; incluirAnuladas?: boolean; pagina?: number; tamano?: number } = {}) {
     let params = new HttpParams().set('tamano', String(opts.tamano ?? 100));
     if (opts.desde) params = params.set('desde', opts.desde);
     if (opts.hasta) params = params.set('hasta', opts.hasta);
@@ -1318,6 +1375,7 @@ export class ApiService {
     if (opts.nroCaja) params = params.set('nroCaja', String(opts.nroCaja));
     if (opts.idCierre) params = params.set('idCierre', String(opts.idCierre));
     if (opts.soloRevisar) params = params.set('soloRevisar', 'true');
+    if (opts.incluirAnuladas) params = params.set('incluirAnuladas', 'true');
     if (opts.pagina) params = params.set('pagina', String(opts.pagina));
     return this.http.get<{
       total: number;
@@ -1448,6 +1506,17 @@ export class ApiService {
 
   guardarConfiguracionLocal(configuracion: ConfiguracionLocalDto & { recalcularPrecios: boolean }) {
     return this.http.put<{ recalculados: number; configuracionGuardada: boolean }>(`${this.base}/configuracion/local`, configuracion);
+  }
+
+  configuracionDolares() {
+    return this.http.get<{ usaPreciosDolares: boolean; cotizacionDolar: number }>(`${this.base}/configuracion/dolares`);
+  }
+
+  guardarConfiguracionDolares(usaPreciosDolares: boolean, cotizacionDolar: number) {
+    return this.http.put<{ usaPreciosDolares: boolean; cotizacionDolar: number; actualizados: number }>(
+      `${this.base}/configuracion/dolares`,
+      { usaPreciosDolares, cotizacionDolar }
+    );
   }
 
   configuracionTienda() {
@@ -1650,7 +1719,25 @@ export class ApiService {
     return this.http.post<void>(`${this.base}/avisos/push/baja`, s);
   }
 
-  cerrarCaja(fecha?: string, desglose: 'medio' | 'usuario' = 'medio', todas = false) {
+  aperturaActual() {
+    return this.http.get<{
+      abierta: boolean;
+      nroCaja: number;
+      apertura: AperturaCajaDto | null;
+      ultimoCierre: FondoCajaLineaDto[];
+    }>(`${this.base}/cajas/apertura/actual`);
+  }
+
+  abrirCaja(lineas: { idMetodoPago: number; importe: number }[]) {
+    return this.http.post<AperturaCajaDto>(`${this.base}/cajas/apertura`, { lineas });
+  }
+
+  cerrarCaja(
+    fecha?: string,
+    desglose: 'medio' | 'usuario' = 'medio',
+    todas = false,
+    fondos?: { nroCaja: number; lineas: { idMetodoPago: number; importe: number }[] }[]
+  ) {
     return this.http.post<{
       idCierre: number;
       nroCaja: number;
@@ -1658,7 +1745,8 @@ export class ApiService {
     }>(`${this.base}/cajas/cerrar`, {
       ...(fecha ? { fecha } : {}),
       desglose,
-      todas
+      todas,
+      ...(fondos ? { fondos } : {})
     });
   }
 
@@ -1815,7 +1903,7 @@ export class ApiService {
   }
 
   recibirOrden(id: number, lineas: { idLinea: number; cantidad: number }[]) {
-    return this.http.post<{ orden: OrdenCompraDto; productosActualizados: number; lineasSinProducto: number }>(
+    return this.http.post<{ orden: OrdenCompraDto; productosActualizados: number; lineasSinProducto: number; lineasIndumentaria: number }>(
       `${this.base}/ordenes-compra/${id}/recibir`,
       { lineas }
     );
@@ -1967,6 +2055,9 @@ export interface VentaListaDto {
   idCierre?: number | null;
   stockEnConflicto?: boolean;
   notaRevision?: string | null;
+  anulada?: boolean;
+  fechaAnulacion?: string | null;
+  usuarioAnulacion?: string;
 }
 
 export interface VentaDetalleDto {
@@ -2009,6 +2100,7 @@ export interface LineaTicketDto {
   subTotal: number;
   ahorro: AhorroTicketDto | null;
   nota: string;
+  recargoPorcentaje?: number;
 }
 
 export interface TicketDto {
@@ -2037,6 +2129,19 @@ export interface GrupoUnificableDto {
   idsCierre: number[];
 }
 
+export interface FondoCajaLineaDto {
+  idMetodoPago: number;
+  descripcionMetodoPago: string;
+  importe: number;
+}
+
+export interface AperturaCajaDto {
+  id?: number;
+  fecha: string;
+  nombreUsuario: string;
+  lineas: FondoCajaLineaDto[];
+}
+
 export interface CajaDetalleDto {
   idCierre?: number;
   nroCaja: number;
@@ -2044,6 +2149,8 @@ export interface CajaDetalleDto {
   nombreCierre: string;
   tipoDesglose?: string;
   filas: { metodoPago: string; cantidadVentas: number; total: number }[];
+  apertura?: AperturaCajaDto | null;
+  fondoCierre?: FondoCajaLineaDto[];
 }
 
 export type TamanoCartel = 'grande' | 'chico';

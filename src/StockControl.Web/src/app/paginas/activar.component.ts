@@ -100,6 +100,18 @@ const MAX_CONSULTAS = 40;
         </section>
       </div>
 
+      @if (a.ventasWhatsApp) {
+        <section class="panel pad" style="margin-top:14px">
+          <h2>Transferencia directa</h2>
+          <p class="meta">
+            También podés pagar el abono por transferencia bancaria directa. Escribinos por WhatsApp
+            @if (telefonoVentas(a.ventasWhatsApp); as tel) { al <strong>{{ tel }}</strong> }
+            para pedir los datos y acreditar el pago.
+          </p>
+          <a class="btn" [href]="a.ventasWhatsApp" target="_blank" rel="noopener noreferrer">Coordinar transferencia por WhatsApp</a>
+        </section>
+      }
+
       @if (a.gestionPendiente > 0) {
         <section class="panel pad" style="margin-top:14px">
           <h2>Gestión de la tienda</h2>
@@ -282,6 +294,11 @@ export class ActivarComponent implements OnInit, OnDestroy {
 
   pesos(n: number): string {
     return Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  }
+
+  telefonoVentas(url: string): string {
+    const m = /wa\.me\/(\d+)/.exec(url);
+    return m ? `+${m[1]}` : '';
   }
 
   private iniciar(pedido: ReturnType<ApiService['pagarAbono']>, abrir: (url: string) => Promise<void>): void {

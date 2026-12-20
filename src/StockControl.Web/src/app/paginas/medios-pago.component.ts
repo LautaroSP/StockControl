@@ -17,7 +17,7 @@ import { SesionService } from '../servicios/sesion.service';
     @if (error) { <p class="error">{{ error }}</p> }
     <section class="panel">
       <table class="data tabla-medios">
-        <thead><tr><th>Descripción</th><th>Cobro</th><th>Descuento %</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Descripción</th><th>Cobro</th><th>Descuento %</th><th>Recargo %</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           @for (medio of medios; track medio.id) {
             <tr>
@@ -32,6 +32,9 @@ import { SesionService } from '../servicios/sesion.service';
               </td>
               <td><span class="eti">Descuento %</span>
                 <input class="descuento-medio" type="number" min="0" max="99" [ngModel]="medio.descuentoPorcentaje || 0" (change)="descuento(medio, $event)" />
+              </td>
+              <td><span class="eti">Recargo %</span>
+                <input class="descuento-medio" type="number" min="0" max="100" [ngModel]="medio.recargoPorcentaje || 0" (change)="recargo(medio, $event)" />
               </td>
               <td><span class="eti">Estado</span>{{ medio.activo ? 'Activo' : 'Inactivo' }}</td>
               <td class="num">
@@ -76,7 +79,7 @@ export class MediosPagoComponent implements OnInit {
   async editar(medio: MetodoPagoDto): Promise<void> {
     const descripcion = (await this.dialogo.pedir('Descripción del medio de pago', medio.descripcion))?.trim();
     if (!descripcion || descripcion === medio.descripcion) return;
-    this.api.editarMedioPago(medio.id, descripcion, medio.integracion || 'manual', medio.descuentoPorcentaje || 0).subscribe({ next: () => this.cargar(), error: (e) => (this.error = this.mensaje(e)) });
+    this.api.editarMedioPago(medio.id, descripcion, medio.integracion || 'manual', medio.descuentoPorcentaje || 0, medio.recargoPorcentaje || 0).subscribe({ next: () => this.cargar(), error: (e) => (this.error = this.mensaje(e)) });
   }
 
   async desactivar(medio: MetodoPagoDto): Promise<void> {
@@ -86,7 +89,7 @@ export class MediosPagoComponent implements OnInit {
 
   integracion(medio: MetodoPagoDto, integracion: string): void {
     if (integracion === medio.integracion) return;
-    this.api.editarMedioPago(medio.id, medio.descripcion, integracion, medio.descuentoPorcentaje || 0).subscribe({
+    this.api.editarMedioPago(medio.id, medio.descripcion, integracion, medio.descuentoPorcentaje || 0, medio.recargoPorcentaje || 0).subscribe({
       next: () => this.cargar(),
       error: (e) => (this.error = this.mensaje(e))
     });
@@ -95,7 +98,18 @@ export class MediosPagoComponent implements OnInit {
   descuento(medio: MetodoPagoDto, evento: Event): void {
     const valor = Number((evento.target as HTMLInputElement).value);
     if (!Number.isInteger(valor) || valor < 0 || valor > 99 || valor === (medio.descuentoPorcentaje || 0)) return;
-    this.api.editarMedioPago(medio.id, medio.descripcion, medio.integracion || 'manual', valor).subscribe({
+    const recargo = valor > 0 ? 0 : (medio.recargoPorcentaje || 0);
+    this.api.editarMedioPago(medio.id, medio.descripcion, medio.integracion || 'manual', valor, recargo).subscribe({
+      next: () => this.cargar(),
+      error: (e) => (this.error = this.mensaje(e))
+    });
+  }
+
+  recargo(medio: MetodoPagoDto, evento: Event): void {
+    const valor = Number((evento.target as HTMLInputElement).value);
+    if (!Number.isInteger(valor) || valor < 0 || valor > 100 || valor === (medio.recargoPorcentaje || 0)) return;
+    const descuento = valor > 0 ? 0 : (medio.descuentoPorcentaje || 0);
+    this.api.editarMedioPago(medio.id, medio.descripcion, medio.integracion || 'manual', descuento, valor).subscribe({
       next: () => this.cargar(),
       error: (e) => (this.error = this.mensaje(e))
     });

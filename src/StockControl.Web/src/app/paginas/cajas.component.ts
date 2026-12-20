@@ -95,6 +95,11 @@ import { DetalleVentaComponent } from './detalle-venta.component';
           <strong style="font-size:14px">
              Caja {{ detalle.nroCaja }} · {{ detalle.nombreCierre }} · {{ fechaHora(detalle.fecha) }}
           </strong>
+          @if (detalle.apertura && totalFondo(detalle.apertura.lineas) > 0) {
+            <label class="check" style="margin-left:auto">
+              <input type="checkbox" [(ngModel)]="sumarInicio" /> Sumar inicio de caja
+            </label>
+          }
           <button class="btn" type="button" (click)="cerrarDetalle()">Cerrar detalle</button>
         </div>
         <table class="data">
@@ -115,6 +120,53 @@ import { DetalleVentaComponent } from './detalle-venta.component';
             }
           </tbody>
         </table>
+        @if (detalle.apertura || (detalle.fondoCierre && detalle.fondoCierre.length > 0)) {
+          <div class="split" style="padding:12px">
+            @if (detalle.apertura; as ap) {
+              <div class="panel pad">
+                <strong style="font-size:14px">Inicio de caja</strong>
+                <p class="meta" style="margin:4px 0 8px">{{ ap.nombreUsuario }} · {{ fechaHora(ap.fecha) }}</p>
+                @if (ap.lineas.length === 0) {
+                  <p class="meta">Sin monto inicial ($ 0,00)</p>
+                } @else {
+                  <table class="data">
+                    <tbody>
+                      @for (l of ap.lineas; track l.idMetodoPago) {
+                        <tr>
+                          <td>{{ l.descripcionMetodoPago }}</td>
+                          <td class="num">{{ dinero(l.importe) }}</td>
+                        </tr>
+                      }
+                      <tr>
+                        <td><strong>Total inicial</strong></td>
+                        <td class="num"><strong>{{ dinero(totalFondo(ap.lineas)) }}</strong></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                }
+              </div>
+            }
+            @if (detalle.fondoCierre && detalle.fondoCierre.length > 0) {
+              <div class="panel pad">
+                <strong style="font-size:14px">Quedó en caja al cerrar</strong>
+                <table class="data" style="margin-top:8px">
+                  <tbody>
+                    @for (l of detalle.fondoCierre; track l.idMetodoPago) {
+                      <tr>
+                        <td>{{ l.descripcionMetodoPago }}</td>
+                        <td class="num">{{ dinero(l.importe) }}</td>
+                      </tr>
+                    }
+                    <tr>
+                      <td><strong>Total que queda</strong></td>
+                      <td class="num"><strong>{{ dinero(totalFondo(detalle.fondoCierre)) }}</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
         <div class="toolbar" style="padding:12px">
           <strong style="font-size:14px">Ventas de esta caja</strong>
         </div>
@@ -136,6 +188,33 @@ import { DetalleVentaComponent } from './detalle-venta.component';
                   <td>{{ hora(v.fecha) }}</td>
                   <td class="num">{{ dinero(v.total) }}</td>
                   <td>{{ v.metodoPago }}@if (v.esTiendaOnline) { <span class="badge">Tienda online</span> }</td>
+                  <td><button class="btn" type="button" (click)="verVenta(v.idInformeVenta)">Ver detalles</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (ventasAnuladas.length > 0) {
+          <div class="toolbar" style="padding:12px">
+            <strong style="font-size:14px">Ventas anuladas</strong>
+          </div>
+          <table class="data tabla-ventas-caja">
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th class="num">Total</th>
+                <th>Método</th>
+                <th>Anuló</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of ventasAnuladas; track v.idInformeVenta) {
+                <tr>
+                  <td>{{ hora(v.fecha) }}</td>
+                  <td class="num">{{ dinero(v.total) }}</td>
+                  <td>{{ v.metodoPago }} <span class="badge">Venta anulada</span></td>
+                  <td>{{ v.usuarioAnulacion || '—' }}</td>
                   <td><button class="btn" type="button" (click)="verVenta(v.idInformeVenta)">Ver detalles</button></td>
                 </tr>
               }
@@ -172,8 +251,10 @@ export class CajasComponent implements OnInit {
   items: CajaListaDto[] = [];
   unificables: GrupoUnificableDto[] = [];
   total = 0;
+  sumarInicio = false;
   detalle: CajaDetalleDto | null = null;
   ventas: VentaListaDto[] = [];
+  ventasAnuladas: VentaListaDto[] = [];
   venta: VentaDetalleDto | null = null;
   error = '';
   cargando = false;
@@ -201,6 +282,10 @@ export class CajasComponent implements OnInit {
     return `$ ${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
+  totalFondo(lineas: { importe: number }[]): number {
+    return lineas.reduce((s, l) => s + Number(l.importe || 0), 0);
+  }
+
   fechaCorta(iso: string): string {
     return new Date(iso).toLocaleDateString('es-AR');
   }
@@ -212,10 +297,41 @@ export class CajasComponent implements OnInit {
 
   filasDetalle(): { metodoPago: string; cantidadVentas: number; total: number }[] {
     if (!this.detalle) return [];
-    if (!this.medio) return this.detalle.filas;
-    return this.detalle.filas.filter(
-      (f) => f.metodoPago.localeCompare(this.medio, undefined, { sensitivity: 'accent' }) === 0
-    );
+    const base = !this.medio
+      ? this.detalle.filas
+      : this.detalle.filas.filter(
+          (f) => f.metodoPago.localeCompare(this.medio, undefined, { sensitivity: 'accent' }) === 0
+        );
+    const ap = this.detalle.apertura;
+    if (!this.sumarInicio || !ap || ap.lineas.length === 0) return base;
+    const inicioTotal = this.totalFondo(ap.lineas);
+    if (inicioTotal <= 0) return base;
+
+    const esPorMedio = this.detalle.tipoDesglose !== 'Usuario';
+    const usadas = new Set<string>();
+    const res: { metodoPago: string; cantidadVentas: number; total: number }[] = [];
+    for (const f of base) {
+      if (f.metodoPago === 'Total') {
+        if (esPorMedio && !this.medio) {
+          for (const l of ap.lineas) {
+            const k = l.descripcionMetodoPago.toLowerCase();
+            if (l.importe > 0 && !usadas.has(k)) {
+              res.push({ metodoPago: l.descripcionMetodoPago, cantidadVentas: 0, total: l.importe });
+            }
+          }
+        }
+        res.push({ ...f, total: f.total + inicioTotal });
+      } else {
+        const extra = esPorMedio
+          ? ap.lineas
+              .filter((l) => l.descripcionMetodoPago.localeCompare(f.metodoPago, undefined, { sensitivity: 'accent' }) === 0)
+              .reduce((s, l) => s + Number(l.importe || 0), 0)
+          : 0;
+        if (esPorMedio) usadas.add(f.metodoPago.toLowerCase());
+        res.push({ ...f, total: f.total + extra });
+      }
+    }
+    return res;
   }
 
   buscar(): void {
@@ -283,10 +399,14 @@ export class CajasComponent implements OnInit {
   }
 
   cargarVentas(idCierre: number): void {
-    this.api.ventas({ idCierre, tamano: 200 }).subscribe({
-      next: (r) => (this.ventas = r.items),
+    this.api.ventas({ idCierre, incluirAnuladas: true, tamano: 200 }).subscribe({
+      next: (r) => {
+        this.ventas = r.items.filter((v) => !v.anulada);
+        this.ventasAnuladas = r.items.filter((v) => v.anulada);
+      },
       error: () => {
         this.ventas = [];
+        this.ventasAnuladas = [];
         this.error = 'No se pudieron cargar las ventas de la caja.';
       }
     });

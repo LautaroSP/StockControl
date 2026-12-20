@@ -54,7 +54,9 @@ public static class ServicioCuentas
                 AhorroOferta = l.AhorroOferta,
                 AhorroDescuento = l.AhorroDescuento,
                 AhorroCombo = l.AhorroCombo,
-                NombreCombo = l.NombreCombo
+                NombreCombo = l.NombreCombo,
+                IdTalleProducto = l.IdTalleProducto > 0 ? l.IdTalleProducto : null,
+                Talle = l.Talle ?? ""
             }).ToList()
         };
     }
@@ -152,7 +154,9 @@ public static class ServicioCuentas
                 Nombre = l.Nombre,
                 Cantidad = l.Cantidad,
                 Precio = 0,
-                SubTotal = 0
+                SubTotal = 0,
+                IdTalleProducto = l.IdTalleProducto,
+                Talle = l.Talle ?? ""
             })
             .ToList();
 

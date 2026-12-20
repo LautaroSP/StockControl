@@ -110,6 +110,7 @@ export class RecibirOrdenComponent implements OnInit {
         this.guardando = false;
         let mensaje = `Orden #${this.idOrden} recibida: stock sumado a ${r.productosActualizados} productos.`;
         if (r.lineasSinProducto) mensaje += ` ${r.lineasSinProducto} líneas sin producto.`;
+        if (r.lineasIndumentaria) mensaje += ` ${r.lineasIndumentaria} líneas son de indumentaria y no sumaron stock: cargalas por talle desde Productos (ajuste).`;
         this.recibida.emit(mensaje);
       },
       error: (e) => {

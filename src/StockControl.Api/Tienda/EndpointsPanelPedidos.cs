@@ -146,7 +146,7 @@ public static class EndpointsPanelPedidos
             if (entregado == null) return Results.NotFound();
             var medio = await MedioDeEntrega(db, entregado, pedido.IdMetodoPago);
             var ids = entregado.Lineas.Select(l => l.IdProducto).Distinct().ToList();
-            var productos = await db.Productos.Where(p => ids.Contains(p.Id)).ToListAsync();
+            var productos = await db.Productos.Include(p => p.Talles).Where(p => ids.Contains(p.Id)).ToListAsync();
             var ahora = DateTimeOffset.UtcNow;
             var resultado = ServicioEntregaPedidoTienda.Entregar(entregado, productos, ahora);
             var yaExiste = await db.GestionesTienda.AnyAsync(g => g.IdPedido == entregado.Id);
@@ -213,6 +213,6 @@ public static class EndpointsPanelPedidos
         p.VencePago,
         esperaPago = ServicioPagoPedidoTienda.EsperaPago(p),
         siguientes = ServicioPagoPedidoTienda.Siguientes(p),
-        lineas = p.Lineas.OrderBy(l => l.Id).Select(l => new { l.Id, l.Codigo, l.Nombre, l.Cantidad, l.PrecioUnitario, l.SubTotal })
+        lineas = p.Lineas.OrderBy(l => l.Id).Select(l => new { l.Id, l.Codigo, l.Nombre, l.Cantidad, l.PrecioUnitario, l.SubTotal, l.IdTalleProducto, l.Talle })
     };
 }

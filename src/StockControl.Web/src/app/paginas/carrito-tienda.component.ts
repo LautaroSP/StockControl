@@ -21,7 +21,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
       <div class="tienda" [class.tienda-marca]="!!propio(t.colorMarca)" [class.tienda-fondo]="!!propio(t.colorFondo)" [style.--acento]="propio(t.colorMarca)" [style.--fondo]="propio(t.colorFondo)" [style.--tinta]="propio(t.colorFondo) ? tinta(t) : null">
         <header class="tienda-cabecera">
           <h1>{{ t.nombre }}</h1>
-          <sc-tema [fijo]="false" />
+          @if (!tienda?.soloPaleta) { <sc-tema [fijo]="false" /> }
         </header>
         <a class="btn" [routerLink]="['/tienda', alias]">Volver a la tienda</a>
 
@@ -126,24 +126,24 @@ import { PieTiendaComponent } from '../pie-tienda.component';
               <aside class="panel carrito-resumen" aria-label="Resumen del pedido">
                 <h2>Tu pedido</h2>
                 <ul class="carrito-lineas carrito-lineas-compactas">
-                  @for (l of cotizacion.lineas; track l.idProducto) {
+                  @for (l of cotizacion.lineas; track l.idProducto + '-' + (l.idTalleProducto ?? 0)) {
                     <li>
-                      <span class="carrito-nombre">{{ l.nombre }}</span>
+                      <span class="carrito-nombre">{{ l.nombre }}@if (l.talle) { <span class="meta">· {{ l.talle }}</span> }</span>
                       <span class="row tienda-cantidad">
-                        <button class="btn" type="button" [attr.aria-label]="'Restar ' + l.nombre" [disabled]="enviando" (click)="poner(l.idProducto, l.cantidad - 1)">−</button>
+                        <button class="btn" type="button" [attr.aria-label]="'Restar ' + l.nombre" [disabled]="enviando" (click)="poner(l.idProducto, l.cantidad - 1, l.idTalleProducto)">−</button>
                         <span>{{ l.cantidad }}</span>
-                        <button class="btn" type="button" [attr.aria-label]="'Sumar ' + l.nombre" [disabled]="enviando || l.cantidad >= maximo || l.maximo !== null" (click)="poner(l.idProducto, l.cantidad + 1)">+</button>
+                        <button class="btn" type="button" [attr.aria-label]="'Sumar ' + l.nombre" [disabled]="enviando || l.cantidad >= maximo || l.maximo !== null" (click)="poner(l.idProducto, l.cantidad + 1, l.idTalleProducto)">+</button>
                       </span>
                       <span class="carrito-importe">
                         @if (l.ahorro > 0) { <s class="precio-tachado">{{ precio(l.precioLista * l.cantidad) }}</s> }
                         {{ precio(l.subTotal) }}
                       </span>
                       @if (l.ahorro > 0) { <span class="ahorro-oferta">{{ l.oferta }} · ahorrás {{ precio(l.ahorro) }}</span> }
-                      <button class="btn btn-danger" type="button" [disabled]="enviando" (click)="poner(l.idProducto, 0)">Sacar</button>
+                      <button class="btn btn-danger" type="button" [disabled]="enviando" (click)="poner(l.idProducto, 0, l.idTalleProducto)">Sacar</button>
                       @if (l.maximo !== null) {
                         <span class="error carrito-aviso">
                           {{ l.maximo === 0 ? 'No queda stock.' : 'Quedan ' + l.maximo + '.' }}
-                          @if (l.maximo > 0) { <button class="btn" type="button" (click)="poner(l.idProducto, l.maximo)">Pedir {{ l.maximo }}</button> }
+                          @if (l.maximo > 0) { <button class="btn" type="button" (click)="poner(l.idProducto, l.maximo, l.idTalleProducto)">Pedir {{ l.maximo }}</button> }
                         </span>
                       }
                     </li>
@@ -238,7 +238,7 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
   readonly tinta = tintaDe;
 
   propio(color: string | null): string | null {
-    return colorSiClaro(this.tema.tema(), color);
+    return colorSiClaro(this.tema.tema(), color, !!this.tienda?.soloPaleta);
   }
   private readonly tituloAnterior = document.title;
 
@@ -299,8 +299,8 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
     document.title = this.tituloAnterior;
   }
 
-  poner(idProducto: number, cantidad: number): void {
-    this.carrito.poner(this.alias, idProducto, cantidad);
+  poner(idProducto: number, cantidad: number, idTalleProducto?: number | null): void {
+    this.carrito.poner(this.alias, idProducto, cantidad, idTalleProducto ?? null);
     this.cotizar();
   }
 

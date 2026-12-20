@@ -10,4 +10,6 @@ public class MetodoPago
     public string Integracion { get; set; } = IntegracionPago.Manual;
     /// <summary>0 = sin descuento. De 1 a 99, porcentaje del total si este medio paga la venta sola.</summary>
     public int DescuentoPorcentaje { get; set; }
+    /// <summary>0 = sin recargo. De 1 a 100, aumento porcentual por producto si este medio paga la venta sola.</summary>
+    public int RecargoPorcentaje { get; set; }
 }

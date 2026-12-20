@@ -43,9 +43,11 @@ public static class EndpointsOpenGraphTienda
             var grupos = await db.GrupoProductos.AsNoTracking().Where(g => idsGrupo.Contains(g.IdGrupoProducto)).ToDictionaryAsync(g => g.IdGrupoProducto);
             var imagenes = await db.ImagenesProducto.AsNoTracking().Where(i => ids.Contains(i.IdProducto)).ToListAsync();
             var reservado = await ReservasTienda.DelLocal(db, local.IdLocal);
+            var reservadoPorTalle = await ReservasTienda.PorTalle(db, local.IdLocal);
+            var talles = await db.TallesProducto.AsNoTracking().Where(t => ids.Contains(t.IdProducto)).ToListAsync();
             var ofertasPagina = ofertas.Where(o => ids.Contains(o.IdProducto)).ToList();
             productos = publicados
-                .Select(p => ServicioCatalogoTienda.AProductoTienda(p, grupos.GetValueOrDefault(p.IdGrupoProducto), imagenes, reservado, ofertasPagina, hoy))
+                .Select(p => ServicioCatalogoTienda.AProductoTienda(p, grupos.GetValueOrDefault(p.IdGrupoProducto), imagenes, reservado, ofertasPagina, hoy, talles.Where(t => t.IdProducto == p.Id), reservadoPorTalle))
                 .ToList();
         }
 
@@ -75,7 +77,8 @@ public static class EndpointsOpenGraphTienda
         var imagenes = await db.ImagenesProducto.AsNoTracking().Where(i => i.IdProducto == id).ToListAsync();
         var hoy = DiaArgentina.Hoy(ahora);
         var ofertas = await OfertasVigentes.DeTienda(db, local.IdLocal, hoy).Where(o => o.IdProducto == id).ToListAsync();
-        var tarjeta = ServicioCatalogoTienda.AProductoTienda(producto, grupo, imagenes, await ReservasTienda.DelLocal(db, local.IdLocal), ofertas, hoy);
+        var talles = await db.TallesProducto.AsNoTracking().Where(t => t.IdProducto == id).ToListAsync();
+        var tarjeta = ServicioCatalogoTienda.AProductoTienda(producto, grupo, imagenes, await ReservasTienda.DelLocal(db, local.IdLocal), ofertas, hoy, talles, await ReservasTienda.PorTalle(db, local.IdLocal));
 
         var (esquema, host) = Origen(http);
         var urlTienda = $"{esquema}://{host}/tienda/{local.AliasTienda}";

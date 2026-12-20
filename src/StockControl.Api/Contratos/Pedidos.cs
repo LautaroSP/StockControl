@@ -37,6 +37,45 @@ public class ProductoPedido
     /// <summary>null no la toca; vacío la borra.</summary>
     [MaxLength(500)]
     public string? Descripcion { get; set; }
+
+    public bool EsIndumentaria { get; set; }
+
+    [MaxLength(20)]
+    public string TipoTalle { get; set; } = "";
+
+    public List<TalleProductoPedido> Talles { get; set; } = new();
+
+    public bool EnDolares { get; set; }
+
+    [Range(0, 999999999)]
+    public decimal? CostoUsd { get; set; }
+
+    [Range(0, 999999999)]
+    public decimal? PrecioUsd { get; set; }
+}
+
+public class ConfiguracionDolaresPedido
+{
+    public bool UsaPreciosDolares { get; set; }
+
+    [Range(0, 999999999)]
+    public decimal CotizacionDolar { get; set; }
+}
+
+public class TalleProductoPedido
+{
+    public int Id { get; set; }
+
+    [Required, MaxLength(ServicioTalles.LargoMaximoTalle)]
+    public string Talle { get; set; } = "";
+
+    [Range(0, 999999)]
+    public decimal Cantidad { get; set; }
+
+    [MaxLength(ServicioTalles.LargoMaximoCodigo)]
+    public string Codigo { get; set; } = "";
+
+    public int Orden { get; set; }
 }
 
 public class GrupoPedido
@@ -77,6 +116,8 @@ public class MiembrosGrupoPedido
 public class StockPedido
 {
     public decimal Cantidad { get; set; }
+
+    public int? IdTalleProducto { get; set; }
 }
 
 public class VentaPedido
@@ -478,6 +519,9 @@ public class MetodoPagoPedido
 
     [Range(0, 99)]
     public int DescuentoPorcentaje { get; set; }
+
+    [Range(0, 100)]
+    public int RecargoPorcentaje { get; set; }
 }
 
 public class LectorMercadoPagoPedido
@@ -501,6 +545,33 @@ public class ItemVentaPedido
     public decimal PrecioUnitario { get; set; }
 
     public bool PorKilo { get; set; }
+
+    public int IdTalleProducto { get; set; }
+
+    [MaxLength(ServicioTalles.LargoMaximoTalle)]
+    public string Talle { get; set; } = "";
+}
+
+public class FondoCajaLineaPedido
+{
+    [Range(1, int.MaxValue)]
+    public int IdMetodoPago { get; set; }
+
+    [Range(0, 999999999)]
+    public decimal Importe { get; set; }
+}
+
+public class AbrirCajaPedido
+{
+    public List<FondoCajaLineaPedido> Lineas { get; set; } = new();
+}
+
+public class FondoCajaPorPuestoPedido
+{
+    [Range(1, 50)]
+    public int NroCaja { get; set; }
+
+    public List<FondoCajaLineaPedido> Lineas { get; set; } = new();
 }
 
 public class CerrarCajaPedido
@@ -511,6 +582,8 @@ public class CerrarCajaPedido
     public string Desglose { get; set; } = "medio";
 
     public bool Todas { get; set; }
+
+    public List<FondoCajaPorPuestoPedido>? Fondos { get; set; }
 }
 
 public class CantidadCajasPedido
@@ -679,6 +752,8 @@ public class TiendaPedido
     /// <summary>Vacío: la ficha de producto queda clara.</summary>
     [MaxLength(ServicioPaletaTienda.Largo)]
     public string? ColorFicha { get; set; }
+
+    public bool SoloPaletaTienda { get; set; } = true;
 
     [Required, MaxLength(20)]
     public string Estado { get; set; } = ServicioTienda.Inactiva;
@@ -934,4 +1009,6 @@ public class ItemPedidoTiendaPedido
 
     [Range(1, ServicioPedidosTienda.MaximoCantidad)]
     public int Cantidad { get; set; }
+
+    public int? IdTalleProducto { get; set; }
 }

@@ -66,7 +66,7 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
             <tbody>
               @for (l of d.lineas; track l.id) {
                 <tr>
-                  <td>{{ l.nombre }} <span class="meta">{{ l.codigo }}</span></td>
+                  <td>{{ l.nombre }}@if (l.talle) { <span class="meta">· {{ l.talle }}</span> } <span class="meta">{{ l.codigo }}</span></td>
                   <td class="num">{{ l.cantidad }}</td>
                   <td class="num">{{ dinero(l.precioUnitario) }}</td>
                   <td class="num">{{ dinero(l.subTotal) }}</td>

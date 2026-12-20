@@ -38,6 +38,35 @@ public static class ServicioCobroMercadoPago
             throw new ErrorNegocio("Este puesto ya tiene un cobro abierto en el QR impreso.");
     }
 
+    /// <summary>El id del lector es <c>tipo__serial</c> (ej. NEWLAND_N950__N950NCB…); el serial es lo que se lee en la etiqueta del aparato.</summary>
+    public static string SerialLector(string idLector)
+    {
+        var id = idLector.Trim();
+        var corte = id.LastIndexOf("__", StringComparison.Ordinal);
+        return corte < 0 ? id : id[(corte + 2)..];
+    }
+
+    public static string ModeloLector(string idLector)
+    {
+        var id = idLector.Trim();
+        var corte = id.IndexOf("__", StringComparison.Ordinal);
+        if (corte < 0) return "";
+        var tipo = id[..corte];
+        var guion = tipo.IndexOf('_');
+        return guion < 0 ? tipo : tipo[(guion + 1)..];
+    }
+
+    public static bool HayQuePasarAPdv(string? modo) =>
+        !string.Equals(modo?.Trim(), "PDV", StringComparison.OrdinalIgnoreCase);
+
+    public static void ValidarLectorDeLaCuenta(IReadOnlyCollection<string> idsLectores, string idLector)
+    {
+        var elegido = idLector.Trim();
+        if (elegido.Length == 0) return;
+        if (!idsLectores.Contains(elegido, StringComparer.OrdinalIgnoreCase))
+            throw new ErrorNegocio("Ese lector no está en la cuenta de Mercado Pago conectada.");
+    }
+
     public static string ModoOrden(string modo) => modo switch
     {
         IntegracionPago.QrImpreso => "static",
@@ -91,6 +120,7 @@ public class PedidoGuardado
     public int DescuentoPorcentaje { get; set; }
     /// <summary>Porcentaje del medio, fijado al crear la orden. 0 si no corre.</summary>
     public int DescuentoMedioPorcentaje { get; set; }
+    public int RecargoMedioPorcentaje { get; set; }
     public bool CobrarAlCosto { get; set; }
     public int? IdPedidoEspera { get; set; }
     public bool SinOfertas { get; set; }

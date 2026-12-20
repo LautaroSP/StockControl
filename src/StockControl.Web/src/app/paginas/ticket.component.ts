@@ -19,7 +19,7 @@ import { TicketDto } from '../servicios/api.service';
     <div class="ticket-sep"></div>
     @for (l of ticket.lineas; track $index) {
       <div class="ticket-linea">
-        <div class="ticket-nombre">{{ l.nombre }}</div>
+        <div class="ticket-nombre">{{ l.nombre }}@if (l.recargoPorcentaje) { (+{{ l.recargoPorcentaje }} %) }</div>
         <div class="ticket-fila ticket-detalle">
           <span>{{ cantidad(l.cantidad) }} × {{ dinero(l.precio) }}</span>
           <span class="ticket-importe">{{ dinero(l.subTotal) }}</span>

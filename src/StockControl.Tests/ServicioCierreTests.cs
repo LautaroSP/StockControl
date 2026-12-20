@@ -129,4 +129,20 @@ public class ServicioCierreTests
         Assert.Equal(40, r.Filas.Single(f => f.MetodoPago == "Transferencia").Total);
         Assert.Equal(100, r.Filas.Single(f => f.MetodoPago == "Total").Total);
     }
+
+    [Fact]
+    public void Cerrar_no_suma_ventas_anuladas_pero_las_vincula_al_cierre()
+    {
+        var normal = Venta("Efectivo", 100);
+        var anulada = Venta("Efectivo", 50);
+        anulada.Anulada = true;
+
+        var r = ServicioCierre.Cerrar(
+            new[] { normal, anulada }, 1, 7, 1, 9, "matias", DateTimeOffset.UtcNow, TipoDesgloseCaja.Medio);
+
+        Assert.Equal(100, r.Filas.Single(f => f.MetodoPago == "Total").Total);
+        Assert.Equal(1, r.Filas.Single(f => f.MetodoPago == "Total").CantidadVentas);
+        Assert.Equal(7, normal.IdCierre);
+        Assert.Equal(7, anulada.IdCierre);
+    }
 }

@@ -2,7 +2,7 @@
 
 - **Roles:** dueño (vincula) · empleado / dueño (cobra)
 - **Tipo:** mostrador
-- **Estado:** sí. Probada en el mostrador con QR en pantalla. Point y el QR impreso quedan en el producto; no se escanearon con un lector ni con el papel.
+- **Estado:** sí. Probada en el mostrador con QR en pantalla. Point y el QR impreso quedan en el producto; no se escanearon con un lector ni con el papel. El Point Smart (N950) ya se elige de la lista de la cuenta conectada, sin tipear el identificador, y al guardar se pasa a PDV si hace falta; falta la prueba con el aparato en el mostrador.
 
 ## Qué
 
@@ -49,6 +49,7 @@ Esa vinculación la reutiliza la tienda online: Checkout Pro sale con el mismo t
 - [x] Un puesto tiene un solo cobro abierto en su QR. Dos puestos son dos carteles.
 - [x] Al cobrar con QR en pantalla: QR + total + Esperando / Pagado / Cancelado / Vencido.
 - [x] Al cobrar con Point: la caja manda el monto al lector y muestra los mismos estados.
+- [x] El lector Point se elige de la lista de la cuenta conectada (`GET /terminals/v1/list`), sin tipear el identificador; al guardar se valida que sea de esa cuenta y se pasa a PDV si no lo está.
 - [x] Empleado puede cancelar la orden y volver al carrito.
 - [x] Solo con estado pagado se genera la venta y el nro de ticket.
 - [x] Si el local no está vinculado, QR y Point no se ofrecen (o avisan).

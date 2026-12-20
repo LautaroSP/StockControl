@@ -1,0 +1,640 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 6,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "gsap_tween_exceeds_duration",
+        "severity": "warning",
+        "message": "GSAP to on \"#hook-glow\" runs from 2.95s to 4.35s, past its enclosing clip's window (0s to 4.2s), so it is still animating when the beat ends.",
+        "selector": "#hook-glow",
+        "dataAttributes": {},
+        "sourceFile": "E:\\Repos\\StockControl\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Finish the tween at or before 4.2s, or extend the enclosing clip's data-duration to cover 4.35s."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\Repos\\StockControl\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into separate .html files under compositions/ and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-hook\"> is a timeline element that contains nested <div id=\"hook-glow\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-hook",
+        "dataAttributes": {},
+        "sourceFile": "E:\\Repos\\StockControl\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-hook\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-caja\"> is a timeline element that contains nested <div id=\"caja-glow\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-caja",
+        "dataAttributes": {},
+        "sourceFile": "E:\\Repos\\StockControl\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-caja\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-tienda\"> is a timeline element that contains nested <div id=\"tienda-glow\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-tienda",
+        "dataAttributes": {},
+        "sourceFile": "E:\\Repos\\StockControl\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-tienda\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "warning",
+        "message": "<div id=\"scene-outro\"> is a timeline element that contains nested <div id=\"outro-glow\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "selector": "#scene-outro",
+        "dataAttributes": {},
+        "sourceFile": "E:\\Repos\\StockControl\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move <div id=\"scene-outro\"> and its contents into a sub-composition file and mount it with data-composition-src."
+      }
+    ],
+    "filesScanned": 1
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 8,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-line1\" is 0.06s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-line2\" is 0.06s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-line3\" is 0.06s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-cobrar\" is 0.01s but its slot (data-duration) is 0.15s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-chip\" is 0.12s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.12s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-tienda\" is 0.18s but its slot (data-duration) is 0.25s — the slot is shortened to the media length when rendered. Set data-duration to ~0.18s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-agregar\" is 0.01s but its slot (data-duration) is 0.15s — the slot is shortened to the media length when rendered. Set data-duration to ~0.01s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"sfx-logo\" is 0.15s but its slot (data-duration) is 0.20s — the slot is shortened to the media length when rendered. Set data-duration to ~0.15s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "22",
+          "data-width": "1920",
+          "data-height": "1080",
+          "data-motion-blur": "on"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 22,
+    "samples": [
+      1.222,
+      3.667,
+      6.111,
+      8.556,
+      11,
+      13.444,
+      15.889,
+      18.333,
+      20.778,
+      21.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.222,
+      6.111,
+      11,
+      15.889,
+      20.778
+    ],
+    "checked": 23,
+    "passed": 23
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 28 text elements stay under it for 0.5 s or more, the smallest \"1 × $ 2.500\" at 15 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "1 × $ 2.500",
+        "selector": "#line-1 > div:nth-of-type(1) > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 573,
+          "y": 404.84,
+          "width": 71.78,
+          "height": 19
+        },
+        "time": 5.875,
+        "times": [
+          5.75,
+          5.75,
+          5.875,
+          5.875,
+          5.875,
+          6.5,
+          6.5,
+          6.5,
+          7.5,
+          7.5,
+          7.5,
+          8.25,
+          8.25,
+          8.25,
+          8.625,
+          11.375,
+          11.75,
+          12.25,
+          12.75,
+          12.75,
+          12.75,
+          12.75,
+          12.75,
+          12.75,
+          12.75,
+          12.75,
+          12.75,
+          12.75
+        ],
+        "fontPx": 15,
+        "floorPx": 28,
+        "seconds": 5,
+        "elements": [
+          {
+            "selector": "#line-1 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "1 × $ 2.500",
+            "fontPx": 15,
+            "time": 5.875,
+            "seconds": 5
+          },
+          {
+            "selector": "#line-2 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "1 × $ 1.800",
+            "fontPx": 15,
+            "time": 6.5,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#line-3 > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "1 × $ 1.600",
+            "fontPx": 15,
+            "time": 7.5,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#btn-agregar",
+            "text": "Agregar",
+            "fontPx": 17.86,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "div.reel-bar > span:nth-of-type(1)",
+            "text": "El carrito",
+            "fontPx": 18,
+            "time": 5.75,
+            "seconds": 5.125
+          },
+          {
+            "selector": "div.reel-bar > span:nth-of-type(2)",
+            "text": "Tu local",
+            "fontPx": 18,
+            "time": 5.75,
+            "seconds": 5.125
+          },
+          {
+            "selector": "#prod-1 > span:nth-of-type(1)",
+            "text": "$ 2.500",
+            "fontPx": 18,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#prod-2 > span:nth-of-type(1)",
+            "text": "$ 1.600",
+            "fontPx": 18,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#prod-2 > button:nth-of-type(1)",
+            "text": "Agregar",
+            "fontPx": 18,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#prod-3 > span:nth-of-type(1)",
+            "text": "$ 1.800",
+            "fontPx": 18,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#prod-3 > button:nth-of-type(1)",
+            "text": "1",
+            "fontPx": 18,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#caja-total > div:nth-of-type(1) > div:nth-of-type(1)",
+            "text": "Ítems",
+            "fontPx": 20,
+            "time": 8.25,
+            "seconds": 2.625
+          },
+          {
+            "selector": "#caja-total > div:nth-of-type(1) > div:nth-of-type(2)",
+            "text": "3",
+            "fontPx": 20,
+            "time": 8.25,
+            "seconds": 2.625
+          },
+          {
+            "selector": "#caja-total > div:nth-of-type(2) > div:nth-of-type(1)",
+            "text": "Total",
+            "fontPx": 20,
+            "time": 8.25,
+            "seconds": 2.625
+          },
+          {
+            "selector": "span.cart-pill",
+            "text": "$ 4.100",
+            "fontPx": 20,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#btn-cobrar",
+            "text": "Cobrar",
+            "fontPx": 21.58,
+            "time": 8.625,
+            "seconds": 2.25
+          },
+          {
+            "selector": "#line-1 > div:nth-of-type(1) > b:nth-of-type(1)",
+            "text": "Coca 500",
+            "fontPx": 22,
+            "time": 5.875,
+            "seconds": 5
+          },
+          {
+            "selector": "#line-1 > span:nth-of-type(1)",
+            "text": "$ 2.500",
+            "fontPx": 22,
+            "time": 5.875,
+            "seconds": 5
+          },
+          {
+            "selector": "#line-2 > div:nth-of-type(1) > b:nth-of-type(1)",
+            "text": "Pan lacteal",
+            "fontPx": 22,
+            "time": 6.5,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#line-2 > span:nth-of-type(1)",
+            "text": "$ 1.800",
+            "fontPx": 22,
+            "time": 6.5,
+            "seconds": 4.375
+          },
+          {
+            "selector": "#line-3 > div:nth-of-type(1) > b:nth-of-type(1)",
+            "text": "Agua 2 L",
+            "fontPx": 22,
+            "time": 7.5,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#line-3 > span:nth-of-type(1)",
+            "text": "$ 1.600",
+            "fontPx": 22,
+            "time": 7.5,
+            "seconds": 3.375
+          },
+          {
+            "selector": "#prod-1 > strong:nth-of-type(1)",
+            "text": "Gaseosa 500",
+            "fontPx": 22,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#prod-2 > strong:nth-of-type(1)",
+            "text": "Agua 2 L",
+            "fontPx": 22,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#prod-3 > strong:nth-of-type(1)",
+            "text": "Pan lactal",
+            "fontPx": 22,
+            "time": 12.75,
+            "seconds": 3.625
+          },
+          {
+            "selector": "#chip-1",
+            "text": "7 días gratis",
+            "fontPx": 24,
+            "time": 11.375,
+            "seconds": 5
+          },
+          {
+            "selector": "#chip-2",
+            "text": "Sin instalar nada",
+            "fontPx": 24,
+            "time": 11.75,
+            "seconds": 4.625
+          },
+          {
+            "selector": "#chip-3",
+            "text": "Desde PC o celular",
+            "fontPx": 24,
+            "time": 12.25,
+            "seconds": 4.125
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 176
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

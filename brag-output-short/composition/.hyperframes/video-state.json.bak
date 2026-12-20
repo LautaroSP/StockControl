@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "historyId": "07ac559a-d20a-4079-946c-ea9fb353385a",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "assets/captures/caja.png": {
+      "hash": "423c7c1bd0d9e47d42ed2c2847d3cdc9f48a1c6df52be32d63ae9c08a6f76e74",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\42\\423c7c1bd0d9e47d42ed2c2847d3cdc9f48a1c6df52be32d63ae9c08a6f76e74"
+    },
+    "assets/captures/landing.png": {
+      "hash": "0256ae4f5335a90c6047b02e5b1c87a66278046b4035473d0c137ac65793541d",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\02\\0256ae4f5335a90c6047b02e5b1c87a66278046b4035473d0c137ac65793541d"
+    },
+    "assets/captures/tienda.png": {
+      "hash": "623944346afd825fd1c5d7987e134122bd9e70e2bb64ba3a127310702fbcf864",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\62\\623944346afd825fd1c5d7987e134122bd9e70e2bb64ba3a127310702fbcf864"
+    },
+    "assets/sfx/impact/impactSoft_medium_001.ogg": {
+      "hash": "7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\76\\7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf"
+    },
+    "assets/sfx/impact/impactSoft_medium_004.ogg": {
+      "hash": "b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\b0\\b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca"
+    },
+    "assets/sfx/interface/bong_001.ogg": {
+      "hash": "d21d0f0b782445db579d11e2506b24cd1ac9d664ee33aeaf807761aa7b6fd710",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\d2\\d21d0f0b782445db579d11e2506b24cd1ac9d664ee33aeaf807761aa7b6fd710"
+    },
+    "assets/sfx/interface/click_002.ogg": {
+      "hash": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\ad\\adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c"
+    },
+    "assets/sfx/interface/click_003.ogg": {
+      "hash": "2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\2f\\2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292"
+    },
+    "assets/voiceover.wav": {
+      "hash": "4d63edcfe8a34b3eacc837865c6d1de535f72c930ebd9fa7806d70110e2a2ed8",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\4d\\4d63edcfe8a34b3eacc837865c6d1de535f72c930ebd9fa7806d70110e2a2ed8"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\35\\35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "18ac8f4d6fffcee0ed21a4bc0f2747754bf53606a5d4f60bb609cda39b3cb502",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\18\\18ac8f4d6fffcee0ed21a4bc0f2747754bf53606a5d4f60bb609cda39b3cb502"
+    },
+    "meta.json": {
+      "hash": "8693a9458eba799dff8772c816557a783ccf6460d84fd4641fbe23ad7b201bd1",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\86\\8693a9458eba799dff8772c816557a783ccf6460d84fd4641fbe23ad7b201bd1"
+    },
+    "package.json": {
+      "hash": "53ae7e3831468eb823550de5df30e425c325af879c2a644a10a29ffb8548ef42",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\53\\53ae7e3831468eb823550de5df30e425c325af879c2a644a10a29ffb8548ef42"
+    },
+    "assets/music/happy-beats-business-moves-vol-11-by-ende-dot-app.mp3": {
+      "hash": "364a546834db4c0c2e3b3240eb6df03e98b7362230154b04c5c614442f6660d7",
+      "content": "C:\\Users\\lauta\\.cache\\hyperframes\\history\\07ac559a-d20a-4079-946c-ea9fb353385a\\blobs\\36\\364a546834db4c0c2e3b3240eb6df03e98b7362230154b04c5c614442f6660d7"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": {
+      "revision": null,
+      "id": "cb9f7463-05ca-45ce-bc89-9d3a8a1879d9"
+    },
+    "revisions": {},
+    "unversioned": [
+      {
+        "id": "cb9f7463-05ca-45ce-bc89-9d3a8a1879d9",
+        "scope": "project",
+        "report": "E:\\Repos\\StockControl\\brag-output-short\\composition\\.hyperframes\\artifacts\\checks\\cb9f7463-05ca-45ce-bc89-9d3a8a1879d9.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1797350625532,
+        "contentHash": "553ef63e2013604716bd892234ed84bca37e0a77860781db0864b444fb580e2c",
+        "revision": null,
+        "inputFingerprint": "bd058becfc456a961a365c165f0d12bab1c0d1c7a162890bbc2d727e550b1715",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "e3c13f69-3337-479e-bf3f-441988756b52",
+      "completedAt": 1797350651138,
+      "output": "E:\\Repos\\StockControl\\brag-output-short\\brag-short.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  }
+}

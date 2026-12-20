@@ -6,11 +6,11 @@ namespace StockControl.Dominio;
 
 public record DatosComprador(string? Nombre, string? Telefono, string? Email);
 
-public record ItemPedidoTienda(int IdProducto, int Cantidad);
+public record ItemPedidoTienda(int IdProducto, int Cantidad, int? IdTalleProducto = null);
 
 /// <summary>Maximo tiene valor solo con stock rígido y si se pidió más de lo disponible.</summary>
 public record LineaCotizada(int IdProducto, string Codigo, string Nombre, int Cantidad, decimal PrecioUnitario, decimal SubTotal, int? Maximo,
-    decimal PrecioLista = 0, string Oferta = "", decimal Ahorro = 0);
+    decimal PrecioLista = 0, string Oferta = "", decimal Ahorro = 0, int? IdTalleProducto = null, string Talle = "");
 
 public record CotizacionTienda(IReadOnlyList<LineaCotizada> Lineas, IReadOnlyList<int> NoDisponibles, decimal Total);
 
@@ -51,17 +51,47 @@ public static class ServicioPedidosTienda
         IReadOnlyDictionary<int, decimal> reservado,
         bool stockRigido,
         IReadOnlyCollection<Oferta>? ofertas = null,
-        DateOnly hoy = default)
+        DateOnly hoy = default,
+        IReadOnlyDictionary<int, decimal>? reservadoPorTalle = null)
     {
         var lineas = new List<LineaCotizada>();
         var noDisponibles = new List<int>();
-        foreach (var item in Unificar(items))
+        var unificados = Unificar(items);
+        // La oferta cuenta todas las unidades del producto, aunque sean de talles distintos.
+        var totales = unificados.GroupBy(i => i.IdProducto).ToDictionary(g => g.Key, g => g.Sum(i => i.Cantidad));
+        var cobradasRestantes = new Dictionary<int, decimal>();
+        foreach (var item in unificados)
         {
             var producto = productos.FirstOrDefault(p => p.Id == item.IdProducto && EnTienda(p, idLocal));
-            if (producto == null)
-                noDisponibles.Add(item.IdProducto);
-            else
-                lineas.Add(Cotizar(producto, item.Cantidad, reservado, stockRigido, ServicioOfertas.AplicableEnTienda(ofertas ?? [], producto.Id, hoy)));
+            TalleProducto? talle = null;
+            var disponible = 0m;
+            if (producto != null && producto.EsIndumentaria)
+            {
+                talle = ServicioTalles.Buscar(producto, item.IdTalleProducto);
+                if (talle != null)
+                    disponible = ServicioTalles.Disponible(talle, reservadoPorTalle);
+            }
+            else if (producto != null && item.IdTalleProducto != null)
+            {
+                producto = null;
+            }
+            else if (producto != null)
+            {
+                disponible = Disponible(producto, reservado);
+            }
+
+            if (producto == null || (producto.EsIndumentaria && talle == null))
+            {
+                if (!noDisponibles.Contains(item.IdProducto))
+                    noDisponibles.Add(item.IdProducto);
+                continue;
+            }
+            var oferta = ServicioOfertas.AplicableEnTienda(ofertas ?? [], producto.Id, hoy);
+            if (!cobradasRestantes.TryGetValue(producto.Id, out var restantes))
+                restantes = ServicioOfertas.CantidadCobrada(oferta, totales.GetValueOrDefault(producto.Id));
+            var cobradas = Math.Min((decimal)item.Cantidad, restantes);
+            cobradasRestantes[producto.Id] = restantes - cobradas;
+            lineas.Add(Cotizar(producto, talle, item.Cantidad, disponible, stockRigido, oferta, cobradas, totales.GetValueOrDefault(producto.Id)));
         }
         return new CotizacionTienda(lineas, noDisponibles, lineas.Sum(l => l.SubTotal));
     }
@@ -80,7 +110,8 @@ public static class ServicioPedidosTienda
         bool gestionVencida = false,
         DatosEnvio? envio = null,
         IReadOnlyCollection<Oferta>? ofertas = null,
-        int? pedidoMinimoVisto = null)
+        int? pedidoMinimoVisto = null,
+        IReadOnlyDictionary<int, decimal>? reservadoPorTalle = null)
     {
         ExigirAbierta(local, ahora, gestionVencida);
         var pedido = new PedidoTienda
@@ -92,7 +123,7 @@ public static class ServicioPedidosTienda
             Email = NormalizarEmail(datos.Email),
             Creado = ahora
         };
-        var cotizacion = Cotizar(local.IdLocal, items, productos, reservado, stockRigido, ofertas, DiaArgentina.Hoy(ahora));
+        var cotizacion = Cotizar(local.IdLocal, items, productos, reservado, stockRigido, ofertas, DiaArgentina.Hoy(ahora), reservadoPorTalle);
         ExigirCompleta(cotizacion);
         pedido.Lineas.AddRange(cotizacion.Lineas.Select(l => ALinea(local.IdLocal, l)));
         pedido.Subtotal = cotizacion.Total;
@@ -187,6 +218,14 @@ public static class ServicioPedidosTienda
             .GroupBy(l => l.IdProducto)
             .ToDictionary(g => g.Key, g => g.Sum(l => l.Cantidad));
 
+    /// <summary>Unidades apartadas por talle en los pedidos abiertos.</summary>
+    public static Dictionary<int, decimal> ReservadoPorTalle(IEnumerable<PedidoTienda> pedidos) =>
+        pedidos.Where(p => EsActivo(p.Estado))
+            .SelectMany(p => p.Lineas)
+            .Where(l => l.IdTalleProducto is > 0)
+            .GroupBy(l => l.IdTalleProducto!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(l => l.Cantidad));
+
     public static decimal Disponible(Producto producto, IReadOnlyDictionary<int, decimal> reservado) =>
         producto.Cantidad - reservado.GetValueOrDefault(producto.Id);
 
@@ -207,25 +246,27 @@ public static class ServicioPedidosTienda
     {
         if (items.Count == 0)
             throw new ErrorNegocio("El carrito está vacío.");
-        var lineas = items.GroupBy(i => i.IdProducto)
-            .Select(g => new ItemPedidoTienda(g.Key, g.Sum(i => i.Cantidad)))
+        var lineas = items.GroupBy(i => (i.IdProducto, i.IdTalleProducto))
+            .Select(g => new ItemPedidoTienda(g.Key.IdProducto, g.Sum(i => i.Cantidad), g.Key.IdTalleProducto))
             .ToList();
         if (lineas.Count > MaximoLineas)
             throw new ErrorNegocio($"Un pedido admite hasta {MaximoLineas} productos distintos.");
         return lineas;
     }
 
-    private static LineaCotizada Cotizar(Producto producto, int cantidad, IReadOnlyDictionary<int, decimal> reservado, bool stockRigido, Oferta? oferta)
+    private static LineaCotizada Cotizar(Producto producto, TalleProducto? talle, int cantidad, decimal disponibleDecimal, bool stockRigido, Oferta? oferta, decimal cobradas, int unidadesDelProducto)
     {
         if (cantidad < 1 || cantidad > MaximoCantidad)
             throw new ErrorNegocio($"La cantidad de «{producto.Nombre}» tiene que estar entre 1 y {MaximoCantidad}.");
-        var disponible = Math.Max(0, (int)Math.Floor(Disponible(producto, reservado)));
+        var disponible = Math.Max(0, (int)Math.Floor(disponibleDecimal));
         int? maximo = stockRigido && cantidad > disponible ? disponible : null;
-        var unitario = ServicioOfertas.PrecioUnitarioConOferta(oferta, producto.Precio, cantidad);
-        var subTotal = Math.Round(unitario * ServicioOfertas.CantidadCobrada(oferta, cantidad), 2, MidpointRounding.AwayFromZero);
+        var totalUnidades = unidadesDelProducto;
+        var unitario = ServicioOfertas.PrecioUnitarioConOferta(oferta, producto.Precio, totalUnidades);
+        var subTotal = Math.Round(unitario * cobradas, 2, MidpointRounding.AwayFromZero);
         var ahorro = Math.Max(0, Math.Round(producto.Precio * cantidad, 2, MidpointRounding.AwayFromZero) - subTotal);
         var nombreOferta = ahorro > 0 ? ServicioOfertas.Descripcion(oferta) : "";
-        return new LineaCotizada(producto.Id, producto.Codigo, producto.Nombre, cantidad, unitario, subTotal, maximo, producto.Precio, nombreOferta, ahorro);
+        return new LineaCotizada(producto.Id, producto.Codigo, producto.Nombre, cantidad, unitario, subTotal, maximo, producto.Precio, nombreOferta, ahorro,
+            talle?.Id, talle?.Talle ?? "");
     }
 
     private static void ConTransferencia(PedidoTienda pedido, Local local, DateTimeOffset ahora)
@@ -262,9 +303,12 @@ public static class ServicioPedidosTienda
             throw new ErrorNegocio("Un producto del carrito ya no está disponible en la tienda.");
         var sinStock = cotizacion.Lineas.FirstOrDefault(l => l.Maximo != null);
         if (sinStock != null)
+        {
+            var nombre = ServicioTalles.NombreConTalle(sinStock.Nombre, sinStock.Talle);
             throw new ErrorNegocio(sinStock.Maximo == 0
-                ? $"«{sinStock.Nombre}» no tiene stock."
-                : $"De «{sinStock.Nombre}» quedan {sinStock.Maximo}.");
+                ? $"«{nombre}» no tiene stock."
+                : $"De «{nombre}» quedan {sinStock.Maximo}.");
+        }
     }
 
     private static LineaPedidoTienda ALinea(int idLocal, LineaCotizada linea) => new()
@@ -278,7 +322,9 @@ public static class ServicioPedidosTienda
         SubTotal = linea.SubTotal,
         PrecioLista = linea.PrecioLista,
         Oferta = linea.Oferta.Length == 0 ? null : linea.Oferta,
-        Ahorro = linea.Ahorro
+        Ahorro = linea.Ahorro,
+        IdTalleProducto = linea.IdTalleProducto,
+        Talle = linea.Talle ?? ""
     };
 
     private static string NormalizarNombre(string? nombre)

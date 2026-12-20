@@ -14,6 +14,24 @@ public static class ServicioCobro
             PrecioCosto = pedido.CobrarAlCosto ? "SI" : "NO"
         };
 
+        // La oferta de un producto cuenta todas sus unidades juntas, aunque vengan en talles distintos.
+        var totales = TotalesPorProducto(pedido);
+        var cobradasRestantes = new Dictionary<int, decimal>();
+        decimal CobradasPara(ItemCarrito item, Producto? producto, bool precioLibre)
+        {
+            if (precioLibre || producto == null || item.IdProducto == 0)
+                return item.Cantidad;
+            if (!cobradasRestantes.TryGetValue(producto.Id, out var restantes))
+            {
+                var oferta = ServicioOfertas.Aplicable(pedido, producto.Id);
+                restantes = ServicioOfertas.CantidadCobrada(oferta, totales.GetValueOrDefault(producto.Id));
+                cobradasRestantes[producto.Id] = restantes;
+            }
+            var cobradas = Math.Min(item.Cantidad, restantes);
+            cobradasRestantes[producto.Id] = restantes - cobradas;
+            return cobradas;
+        }
+
         foreach (var item in pedido.Items)
         {
             var esGenerico = item.Codigo.StartsWith("GENERIC-", StringComparison.OrdinalIgnoreCase);
@@ -25,8 +43,10 @@ public static class ServicioCobro
                     throw new ErrorNegocio($"El producto {item.Nombre} no existe.");
             }
 
-            var linea = ArmarLinea(item, producto, pedido);
-            if (DescontarStock(producto, item.Cantidad, pedido))
+            var talle = TalleDe(item, producto);
+            var precioLibre = producto == null || producto.ProductoSector || producto.EsGenerico || item.PorKilo;
+            var linea = ArmarLinea(item, producto, pedido, talle, totales.GetValueOrDefault(item.IdProducto), CobradasPara(item, producto, precioLibre));
+            if (DescontarStock(producto, talle, item.Cantidad, pedido))
                 resultado.StockEnConflicto = true;
             resultado.Lineas.Add(linea);
         }
@@ -37,12 +57,44 @@ public static class ServicioCobro
         return resultado;
     }
 
-    private static LineaVenta ArmarLinea(ItemCarrito item, Producto? producto, PedidoCobro pedido)
+    /// <summary>Unidades por producto sin contar sector, genérico ni por-kilo (esos no tienen oferta).</summary>
+    private static Dictionary<int, decimal> TotalesPorProducto(PedidoCobro pedido)
+    {
+        var totales = new Dictionary<int, decimal>();
+        foreach (var item in pedido.Items)
+        {
+            if (item.IdProducto == 0 || item.PorKilo)
+                continue;
+            var producto = pedido.ProductosDelLocal.FirstOrDefault(p => p.Id == item.IdProducto);
+            if (producto == null || producto.ProductoSector || producto.EsGenerico)
+                continue;
+            totales[producto.Id] = totales.GetValueOrDefault(producto.Id) + item.Cantidad;
+        }
+        return totales;
+    }
+
+    private static TalleProducto? TalleDe(ItemCarrito item, Producto? producto)
+    {
+        if (producto == null)
+            return null;
+        if (!producto.EsIndumentaria)
+        {
+            if (item.IdTalleProducto > 0)
+                throw new ErrorNegocio($"«{producto.Nombre}» no es de indumentaria.");
+            return null;
+        }
+        if (item.PorKilo || producto.PrecioPorKilo > 0)
+            throw new ErrorNegocio($"«{producto.Nombre}» es de indumentaria y no se vende por kilo.");
+        return ServicioTalles.Buscar(producto, item.IdTalleProducto)
+            ?? throw new ErrorNegocio($"Elegí un talle para «{producto.Nombre}».");
+    }
+
+    private static LineaVenta ArmarLinea(ItemCarrito item, Producto? producto, PedidoCobro pedido, TalleProducto? talle, decimal cantidadParaOferta, decimal cobradas)
     {
         decimal? costo = producto?.Costo;
         var precioLibre = producto == null || producto.ProductoSector || producto.EsGenerico || item.PorKilo;
         var oferta = precioLibre ? null : ServicioOfertas.Aplicable(pedido, producto!.Id);
-        var precioOferta = ServicioOfertas.PrecioUnitarioConOferta(oferta, producto?.Precio ?? 0, item.Cantidad);
+        var precioOferta = ServicioOfertas.PrecioUnitarioConOferta(oferta, producto?.Precio ?? 0, cantidadParaOferta > 0 ? cantidadParaOferta : item.Cantidad);
         var costoOferta = pedido.CobrarAlCosto ? ServicioOfertas.PrecioConOferta(oferta, costo ?? 0) : costo ?? 0;
         var precio = PrecioVenta.PrecioUnitario(
             precioOferta,
@@ -51,16 +103,18 @@ public static class ServicioCobro
             pedido.CobrarAlCosto,
             precioLibre,
             item.PrecioUnitario);
-        var cobradas = ServicioOfertas.CantidadCobrada(oferta, item.Cantidad);
         var sub = Redondear(precio * cobradas);
         var precioBase = PrecioBase(producto, precioLibre, pedido.CobrarAlCosto, item.PrecioUnitario);
         var conOferta = precioLibre || pedido.CobrarAlCosto ? sub : Redondear(precioOferta * cobradas);
+        var nombreBase = talle != null
+            ? producto!.Nombre
+            : string.IsNullOrWhiteSpace(item.Nombre) ? producto?.Nombre ?? "Producto" : item.Nombre;
 
         return new LineaVenta
         {
             IdProducto = producto?.Id ?? 0,
             Codigo = item.Codigo,
-            Nombre = string.IsNullOrWhiteSpace(item.Nombre) ? producto?.Nombre ?? "Producto" : item.Nombre,
+            Nombre = ServicioTalles.NombreConTalle(nombreBase, talle?.Talle),
             Cantidad = item.Cantidad,
             Precio = precio,
             Costo = costo,
@@ -68,7 +122,9 @@ public static class ServicioCobro
             DescripcionOferta = ServicioOfertas.Descripcion(oferta),
             PrecioBase = precioBase,
             AhorroOferta = Redondear(precioBase * item.Cantidad) - conOferta,
-            AhorroDescuento = conOferta - sub
+            AhorroDescuento = conOferta - sub,
+            IdTalleProducto = talle?.Id ?? 0,
+            Talle = talle?.Talle ?? ""
         };
     }
 
@@ -82,10 +138,21 @@ public static class ServicioCobro
     private static decimal Redondear(decimal valor) => Math.Round(valor, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>Devuelve true si el stock rígido no alcanzaba y la venta entró igual (solo sin conexión).</summary>
-    private static bool DescontarStock(Producto? producto, decimal cantidad, PedidoCobro pedido)
+    private static bool DescontarStock(Producto? producto, TalleProducto? talle, decimal cantidad, PedidoCobro pedido)
     {
         if (producto == null || producto.ProductoSector || producto.EsGenerico)
             return false;
+
+        if (talle != null)
+        {
+            var disponible = ServicioTalles.Disponible(talle, pedido.ReservadoPorTalle);
+            var faltanteTalle = pedido.StockRigido && disponible - cantidad < 0;
+            if (faltanteTalle && !pedido.DesdeSinConexion)
+                throw new ErrorNegocio($"El talle {talle.Talle} de «{producto.Nombre}» no tiene stock suficiente.");
+            talle.Cantidad = Math.Max(0, talle.Cantidad - cantidad);
+            producto.Cantidad = Math.Max(0, producto.Cantidad - cantidad);
+            return faltanteTalle;
+        }
 
         var faltante = pedido.StockRigido && ServicioPedidosTienda.Disponible(producto, pedido.Reservado) - cantidad < 0;
         if (faltante && !pedido.DesdeSinConexion)

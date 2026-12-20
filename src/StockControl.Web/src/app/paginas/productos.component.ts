@@ -2,7 +2,16 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ApiService, CategoriaDto, FiltroProductos, GrupoListaDto, PedidoAumento, ProductoDto, ProveedorListaDto, RevisionListaDto, UltimoAumentoDto, VistaPreviaAumentoDto } from '../servicios/api.service';
+import { ApiService, CategoriaDto, FiltroProductos, GrupoListaDto, PedidoAumento, ProductoDto, ProveedorListaDto, RevisionListaDto, TalleProductoDto, UltimoAumentoDto, VistaPreviaAumentoDto } from '../servicios/api.service';
+
+const PRECARGA_TALLES: Record<string, string[]> = {
+  ropa: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  calzado_arg: Array.from({ length: 12 }, (_, i) => String(34 + i)),
+  calzado_eur: Array.from({ length: 12 }, (_, i) => String(35 + i)),
+  calzado_us: ['5', '5.5', '6', '6.5', '7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '11.5', '12', '12.5', '13'],
+  pantalon: Array.from({ length: 8 }, (_, i) => String(36 + i * 2)),
+  libre: []
+};
 import { descargar } from '../servicios/descargar';
 import { SesionService } from '../servicios/sesion.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -25,6 +34,16 @@ import { DialogoService } from '../servicios/dialogo.service';
             <button class="btn" type="button" (click)="deshacerUltimoAumento()">Deshacer último aumento</button>
           }
           <a class="btn" routerLink="/carteles">Carteles</a>
+          <button class="btn" type="button" [disabled]="imprimiendoStock" (click)="imprimirListadoStock()">
+            {{ imprimiendoStock ? 'Preparando…' : 'Imprimir stock' }}
+          </button>
+          @if (usaPreciosDolares) {
+            <span class="row" style="gap:6px;align-items:center">
+              <span class="meta">Dólar $</span>
+              <input style="width:92px" type="number" min="0.01" step="0.01" [(ngModel)]="cotizacionDolar" />
+              <button class="btn btn-primary" type="button" [disabled]="guardandoDolar" (click)="guardarDolarRapido()">Guardar</button>
+            </span>
+          }
         }
         <button class="btn" type="button" [disabled]="!elegido" (click)="abrirStock()">Sumar stock</button>
       </div>
@@ -118,7 +137,7 @@ import { DialogoService } from '../servicios/dialogo.service';
                 <td class="num">{{ dinero(p.costo) }}</td>
               }
               <td class="num">{{ p.productoSector ? 'en caja' : dinero(p.precio) }}</td>
-              <td>{{ p.productoSector ? 'Sector' : 'Común' }}</td>
+              <td>{{ p.productoSector ? 'Sector' : p.esIndumentaria ? 'Indumentaria' : 'Común' }}</td>
               @if (sesion.esDueno()) {
                 <td>{{ p.nombreGrupo || '—' }}</td>
                 <td><ng-container [ngTemplateOutlet]="celdaCategoria" [ngTemplateOutletContext]="{ p: p }" /></td>
@@ -140,7 +159,7 @@ import { DialogoService } from '../servicios/dialogo.service';
           }
           <td>{{ p.codigo }}</td><td>{{ p.nombre }}</td><td class="num">{{ p.productoSector ? '—' : p.cantidad }}</td>
           @if (sesion.esDueno()) { <td class="num">{{ dinero(p.costo) }}</td> }
-          <td class="num">{{ p.productoSector ? 'en caja' : dinero(p.precio) }}</td><td>{{ p.productoSector ? 'Sector' : 'Común' }}</td>
+          <td class="num">{{ p.productoSector ? 'en caja' : dinero(p.precio) }}</td><td>{{ p.productoSector ? 'Sector' : p.esIndumentaria ? 'Indumentaria' : 'Común' }}</td>
           @if (sesion.esDueno()) {
             <td>{{ p.nombreGrupo || '—' }}</td>
             <td><ng-container [ngTemplateOutlet]="celdaCategoria" [ngTemplateOutletContext]="{ p: p }" /></td>
@@ -188,12 +207,55 @@ import { DialogoService } from '../servicios/dialogo.service';
         @if (sesion.esDueno()) {
           <label class="field">Código <input class="wide" type="text" [(ngModel)]="form.codigo" [disabled]="!!editando" /></label>
           <label class="field">Nombre <input class="wide" type="text" [(ngModel)]="form.nombre" /></label>
-          <label class="field">Stock <input class="wide" type="number" [(ngModel)]="form.cantidad" /></label>
-          <label class="field">Costo <input class="wide" type="number" [ngModel]="form.costo" (ngModelChange)="cambiarCosto($event)" /></label>
-          <label class="field">Precio <input class="wide" type="number" [(ngModel)]="form.precio" [disabled]="form.productoSector || !!form.idGrupoProducto" /></label>
-          <label class="check"><input type="checkbox" [ngModel]="form.productoSector" (ngModelChange)="cambiarSector($event)" /> Producto sector</label>
-          <label class="field">Precio por kilo <input class="wide" type="number" min="0" step="0.01" [(ngModel)]="form.precioPorKilo" /></label>
+          @if (!form.esIndumentaria) {
+            <label class="field">Stock <input class="wide" type="number" [(ngModel)]="form.cantidad" /></label>
+          }
+          @if (usaPreciosDolares && !form.productoSector && !form.idGrupoProducto) {
+            <label class="check"><input type="checkbox" [(ngModel)]="form.enDolares" /> Precio en dólares</label>
+          }
+          @if (usaPreciosDolares && form.enDolares) {
+            <label class="field">Costo (USD) <input class="wide" type="number" min="0" step="0.01" [ngModel]="form.costoUsd" (ngModelChange)="cambiarCostoUsd($event)" /></label>
+            <label class="field">Precio (USD) <input class="wide" type="number" min="0" step="0.01" [(ngModel)]="form.precioUsd" /></label>
+            <p class="meta">Equivalente en pesos (cotización $ {{ cotizacionDolar }}): Costo {{ dinero((form.costoUsd || 0) * cotizacionDolar) }} · Precio {{ dinero((form.precioUsd || 0) * cotizacionDolar) }}</p>
+          } @else {
+            <label class="field">Costo <input class="wide" type="number" [ngModel]="form.costo" (ngModelChange)="cambiarCosto($event)" /></label>
+            <label class="field">Precio <input class="wide" type="number" [(ngModel)]="form.precio" [disabled]="form.productoSector || !!form.idGrupoProducto" /></label>
+          }
+          <label class="check"><input type="checkbox" [disabled]="!!form.esIndumentaria" [ngModel]="form.productoSector" (ngModelChange)="cambiarSector($event)" /> Producto sector</label>
+          <label class="field">Precio por kilo <input class="wide" type="number" min="0" step="0.01" [disabled]="!!form.esIndumentaria" [(ngModel)]="form.precioPorKilo" /></label>
           <p class="meta">En 0 no aparece en el modo balanza. Sirve para común y sector.</p>
+          <label class="check"><input type="checkbox" [disabled]="form.productoSector || (form.precioPorKilo ?? 0) > 0" [ngModel]="form.esIndumentaria" (ngModelChange)="cambiarIndumentaria($event)" /> Indumentaria (talles)</label>
+          @if (form.esIndumentaria) {
+            <label class="field">Tipo de talle
+              <select class="wide" [ngModel]="form.tipoTalle" (ngModelChange)="cambiarTipoTalle($event)">
+                <option value="ropa">Ropa</option>
+                <option value="calzado_arg">Calzado (ARG)</option>
+                <option value="calzado_eur">Calzado (EUR)</option>
+                <option value="calzado_us">Calzado (US)</option>
+                <option value="pantalon">Pantalón</option>
+                <option value="libre">Libre</option>
+              </select>
+            </label>
+            <table class="data">
+              <thead>
+                <tr><th>Talle</th><th class="num">Stock</th><th>Código de barras</th><th></th></tr>
+              </thead>
+              <tbody>
+                @for (t of form.talles ?? []; track $index) {
+                  <tr>
+                    <td><input type="text" maxlength="15" [(ngModel)]="t.talle" aria-label="Talle" /></td>
+                    <td class="num"><input type="number" min="0" [(ngModel)]="t.cantidad" aria-label="Stock del talle" /></td>
+                    <td><input type="text" maxlength="80" [(ngModel)]="t.codigo" placeholder="Opcional" aria-label="Código del talle" /></td>
+                    <td><button class="btn" type="button" (click)="quitarTalle($index)">Quitar</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <div class="row">
+              <button class="btn" type="button" (click)="agregarTalle()">Agregar talle</button>
+              <span class="meta">Stock total: {{ sumaTalles }}</span>
+            </div>
+          }
           <label class="field">Descripción para la tienda (opcional)
             <textarea class="wide" rows="3" maxlength="500" [(ngModel)]="form.descripcion"></textarea>
           </label>
@@ -223,6 +285,9 @@ import { DialogoService } from '../servicios/dialogo.service';
           <button class="btn btn-primary grow" type="button" (click)="guardar()">Guardar</button>
           <button class="btn" type="button" (click)="formAbierto = false">Cancelar</button>
         </div>
+        @if (editando && sesion.esDueno()) {
+          <button class="btn btn-danger" type="button" style="margin-top:8px;width:100%" (click)="borrar(editando)">Borrar producto</button>
+        }
       </div>
     </div>
 
@@ -255,6 +320,15 @@ import { DialogoService } from '../servicios/dialogo.service';
       <div class="modal">
         <h2 style="margin:0 0 8px;font-size:18px">Sumar stock</h2>
         <p class="meta">{{ elegido?.nombre }}</p>
+        @if (elegido?.esIndumentaria) {
+          <label class="field">Talle
+            <select class="wide" [(ngModel)]="idTalleStock">
+              @for (t of elegido.talles ?? []; track t.id) {
+                <option [ngValue]="t.id">{{ t.talle }} (stock {{ t.cantidad }})</option>
+              }
+            </select>
+          </label>
+        }
         <label class="field">Cantidad <input class="wide" type="number" min="0.001" [(ngModel)]="cantidadStock" /></label>
         <div class="row" style="margin-top:12px">
           <button class="btn btn-primary grow" type="button" (click)="sumar()">Sumar</button>
@@ -432,11 +506,52 @@ import { DialogoService } from '../servicios/dialogo.service';
       </div>
     </div>
     <div class="toast" [class.show]="toast">{{ toast }}</div>
+
+    @if (listadoStock.length > 0) {
+      <div class="orden-print">
+        <h1>Listado de stock · {{ sesion.nombreLocal() }}</h1>
+        <p>{{ fechaListadoStock }}</p>
+        @for (bloque of listadoStock; track bloque.categoria) {
+          <h2 style="font-size:13pt;margin:6mm 0 2mm">{{ bloque.categoria }} ({{ bloque.items.length }})</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th class="num">Stock</th>
+                <th class="num" style="width:28mm">Conteo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of bloque.items; track p.id) {
+                <tr>
+                  <td>{{ p.codigo }}</td>
+                  <td>
+                    {{ p.nombre }}
+                    @if (p.esIndumentaria && p.talles?.length) {
+                      <div style="font-size:9pt;color:#333">{{ resumenTalles(p) }}</div>
+                    }
+                  </td>
+                  <td class="num">{{ p.productoSector ? 'Sector' : p.cantidad }}</td>
+                  <td class="num"></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    }
   `
 })
 export class ProductosComponent implements OnInit {
   productos: ProductoDto[] = [];
   visibles: ProductoDto[] = [];
+  listadoStock: { categoria: string; items: ProductoDto[] }[] = [];
+  fechaListadoStock = '';
+  imprimiendoStock = false;
+  usaPreciosDolares = false;
+  cotizacionDolar = 0;
+  guardandoDolar = false;
   grupos: GrupoListaDto[] = [];
   categorias: CategoriaDto[] = [];
   gruposFiltro: { idGrupoProducto: number; nombreGrupo: string }[] = [];
@@ -475,6 +590,7 @@ export class ProductosComponent implements OnInit {
   gruposAbiertos = false;
   editando: ProductoDto | null = null;
   cantidadStock = 1;
+  idTalleStock: number | null = null;
   factorGanancia = 1;
   iva = 1.21;
   form: Partial<ProductoDto> = {
@@ -487,7 +603,10 @@ export class ProductosComponent implements OnInit {
     precioPorKilo: 0,
     idGrupoProducto: 0,
     nombreGrupo: null,
-    idCategoria: 0
+    idCategoria: 0,
+    esIndumentaria: false,
+    tipoTalle: 'ropa',
+    talles: []
   };
 
   constructor(
@@ -499,6 +618,12 @@ export class ProductosComponent implements OnInit {
   ngOnInit(): void {
     this.api.gruposFiltro().subscribe({ next: (r) => (this.gruposFiltro = r) });
     if (this.sesion.esDueno()) {
+      this.api.configuracionDolares().subscribe({
+        next: (d) => {
+          this.usaPreciosDolares = d.usaPreciosDolares;
+          this.cotizacionDolar = d.cotizacionDolar;
+        }
+      });
       this.api.configuracionLocal().subscribe({
         next: (c) => {
           this.factorGanancia = Number(c.factorGanancia) || 1;
@@ -678,7 +803,10 @@ export class ProductosComponent implements OnInit {
       precioPorKilo: 0,
       idGrupoProducto: 0,
       nombreGrupo: null,
-      idCategoria: 0
+      idCategoria: 0,
+      esIndumentaria: false,
+      tipoTalle: 'ropa',
+      talles: []
     };
     this.formAbierto = true;
   }
@@ -688,9 +816,33 @@ export class ProductosComponent implements OnInit {
     this.aplicarPrecioCalculado();
   }
 
+  cambiarCostoUsd(costoUsd: number | string): void {
+    const c = Number(costoUsd) || 0;
+    this.form.costoUsd = c;
+    this.form.precioUsd = Math.round(c * this.factorGanancia * this.iva * 100) / 100;
+  }
+
+  guardarDolarRapido(): void {
+    if (this.guardandoDolar) return;
+    this.guardandoDolar = true;
+    this.api.guardarConfiguracionDolares(true, Number(this.cotizacionDolar) || 0).subscribe({
+      next: (r) => {
+        this.guardandoDolar = false;
+        this.cotizacionDolar = r.cotizacionDolar;
+        this.mostrar(`Dólar actualizado ($ ${r.cotizacionDolar}) · ${r.actualizados} productos recalculados`);
+        this.cargar();
+      },
+      error: (err) => {
+        this.guardandoDolar = false;
+        this.mostrar(typeof err.error === 'string' ? err.error : 'No se pudo actualizar el dólar.');
+      }
+    });
+  }
+
   cambiarSector(sector: boolean): void {
     this.form.productoSector = sector;
     if (sector) {
+      this.form.esIndumentaria = false;
       this.form.precio = 0;
       this.form.costo = 0;
       this.form.idGrupoProducto = 0;
@@ -698,6 +850,51 @@ export class ProductosComponent implements OnInit {
       return;
     }
     this.aplicarPrecioCalculado();
+  }
+
+  get sumaTalles(): number {
+    return (this.form.talles ?? []).reduce((suma, t) => suma + (Number(t.cantidad) || 0), 0);
+  }
+
+  async cambiarIndumentaria(indumentaria: boolean): Promise<void> {
+    if (!indumentaria && (this.form.talles?.length ?? 0) > 0) {
+      if (!await this.dialogo.confirmar('Si sacás la indumentaria se pierden los talles y el stock queda como la suma de los talles. ¿Seguir?')) {
+        this.form.esIndumentaria = true;
+        return;
+      }
+      this.form.cantidad = this.sumaTalles;
+      this.form.talles = [];
+    }
+    this.form.esIndumentaria = indumentaria;
+    if (indumentaria && !(this.form.talles?.length)) this.precargarTalles(this.form.tipoTalle ?? 'ropa');
+  }
+
+  async cambiarTipoTalle(tipo: string): Promise<void> {
+    const actual = this.form.talles ?? [];
+    if (actual.some((t) => (t.id ?? 0) > 0) && actual.length > 0) {
+      if (!await this.dialogo.confirmar('Cambiar el tipo reemplaza la lista de talles actual por la del nuevo tipo. ¿Seguir?')) return;
+    }
+    this.form.tipoTalle = tipo;
+    this.precargarTalles(tipo);
+  }
+
+  private precargarTalles(tipo: string): void {
+    this.form.talles = (PRECARGA_TALLES[tipo] ?? []).map((talle, i) => ({ id: 0, talle, cantidad: 0, codigo: '', orden: i }));
+  }
+
+  agregarTalle(): void {
+    const talles = this.form.talles ?? [];
+    talles.push({ id: 0, talle: '', cantidad: 0, codigo: '', orden: talles.length });
+    this.form.talles = talles;
+  }
+
+  async quitarTalle(indice: number): Promise<void> {
+    const t = this.form.talles?.[indice];
+    if (!t) return;
+    if ((Number(t.cantidad) || 0) > 0
+      && !await this.dialogo.confirmar(`El talle «${t.talle}» tiene stock (${t.cantidad}). ¿Quitarlo igual? Se pierde ese stock.`)) return;
+    this.form.talles?.splice(indice, 1);
+    (this.form.talles ?? []).forEach((x, i) => (x.orden = i));
   }
 
   private aplicarPrecioCalculado(): void {
@@ -709,7 +906,12 @@ export class ProductosComponent implements OnInit {
   editar(p: ProductoDto): void {
     if (!this.sesion.esDueno() && (!this.puedeModificarPrecios || p.productoSector)) return;
     this.editando = p;
-    this.form = { ...p, idCategoria: p.idCategoria ?? 0 };
+    this.form = {
+      ...p,
+      idCategoria: p.idCategoria ?? 0,
+      tipoTalle: p.tipoTalle || 'ropa',
+      talles: (p.talles ?? []).map((t) => ({ ...t }))
+    };
     this.formAbierto = true;
   }
 
@@ -737,7 +939,21 @@ export class ProductosComponent implements OnInit {
   }
 
   guardar(): void {
-    const pedido = this.form;
+    const pedido: Partial<ProductoDto> = { ...this.form };
+    if (pedido.esIndumentaria) {
+      pedido.talles = (this.form.talles ?? []).map<TalleProductoDto>((t, i) => ({
+        id: t.id ?? 0,
+        talle: t.talle,
+        cantidad: Number(t.cantidad) || 0,
+        codigo: t.codigo ?? '',
+        orden: i
+      }));
+      pedido.tipoTalle = this.form.tipoTalle ?? 'ropa';
+      pedido.cantidad = this.sumaTalles;
+    } else {
+      pedido.talles = [];
+      pedido.tipoTalle = '';
+    }
     const obs = this.editando && !this.sesion.esDueno()
       ? this.api.editarPrecioProducto(this.editando.id, Number(pedido.precio) || 0)
       : this.editando
@@ -753,6 +969,72 @@ export class ProductosComponent implements OnInit {
       },
       error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo guardar.')
     });
+  }
+
+  async borrar(p: ProductoDto): Promise<void> {
+    if (!await this.dialogo.confirmar(`¿Borrar «${p.nombre}»? Las ventas hechas quedan en los informes.`)) return;
+    this.api.borrarProducto(p.id).subscribe({
+      next: () => {
+        this.formAbierto = false;
+        this.error = '';
+        this.marcados.delete(p.id);
+        this.mostrar('Producto borrado');
+        this.cargar();
+      },
+      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo borrar.')
+    });
+  }
+
+  resumenTalles(p: ProductoDto): string {
+    return (p.talles ?? []).map((t) => `${t.talle}: ${t.cantidad}`).join(' · ');
+  }
+
+  imprimirListadoStock(): void {
+    if (this.imprimiendoStock) return;
+    this.imprimiendoStock = true;
+    const todos: ProductoDto[] = [];
+    const pedir = (pagina: number) => {
+      this.api.productos(this.q, this.filtro(), pagina).subscribe({
+        next: (r) => {
+          todos.push(...r.items);
+          if (todos.length < r.total && r.items.length > 0 && pagina < 25) {
+            pedir(pagina + 1);
+            return;
+          }
+          const porCat = new Map<string, ProductoDto[]>();
+          for (const p of todos) {
+            const cat = p.nombreCategoria?.trim() || 'Sin categoría';
+            const lista = porCat.get(cat) ?? [];
+            lista.push(p);
+            porCat.set(cat, lista);
+          }
+          const claves = Array.from(porCat.keys()).sort((a, b) => {
+            if (a === 'Sin categoría') return 1;
+            if (b === 'Sin categoría') return -1;
+            return a.localeCompare(b, 'es');
+          });
+          this.listadoStock = claves.map((categoria) => ({
+            categoria,
+            items: (porCat.get(categoria) ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+          }));
+          this.fechaListadoStock = new Date().toLocaleDateString('es-AR');
+          this.imprimiendoStock = false;
+          setTimeout(() => {
+            try {
+              window.print();
+            } catch {
+              /* el diálogo no corrió */
+            }
+            this.listadoStock = [];
+          }, 80);
+        },
+        error: () => {
+          this.imprimiendoStock = false;
+          this.mostrar('No se pudo armar el listado de stock.');
+        }
+      });
+    };
+    pedir(1);
   }
 
   marcada(id: number): boolean {
@@ -967,12 +1249,13 @@ export class ProductosComponent implements OnInit {
   abrirStock(): void {
     if (!this.elegido) return;
     this.cantidadStock = 1;
+    this.idTalleStock = this.elegido.talles?.[0]?.id ?? null;
     this.stockAbierto = true;
   }
 
   sumar(): void {
     if (!this.elegido) return;
-    this.api.sumarStock(this.elegido.id, Number(this.cantidadStock)).subscribe({
+    this.api.sumarStock(this.elegido.id, Number(this.cantidadStock), this.elegido.esIndumentaria ? (this.idTalleStock ?? undefined) : undefined).subscribe({
       next: () => {
         this.stockAbierto = false;
         this.mostrar('Stock actualizado');

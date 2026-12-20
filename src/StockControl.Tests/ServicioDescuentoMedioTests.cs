@@ -126,4 +126,36 @@ public class ServicioDescuentoMedioTests
         Assert.Throws<ErrorNegocio>(() => ServicioDescuentoMedio.Exigir(100));
         Assert.Throws<ErrorNegocio>(() => ServicioDescuentoMedio.Exigir(-1));
     }
+
+    [Fact]
+    public void Recargo_aumenta_cada_linea_y_el_total_y_se_refleja_en_el_ticket()
+    {
+        var r = new ResultadoCobro { Subtotal = 1500, Total = 1500 };
+        r.Lineas.Add(new LineaVenta { Codigo = "779", Nombre = "Yerba", Cantidad = 1, Precio = 1000, SubTotal = 1000, PrecioBase = 1000 });
+        r.Lineas.Add(new LineaVenta { Codigo = "780", Nombre = "Azúcar", Cantidad = 2, Precio = 250, SubTotal = 500, PrecioBase = 250 });
+
+        ServicioDescuentoMedio.AplicarRecargo(r, [(1, 10)]);
+
+        Assert.Equal(10, r.RecargoMedioPorcentaje);
+        Assert.Equal(1100, r.Lineas[0].Precio);
+        Assert.Equal(275, r.Lineas[1].Precio);
+        Assert.Equal(1650, r.Total);
+
+        var venta = new InformeVenta
+        {
+            Total = r.Total,
+            MetodoPago = "Crédito",
+            RecargoMedioPorcentaje = r.RecargoMedioPorcentaje,
+            Detalles = r.Lineas.Select(l => InformeVentaDetalle.Desde(l, 1)).ToList()
+        };
+        var ticket = ServicioTicket.DeVenta(venta);
+        Assert.All(ticket.Lineas, l => Assert.Equal(10, l.RecargoPorcentaje));
+    }
+
+    [Fact]
+    public void Descuento_y_recargo_a_la_vez_se_rechazan()
+    {
+        Assert.Throws<ErrorNegocio>(() => ServicioDescuentoMedio.ValidarAjuste(10, 5));
+        Assert.Throws<ErrorNegocio>(() => ServicioDescuentoMedio.ExigirRecargo(101));
+    }
 }

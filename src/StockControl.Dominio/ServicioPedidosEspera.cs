@@ -12,6 +12,8 @@ public class LineaPedidoCargada
     public bool Generico { get; set; }
     public bool PorKilo { get; set; }
     public decimal? PrecioAnterior { get; set; }
+    public int IdTalleProducto { get; set; }
+    public string Talle { get; set; } = "";
 }
 
 public class PedidoCargado
@@ -63,7 +65,9 @@ public static class ServicioPedidosEspera
                 Codigo = i.Codigo,
                 Nombre = i.Nombre,
                 Cantidad = i.Cantidad,
-                PrecioUnitario = i.PrecioUnitario
+                PrecioUnitario = i.PrecioUnitario,
+                IdTalleProducto = i.IdTalleProducto > 0 ? i.IdTalleProducto : null,
+                Talle = i.Talle ?? ""
             }).ToList()
         };
     }
@@ -123,7 +127,9 @@ public static class ServicioPedidosEspera
             Sector = producto?.ProductoSector ?? false,
             Generico = producto == null,
             PorKilo = porKilo,
-            PrecioAnterior = precio != linea.PrecioUnitario ? linea.PrecioUnitario : null
+            PrecioAnterior = precio != linea.PrecioUnitario ? linea.PrecioUnitario : null,
+            IdTalleProducto = linea.IdTalleProducto ?? 0,
+            Talle = linea.Talle ?? ""
         };
     }
 }

@@ -20,6 +20,11 @@ public class Local
     public string? ColorFondo { get; set; }
     /// <summary>Fondo de la ficha de producto. Null: crema clara. El texto de la ficha contrasta con este color.</summary>
     public string? ColorFicha { get; set; }
+    /// <summary>Si es true y el local eligió paleta propia, la tienda pública desactiva el modo oscuro.</summary>
+    public bool SoloPaletaTienda { get; set; } = true;
+    /// <summary>Si es true, el local puede cargar productos en USD y actualizar sus precios con la cotización del día.</summary>
+    public bool UsaPreciosDolares { get; set; }
+    public decimal CotizacionDolar { get; set; }
     /// <summary>Archivo del logo, ya achicado. Null: la ficha de datos no muestra logo.</summary>
     public string? LogoTienda { get; set; }
     /// <summary>Archivo del banner de punta a punta. Null: la tienda no muestra banner.</summary>

@@ -49,7 +49,7 @@ const AUTO_MOVIL = 5;
                 <sc-icono nombre="carrito" /> {{ precio(totalCarrito) }}
               </button>
             }
-            <sc-tema [fijo]="false" />
+            @if (!tienda.soloPaleta) { <sc-tema [fijo]="false" /> }
           </div>
         </header>
 
@@ -192,7 +192,9 @@ const AUTO_MOVIL = 5;
                       <span class="badge badge-oferta">{{ p.oferta }}</span>
                     }
                     <span [class]="p.hayStock ? 'badge' : 'badge badge-vencido'">{{ p.hayStock ? 'Hay stock' : 'Sin stock' }}</span>
-                    @if (enCarrito(p.id); as n) {
+                    @if (p.esIndumentaria) {
+                      <a class="btn btn-primary" [routerLink]="['/tienda', alias, 'producto', p.id]">Elegir talle</a>
+                    } @else if (enCarrito(p.id); as n) {
                       <span class="row tienda-cantidad">
                         <button class="btn" type="button" [attr.aria-label]="'Restar ' + p.nombre" (click)="poner(p.id, n - 1)">−</button>
                         <span aria-live="polite">{{ n }}</span>
@@ -233,7 +235,7 @@ const AUTO_MOVIL = 5;
             [minutosPreparacion]="t.minutosPreparacion"
             [abierto]="carritoAbierto"
             (abiertoChange)="carritoAbierto = $event"
-            (cambiar)="poner($event.idProducto, $event.cantidad)"
+            (cambiar)="poner($event.idProducto, $event.cantidad, $event.idTalleProducto)"
           />
         }
       </div>
@@ -333,7 +335,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
   }
 
   propio(color: string | null): string | null {
-    return colorSiClaro(this.tema.tema(), color);
+    return colorSiClaro(this.tema.tema(), color, !!this.tienda?.soloPaleta);
   }
   private espera?: ReturnType<typeof setTimeout>;
   private readonly tituloAnterior = document.title;
@@ -489,14 +491,15 @@ export class TiendaComponent implements OnInit, OnDestroy {
     return this.cotizacion?.total ?? 0;
   }
 
-  poner(idProducto: number, cantidad: number): void {
-    this.carrito.poner(this.alias, idProducto, cantidad);
+  poner(idProducto: number, cantidad: number, idTalleProducto?: number | null): void {
+    this.carrito.poner(this.alias, idProducto, cantidad, idTalleProducto ?? null);
     this.leerCarrito();
   }
 
   private leerCarrito(): void {
     const items = this.carrito.items(this.alias);
-    this.cantidades = Object.fromEntries(items.map((i) => [i.idProducto, i.cantidad]));
+    this.cantidades = {};
+    for (const i of items) this.cantidades[i.idProducto] = (this.cantidades[i.idProducto] ?? 0) + i.cantidad;
     this.unidades = items.reduce((total, i) => total + i.cantidad, 0);
     this.cotizar();
   }
@@ -511,7 +514,8 @@ export class TiendaComponent implements OnInit, OnDestroy {
       next: (c) => {
         c.noDisponibles.forEach((id) => this.carrito.sacar(this.alias, id));
         const quedan = this.carrito.items(this.alias);
-        this.cantidades = Object.fromEntries(quedan.map((i) => [i.idProducto, i.cantidad]));
+        this.cantidades = {};
+        for (const i of quedan) this.cantidades[i.idProducto] = (this.cantidades[i.idProducto] ?? 0) + i.cantidad;
         this.unidades = quedan.reduce((total, i) => total + i.cantidad, 0);
         this.cotizacion = c;
       }

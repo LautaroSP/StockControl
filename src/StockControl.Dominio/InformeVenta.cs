@@ -14,6 +14,7 @@ public class InformeVenta
     /// <summary>Importe descontado por el medio de pago. Queda guardado: editar el medio después no cambia esta venta.</summary>
     public decimal DescuentoMedio { get; set; }
     public int DescuentoMedioPorcentaje { get; set; }
+    public int RecargoMedioPorcentaje { get; set; }
     public decimal Subtotal { get; set; }
     public string PrecioCosto { get; set; } = "NO";
     /// <summary>Puesto de caja (1…N). Obligatorio al cobrar.</summary>
@@ -27,6 +28,9 @@ public class InformeVenta
     /// <summary>Entró sin conexión y el stock rígido no alcanzaba.</summary>
     public bool StockEnConflicto { get; set; }
     public string? NotaRevision { get; set; }
+    public bool Anulada { get; set; }
+    public DateTimeOffset? FechaAnulacion { get; set; }
+    public string UsuarioAnulacion { get; set; } = "";
     public bool ParaRevisar => StockEnConflicto || !string.IsNullOrEmpty(NotaRevision);
 
     public void MarcarRevisada()

@@ -26,7 +26,7 @@ public static class ServicioCierre
             : TipoDesgloseCaja.Medio;
 
         var abiertas = ventasDelDia
-            .Where(v => v.IdCierre == null && v.NroCaja == nroPuesto)
+            .Where(v => v.IdCierre == null && v.NroCaja == nroPuesto && !v.Anulada)
             .ToList();
         if (abiertas.Count == 0)
             throw new ErrorNegocio("No hay ventas para cerrar en ese día.");
@@ -84,6 +84,8 @@ public static class ServicioCierre
             desglose));
 
         foreach (var v in abiertas)
+            v.IdCierre = idCierre;
+        foreach (var v in ventasDelDia.Where(v => v.IdCierre == null && v.NroCaja == nroPuesto && v.Anulada))
             v.IdCierre = idCierre;
 
         return new ResultadoCierre { IdCierre = idCierre, NroCaja = nroPuesto, Filas = filas };

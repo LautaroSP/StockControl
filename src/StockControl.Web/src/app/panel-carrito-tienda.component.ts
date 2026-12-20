@@ -36,13 +36,13 @@ import { IconoComponent } from './icono.component';
             <p class="meta">{{ unidades > 0 ? 'Cargando…' : 'El carrito está vacío.' }}</p>
           } @else {
             <ul>
-              @for (l of cotizacion.lineas; track l.idProducto) {
+              @for (l of cotizacion.lineas; track l.idProducto + '-' + (l.idTalleProducto ?? 0)) {
                 <li>
-                  <span class="carrito-nombre">{{ l.nombre }}</span>
+                  <span class="carrito-nombre">{{ l.nombre }}@if (l.talle) { <span class="meta">· {{ l.talle }}</span> }</span>
                   <span class="row tienda-cantidad">
-                    <button class="btn" type="button" [attr.aria-label]="'Restar ' + l.nombre" (click)="cambiar.emit({ idProducto: l.idProducto, cantidad: l.cantidad - 1 })">−</button>
+                    <button class="btn" type="button" [attr.aria-label]="'Restar ' + l.nombre" (click)="cambiar.emit({ idProducto: l.idProducto, cantidad: l.cantidad - 1, idTalleProducto: l.idTalleProducto })">−</button>
                     <span>{{ l.cantidad }}</span>
-                    <button class="btn" type="button" [attr.aria-label]="'Sumar ' + l.nombre" [disabled]="l.cantidad >= maximo || l.maximo !== null" (click)="cambiar.emit({ idProducto: l.idProducto, cantidad: l.cantidad + 1 })">+</button>
+                    <button class="btn" type="button" [attr.aria-label]="'Sumar ' + l.nombre" [disabled]="l.cantidad >= maximo || l.maximo !== null" (click)="cambiar.emit({ idProducto: l.idProducto, cantidad: l.cantidad + 1, idTalleProducto: l.idTalleProducto })">+</button>
                   </span>
                   <span class="carrito-importe">
                     @if (l.ahorro > 0) { <s class="precio-tachado">{{ precio(l.precioLista * l.cantidad) }}</s> }
@@ -85,7 +85,7 @@ export class PanelCarritoTiendaComponent {
   @Input() minutosPreparacion = 0;
   @Input() abierto = true;
   @Output() readonly abiertoChange = new EventEmitter<boolean>();
-  @Output() readonly cambiar = new EventEmitter<{ idProducto: number; cantidad: number }>();
+  @Output() readonly cambiar = new EventEmitter<{ idProducto: number; cantidad: number; idTalleProducto: number | null }>();
 
   readonly maximo = MAXIMO_POR_PRODUCTO;
 

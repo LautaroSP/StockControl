@@ -52,7 +52,7 @@ import { TicketComponent } from './ticket.component';
       <p class="error">{{ error }}</p>
     }
     @if (cierre) {
-      <section class="panel" style="margin-bottom:16px">
+      <section class="panel tabla-scroll" style="margin-bottom:16px">
         <div class="toolbar" style="padding:12px 12px 0">
           <strong style="font-size:14px">Caja {{ cierre.nroCaja }} · cierre {{ cierre.idCierre }} · cerró {{ cierre.nombreCierre }}</strong>
         </div>
@@ -78,7 +78,7 @@ import { TicketComponent } from './ticket.component';
         </table>
       </section>
     }
-    <section class="panel" style="margin-bottom:16px">
+    <section class="panel tabla-scroll" style="margin-bottom:16px">
       <div class="toolbar" style="padding:12px">
         <button type="button" class="colapsar" [attr.aria-expanded]="ventasAbiertas" (click)="ventasAbiertas = !ventasAbiertas">
           <span class="flecha" [class.abierta]="ventasAbiertas">▸</span>

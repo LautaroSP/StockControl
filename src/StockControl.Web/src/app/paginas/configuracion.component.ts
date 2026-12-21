@@ -51,6 +51,8 @@ import { IconoComponent } from '../icono.component';
       <label class="check"><input type="checkbox" [(ngModel)]="form.empleadoPuedeModificarPrecios" /> El empleado puede modificar precios de lista</label>
       <label class="check"><input type="checkbox" [(ngModel)]="form.empleadoPuedeFiar" /> El empleado puede fiar</label>
       <label class="check"><input type="checkbox" [(ngModel)]="form.empleadoVePedidosTienda" /> El empleado ve y entrega los pedidos de la tienda</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="form.empleadoVeVentasCaja" /> El empleado ve las ventas de su caja (también las de otros usuarios del puesto)</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="form.empleadoPuedeSumarStock" /> El empleado puede sumar stock a productos</label>
 
       <h2><sc-icono nombre="tickets" /> Tickets</h2>
       <label class="field">Formato
@@ -172,7 +174,7 @@ import { IconoComponent } from '../icono.component';
 export class ConfiguracionComponent implements OnInit {
   form: ConfiguracionLocalDto & { recalcularPrecios: boolean } = {
     nombreLocal: '', factorGanancia: 1, factorGananciaSector: 1, factorGananciaGenerico: 1, iva: 1.21, stockRigido: false, umbralStockBajo: 5,
-    empleadoPuedeModificarPrecios: false, empleadoPuedeFiar: false, empleadoVePedidosTienda: false, formatoTicket: 'POS-80', imprimirTicketAlCobrar: true,
+    empleadoPuedeModificarPrecios: false, empleadoPuedeFiar: false, empleadoVePedidosTienda: false, empleadoVeVentasCaja: false, empleadoPuedeSumarStock: false, formatoTicket: 'POS-80', imprimirTicketAlCobrar: true,
     cantidadCajas: 1, recalcularPrecios: false
   };
   original = { factorGanancia: 1, iva: 1.21 };
@@ -356,7 +358,7 @@ export class ConfiguracionComponent implements OnInit {
       return;
     }
     const cambioPrecios = this.form.factorGanancia !== this.original.factorGanancia || this.form.iva !== this.original.iva;
-    const recalcular = cambioPrecios && await this.dialogo.confirmar('Cambiaste el factor o el IVA. ¿Querés actualizar los precios de los productos?');
+    const recalcular = cambioPrecios && await this.dialogo.confirmar('Cambiaste el factor o el IVA. ¿Querés actualizar los precios de los productos?', 'Sí', 'No');
     const eraPrimera = this.sesion.rol() === 'dueno' && !this.sesion.configuracionGuardada();
     this.api.guardarConfiguracionLocal({ ...this.form, recalcularPrecios: recalcular }).subscribe({
       next: (r) => {

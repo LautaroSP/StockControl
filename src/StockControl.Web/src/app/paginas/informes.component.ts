@@ -177,7 +177,7 @@ import { TicketComponent } from './ticket.component';
                       <option [ngValue]="m.id">{{ m.descripcion }}</option>
                     }
                   </select>
-                  <input style="width:110px" type="number" min="0" step="0.01" [(ngModel)]="l.importe" placeholder="0" />
+                  <input style="width:130px;text-align:right" type="text" inputmode="decimal" [ngModel]="l.texto" (ngModelChange)="cambiarImporteCierre(l, $event)" (focus)="seleccionarInput($event)" placeholder="0" />
                   @if (bloque.lineas.length > 1) {
                     <button class="btn" type="button" (click)="quitarLineaCierre(bloque, $index)">×</button>
                   }
@@ -223,7 +223,7 @@ export class InformesComponent implements OnInit {
   formatoTicket = 'POS-80';
   nombreTicket = '';
   mediosPago: { id: number; descripcion: string }[] = [];
-  modalCierre: { fecha?: string; todas: boolean; bloques: { nroCaja: number; lineas: { idMetodoPago: number; importe: number }[] }[] } | null = null;
+  modalCierre: { fecha?: string; todas: boolean; bloques: { nroCaja: number; lineas: { idMetodoPago: number; importe: number; texto: string }[] }[] } | null = null;
   cerrandoCaja = false;
   errorCierre = '';
 
@@ -413,7 +413,7 @@ export class InformesComponent implements OnInit {
       const primero = this.mediosPago[0]?.id ?? 0;
       const bloques = puestos.map((nro) => ({
         nroCaja: nro,
-        lineas: primero ? [{ idMetodoPago: primero, importe: 0 }] : []
+        lineas: primero ? [{ idMetodoPago: primero, importe: 0, texto: '0' }] : []
       }));
       this.modalCierre = { fecha, todas, bloques };
     };
@@ -443,14 +443,33 @@ export class InformesComponent implements OnInit {
     }
   }
 
-  agregarLineaCierre(bloque: { lineas: { idMetodoPago: number; importe: number }[] }): void {
+  seleccionarInput(ev: FocusEvent): void {
+    (ev.target as HTMLInputElement)?.select();
+  }
+
+  cambiarImporteCierre(l: { importe: number; texto: string }, valor: string): void {
+    const limpio = (valor ?? '').replace(/[^0-9,]/g, '');
+    const partes = limpio.split(',');
+    const entDigits = (partes[0] ?? '').replace(/^0+(?=\d)/, '');
+    const entFmt = entDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (partes.length > 1) {
+      const dec = partes.slice(1).join('').slice(0, 2);
+      l.texto = `${entFmt || '0'},${dec}`;
+      l.importe = Number(`${entDigits || '0'}.${dec}`) || 0;
+    } else {
+      l.texto = entFmt;
+      l.importe = Number(entDigits || '0') || 0;
+    }
+  }
+
+  agregarLineaCierre(bloque: { lineas: { idMetodoPago: number; importe: number; texto: string }[] }): void {
     const usados = new Set(bloque.lineas.map((l) => l.idMetodoPago));
     const libre = this.mediosPago.find((m) => !usados.has(m.id)) ?? this.mediosPago[0];
     if (!libre) return;
-    bloque.lineas = [...bloque.lineas, { idMetodoPago: libre.id, importe: 0 }];
+    bloque.lineas = [...bloque.lineas, { idMetodoPago: libre.id, importe: 0, texto: '0' }];
   }
 
-  quitarLineaCierre(bloque: { lineas: { idMetodoPago: number; importe: number }[] }, i: number): void {
+  quitarLineaCierre(bloque: { lineas: { idMetodoPago: number; importe: number; texto: string }[] }, i: number): void {
     bloque.lineas = bloque.lineas.filter((_, idx) => idx !== i);
   }
 

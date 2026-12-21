@@ -30,7 +30,10 @@ import { PiePublicoComponent } from '../pie-publico.component';
           </label>
           <label class="field">
             Contraseña
-            <input class="wide" type="password" name="clave" [(ngModel)]="clave" autocomplete="current-password" />
+            <div class="row" style="gap:6px">
+              <input class="wide" [type]="verClave ? 'text' : 'password'" name="clave" [(ngModel)]="clave" autocomplete="current-password" />
+              <button class="btn" type="button" (click)="verClave = !verClave" [attr.aria-pressed]="verClave">{{ verClave ? 'Ocultar' : 'Ver' }}</button>
+            </div>
           </label>
           @if (error) {
             <p class="error">{{ error }}</p>
@@ -39,7 +42,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
         </form>
         <p class="meta" style="margin-top:12px"><a routerLink="/recuperar">¿Olvidaste tu contraseña?</a></p>
         <p class="meta" style="margin-top:12px">¿No tenés cuenta? <a routerLink="/registro">Registrate</a></p>
-        <p class="meta"><a routerLink="/">Inicio</a> · <a routerLink="/terminos">Términos</a> · <a routerLink="/privacidad">Privacidad</a></p>
+        <p class="meta"><a routerLink="/">Inicio</a> · <a routerLink="/terminos" target="_blank" rel="noopener">Términos</a> · <a routerLink="/privacidad" target="_blank" rel="noopener">Privacidad</a></p>
       </div>
     </div>
     <sc-pie-publico />
@@ -48,6 +51,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
 export class LoginComponent {
   usuario = '';
   clave = '';
+  verClave = false;
   error = '';
   aviso = '';
   cargando = false;

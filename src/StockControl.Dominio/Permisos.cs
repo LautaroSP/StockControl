@@ -53,6 +53,17 @@ public static class Permisos
     public static bool PuedeFiar(string rol, bool empleadoHabilitado) =>
         EsDuenoOperativo(rol) || (rol == Roles.Empleado && empleadoHabilitado);
 
+    public const string ClaveEmpleadoVeVentasCaja = "EmpleadoVeVentasCaja";
+
+    /// <summary>Con el permiso, el empleado ve en Informes las ventas de su caja (de todos los usuarios del puesto), no solo las suyas.</summary>
+    public static bool PuedeVerVentasDeLaCaja(string rol, bool empleadoHabilitado) =>
+        EsDuenoOperativo(rol) || (rol == Roles.Empleado && empleadoHabilitado);
+
+    public const string ClaveEmpleadoPuedeSumarStock = "EmpleadoPuedeSumarStock";
+
+    public static bool PuedeSumarStock(string rol, bool empleadoHabilitado) =>
+        EsDuenoOperativo(rol) || (rol == Roles.Empleado && empleadoHabilitado);
+
     public static bool PuedeAnularCuenta(string rol) =>
         EsDuenoOperativo(rol);
 

@@ -61,7 +61,16 @@ public class ServicioRegistroTests
     [Fact]
     public void Registro_valido_no_da_error()
     {
-        ServicioRegistro.Validar(Pedido(), "claveLarga1");
+        ServicioRegistro.Validar(Pedido(), "ClaveLarga1!");
+    }
+
+    [Theory]
+    [InlineData("12345678")]
+    [InlineData("clavelarga1!")]
+    [InlineData("ClaveLarga1")]
+    public void Clave_sin_mayuscula_o_caracter_especial_se_rechaza(string clave)
+    {
+        Assert.Throws<ErrorNegocio>(() => ServicioRegistro.Validar(Pedido(), clave));
     }
 
     [Fact]
@@ -70,7 +79,7 @@ public class ServicioRegistroTests
         var pedido = Pedido();
         pedido.AceptaTerminos = false;
 
-        var error = Assert.Throws<ErrorNegocio>(() => ServicioRegistro.Validar(pedido, "claveLarga1"));
+        var error = Assert.Throws<ErrorNegocio>(() => ServicioRegistro.Validar(pedido, "ClaveLarga1!"));
 
         Assert.Contains("términos", error.Message);
     }
@@ -79,7 +88,7 @@ public class ServicioRegistroTests
     public void Registro_aceptado_guarda_version_y_fecha()
     {
         var pedido = Pedido();
-        ServicioRegistro.Validar(pedido, "claveLarga1");
+        ServicioRegistro.Validar(pedido, "ClaveLarga1!");
 
         var (dueno, _) = ServicioRegistro.Armar(pedido, Ahora);
 

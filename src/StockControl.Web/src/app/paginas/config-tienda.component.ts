@@ -99,11 +99,14 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
             <option value="pausada">Pausada (avisa que no está disponible)</option>
           </select>
         </label>
-        <label class="field grow">Alias
-          <input class="wide" type="text" maxlength="40" placeholder="almacen-don-pepe" [(ngModel)]="form.alias" />
+        <label class="field grow">URL (nombre fantasía de tienda)
+          <input class="wide" type="text" maxlength="40" placeholder="almacen-don-pepe" [(ngModel)]="form.alias" [style.borderColor]="aliasInvalido() ? 'var(--danger)' : null" />
         </label>
       </div>
-      <p class="hint">Letras sin acento, números y guiones. Es único en todo el sistema.</p>
+      @if (aliasInvalido()) {
+        <p class="error" style="margin:4px 0 6px">Sin espacios ni caracteres especiales (solo letras sin acento, números y guiones).</p>
+      }
+      <p class="hint">Ejemplo de cómo quedaría: <strong>{{ ejemploLink() }}</strong> · Sin espacios ni caracteres especiales (solo letras sin acento, números y guiones). Es único en todo el sistema.</p>
       <label class="field">Filtro de categorías en la tienda
         <select class="wide" [(ngModel)]="form.filtroCategorias">
           <option value="chips">Chips (recomendado si hay pocas)</option>
@@ -158,9 +161,6 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
           <input class="wide" type="number" min="0" max="500" step="0.01" placeholder="Opcional, hasta 500" [(ngModel)]="form.radioEnvioKm" />
         </label>
       }
-
-      <label class="check"><input type="checkbox" [(ngModel)]="form.aparecerEnTiendas" /> Aparecer en Tiendas cerca</label>
-      <p class="hint">Sin tildar, la tienda sigue en su link y no sale en el listado público.</p>
 
       <label class="field">CUIT o CUIL del local
         <input class="wide" type="text" inputmode="numeric" maxlength="13" placeholder="20-12345678-9" [(ngModel)]="form.cuit" />
@@ -591,6 +591,15 @@ export class ConfigTiendaComponent implements OnInit {
 
   link(): string {
     return this.aliasGuardado ? `${location.origin}/tienda/${this.aliasGuardado}` : '';
+  }
+
+  ejemploLink(): string {
+    const alias = this.form.alias.trim().toLowerCase() || 'almacen-don-pepe';
+    return `${location.origin}/tienda/${alias}`;
+  }
+
+  aliasInvalido(): boolean {
+    return this.form.alias.length > 0 && !/^[a-zA-Z0-9-]+$/.test(this.form.alias);
   }
 
   tieneUbicacion(): boolean {

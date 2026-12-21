@@ -40,11 +40,7 @@ public static class ServicioRecuperarClave
         return null;
     }
 
-    public static void ExigirClave(string? clave)
-    {
-        if (string.IsNullOrWhiteSpace(clave) || clave.Length < ServicioRegistro.LargoMinimoClave)
-            throw new ErrorNegocio($"La contraseña debe tener al menos {ServicioRegistro.LargoMinimoClave} caracteres.");
-    }
+    public static void ExigirClave(string? clave) => ServicioRegistro.ValidarClave(clave);
 
     /// <summary>El link no sirve dos veces y las sesiones abiertas se cortan.</summary>
     public static void Completar(Usuario usuario)

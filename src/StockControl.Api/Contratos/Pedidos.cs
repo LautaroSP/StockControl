@@ -490,6 +490,10 @@ public class ConfiguracionLocalPedido
 
     public bool EmpleadoVePedidosTienda { get; set; }
 
+    public bool EmpleadoVeVentasCaja { get; set; }
+
+    public bool EmpleadoPuedeSumarStock { get; set; }
+
     [Required, MaxLength(10)]
     public string FormatoTicket { get; set; } = "POS-80";
 
@@ -894,6 +898,7 @@ public class FiltroProductos
     public bool? SinGrupo { get; set; }
     public bool? StockBajo { get; set; }
     public int? IdProveedor { get; set; }
+    public int? IdCategoria { get; set; }
     public bool? Publicado { get; set; }
 }
 

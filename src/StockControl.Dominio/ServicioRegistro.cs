@@ -17,6 +17,21 @@ public static class ServicioRegistro
     public const string Prueba = "prueba";
     public const string Pagar = "pagar";
     public const int LargoMinimoClave = 8;
+    public const string MensajeClaveInvalida =
+        "La contraseña debe tener al menos 8 caracteres, una mayúscula y un carácter especial (ej: . - ! # $ %).";
+
+    public static bool EsClaveValida(string? clave) =>
+        !string.IsNullOrEmpty(clave)
+        && clave.Length >= LargoMinimoClave
+        && clave.Length <= 200
+        && clave.Any(char.IsUpper)
+        && clave.Any(c => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c));
+
+    public static void ValidarClave(string? clave)
+    {
+        if (!EsClaveValida(clave))
+            throw new ErrorNegocio(MensajeClaveInvalida);
+    }
 
     public static readonly string[] MediosIniciales = ["Efectivo", "Mercado Pago", "Transferencia"];
 
@@ -30,8 +45,7 @@ public static class ServicioRegistro
             throw new ErrorNegocio("Algún dato es demasiado largo.");
         if (!EsMail(pedido.Email.Trim()))
             throw new ErrorNegocio("El mail no es válido.");
-        if (string.IsNullOrEmpty(clave) || clave.Length < LargoMinimoClave || clave.Length > 200)
-            throw new ErrorNegocio($"La contraseña debe tener al menos {LargoMinimoClave} caracteres.");
+        ValidarClave(clave);
         if (pedido.Modalidad is not (Prueba or Pagar))
             throw new ErrorNegocio("Elegí probar gratis o pagar.");
     }

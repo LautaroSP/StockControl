@@ -37,4 +37,17 @@ public class PrecioVentaTests
 
         Assert.Equal(0m, precio);
     }
+
+    [Fact]
+    public void Precio_cargado_a_mano_marca_ganancia_individual()
+    {
+        Assert.True(PrecioVenta.EsGananciaIndividual(3000, 4000, sector: false, tieneGrupo: false, 1.3m, 1.21m));
+    }
+
+    [Fact]
+    public void Precio_calculado_con_factor_del_local_no_es_ganancia_individual()
+    {
+        var calculado = PrecioVenta.CalcularLista(3000, 1.3m, 1.21m);
+        Assert.False(PrecioVenta.EsGananciaIndividual(3000, calculado, sector: false, tieneGrupo: false, 1.3m, 1.21m));
+    }
 }

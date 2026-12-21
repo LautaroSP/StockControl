@@ -395,7 +395,7 @@ const SEGUNDOS_LECTOR = 10;
                   <option [ngValue]="m.id">{{ m.descripcion }}</option>
                 }
               </select>
-              <input style="width:120px" type="number" min="0" step="0.01" [(ngModel)]="l.importe" placeholder="0" />
+              <input style="width:130px;text-align:right" type="text" inputmode="decimal" [ngModel]="l.texto" (ngModelChange)="cambiarImporteApertura(l, $event)" (focus)="seleccionarInput($event)" placeholder="0" />
               @if (lineasApertura.length > 1) {
                 <button class="btn" type="button" (click)="quitarLineaApertura($index)">×</button>
               }
@@ -444,7 +444,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   aperturaPendiente = false;
   abriendoCaja = false;
   errorApertura = '';
-  lineasApertura: { idMetodoPago: number; importe: number }[] = [];
+  lineasApertura: { idMetodoPago: number; importe: number; texto: string }[] = [];
   tallePendiente: ProductoDto | null = null;
   cobrando = false;
   mensaje = '';
@@ -1063,21 +1063,48 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         this.aperturaPendiente = true;
         this.errorApertura = '';
         if (r.ultimoCierre.length > 0) {
-          this.lineasApertura = r.ultimoCierre.map((l) => ({ idMetodoPago: l.idMetodoPago, importe: Number(l.importe) || 0 }));
+          this.lineasApertura = r.ultimoCierre.map((l) => {
+            const imp = Number(l.importe) || 0;
+            return { idMetodoPago: l.idMetodoPago, importe: imp, texto: this.formatearImporte(imp) };
+          });
         } else {
           const primero = this.mediosPago[0]?.id ?? 0;
-          this.lineasApertura = primero ? [{ idMetodoPago: primero, importe: 0 }] : [];
+          this.lineasApertura = primero ? [{ idMetodoPago: primero, importe: 0, texto: '0' }] : [];
         }
       },
       error: () => { /* sin conexión sigue */ }
     });
   }
 
+  seleccionarInput(ev: FocusEvent): void {
+    (ev.target as HTMLInputElement)?.select();
+  }
+
+  formatearImporte(n: number): string {
+    if (!n || n <= 0) return '0';
+    return n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  }
+
+  cambiarImporteApertura(l: { importe: number; texto: string }, valor: string): void {
+    const limpio = (valor ?? '').replace(/[^0-9,]/g, '');
+    const partes = limpio.split(',');
+    const entDigits = (partes[0] ?? '').replace(/^0+(?=\d)/, '');
+    const entFmt = entDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (partes.length > 1) {
+      const dec = partes.slice(1).join('').slice(0, 2);
+      l.texto = `${entFmt || '0'},${dec}`;
+      l.importe = Number(`${entDigits || '0'}.${dec}`) || 0;
+    } else {
+      l.texto = entFmt;
+      l.importe = Number(entDigits || '0') || 0;
+    }
+  }
+
   agregarLineaApertura(): void {
     const usados = new Set(this.lineasApertura.map((l) => l.idMetodoPago));
     const libre = this.mediosPago.find((m) => !usados.has(m.id)) ?? this.mediosPago[0];
     if (!libre) return;
-    this.lineasApertura = [...this.lineasApertura, { idMetodoPago: libre.id, importe: 0 }];
+    this.lineasApertura = [...this.lineasApertura, { idMetodoPago: libre.id, importe: 0, texto: '0' }];
   }
 
   quitarLineaApertura(i: number): void {

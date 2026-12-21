@@ -35,7 +35,7 @@ import { DialogoService } from '../servicios/dialogo.service';
           }
           <a class="btn" routerLink="/carteles">Carteles</a>
           <button class="btn" type="button" [disabled]="imprimiendoStock" (click)="imprimirListadoStock()">
-            {{ imprimiendoStock ? 'Preparando…' : 'Imprimir stock' }}
+            {{ imprimiendoStock ? 'Preparando…' : marcados.size > 0 ? 'Imprimir stock (' + marcados.size + ')' : 'Imprimir stock' }}
           </button>
           @if (usaPreciosDolares) {
             <span class="row" style="gap:6px;align-items:center">
@@ -45,7 +45,9 @@ import { DialogoService } from '../servicios/dialogo.service';
             </span>
           }
         }
-        <button class="btn" type="button" [disabled]="!elegido" (click)="abrirStock()">Sumar stock</button>
+        @if (puedeSumarStock) {
+          <button class="btn" type="button" [disabled]="!elegido" (click)="abrirStock()">Sumar stock</button>
+        }
       </div>
     </div>
     <div class="toolbar" style="margin-bottom:12px">
@@ -60,6 +62,13 @@ import { DialogoService } from '../servicios/dialogo.service';
         <option value="sin">Sin grupo</option>
         @for (g of gruposFiltro; track g.idGrupoProducto) {
           <option [value]="g.idGrupoProducto">{{ g.nombreGrupo }}</option>
+        }
+      </select>
+      <select [ngModel]="categoriaFiltro" (ngModelChange)="aplicarCategoria($event)" aria-label="Filtrar por categoría">
+        <option value="">Categoría: todas</option>
+        <option value="sin">Sin categoría</option>
+        @for (c of categorias; track c.id) {
+          <option [value]="c.id">{{ c.nombre }}</option>
         }
       </select>
       <label class="check"><input type="checkbox" [(ngModel)]="stockBajo" (ngModelChange)="cargar()" /> Stock bajo</label>
@@ -96,6 +105,9 @@ import { DialogoService } from '../servicios/dialogo.service';
               <th class="num">Costo</th>
             }
             <th class="num">Precio</th>
+            @if (sesion.esDueno()) {
+              <th class="num">Ganancia</th>
+            }
             <th>Tipo</th>
             @if (sesion.esDueno()) {
               <th>Grupo</th>
@@ -111,7 +123,7 @@ import { DialogoService } from '../servicios/dialogo.service';
         <tbody>
           @if (agrupar && sesion.esDueno()) {
             @for (seccion of secciones; track seccion.nombre) {
-              <tr><th colspan="12"><button class="colapsar" type="button" (click)="alternarSeccion(seccion.nombre)"><span class="flecha" [class.abierta]="!seccionesCerradas.has(seccion.nombre)">▸</span>{{ seccion.nombre }} ({{ seccion.productos.length }})</button></th></tr>
+              <tr><th colspan="13"><button class="colapsar" type="button" (click)="alternarSeccion(seccion.nombre)"><span class="flecha" [class.abierta]="!seccionesCerradas.has(seccion.nombre)">▸</span>{{ seccion.nombre }} ({{ seccion.productos.length }})</button></th></tr>
               @if (!seccionesCerradas.has(seccion.nombre)) {
                 @for (p of seccion.productos; track p.id) {
                   <ng-container [ngTemplateOutlet]="filaProducto" [ngTemplateOutletContext]="{ p: p }" />
@@ -137,6 +149,9 @@ import { DialogoService } from '../servicios/dialogo.service';
                 <td class="num">{{ dinero(p.costo) }}</td>
               }
               <td class="num">{{ p.productoSector ? 'en caja' : dinero(p.precio) }}</td>
+              @if (sesion.esDueno()) {
+                <td class="num">{{ textoGananciaProducto(p) }}</td>
+              }
               <td>{{ p.productoSector ? 'Sector' : p.esIndumentaria ? 'Indumentaria' : 'Común' }}</td>
               @if (sesion.esDueno()) {
                 <td>{{ p.nombreGrupo || '—' }}</td>
@@ -159,7 +174,9 @@ import { DialogoService } from '../servicios/dialogo.service';
           }
           <td>{{ p.codigo }}</td><td>{{ p.nombre }}</td><td class="num">{{ p.productoSector ? '—' : p.cantidad }}</td>
           @if (sesion.esDueno()) { <td class="num">{{ dinero(p.costo) }}</td> }
-          <td class="num">{{ p.productoSector ? 'en caja' : dinero(p.precio) }}</td><td>{{ p.productoSector ? 'Sector' : p.esIndumentaria ? 'Indumentaria' : 'Común' }}</td>
+          <td class="num">{{ p.productoSector ? 'en caja' : dinero(p.precio) }}</td>
+          @if (sesion.esDueno()) { <td class="num">{{ textoGananciaProducto(p) }}</td> }
+          <td>{{ p.productoSector ? 'Sector' : p.esIndumentaria ? 'Indumentaria' : 'Común' }}</td>
           @if (sesion.esDueno()) {
             <td>{{ p.nombreGrupo || '—' }}</td>
             <td><ng-container [ngTemplateOutlet]="celdaCategoria" [ngTemplateOutletContext]="{ p: p }" /></td>
@@ -210,6 +227,7 @@ import { DialogoService } from '../servicios/dialogo.service';
           @if (!form.esIndumentaria) {
             <label class="field">Stock <input class="wide" type="number" [(ngModel)]="form.cantidad" /></label>
           }
+          <label class="check"><input type="checkbox" [disabled]="!!form.esIndumentaria" [ngModel]="form.productoSector" (ngModelChange)="cambiarSector($event)" /> Producto sector</label>
           @if (usaPreciosDolares && !form.productoSector && !form.idGrupoProducto) {
             <label class="check"><input type="checkbox" [(ngModel)]="form.enDolares" /> Precio en dólares</label>
           }
@@ -221,8 +239,10 @@ import { DialogoService } from '../servicios/dialogo.service';
             <label class="field">Costo <input class="wide" type="number" [ngModel]="form.costo" (ngModelChange)="cambiarCosto($event)" /></label>
             <label class="field">Precio <input class="wide" type="number" [(ngModel)]="form.precio" [disabled]="form.productoSector || !!form.idGrupoProducto" /></label>
           }
-          <label class="check"><input type="checkbox" [disabled]="!!form.esIndumentaria" [ngModel]="form.productoSector" (ngModelChange)="cambiarSector($event)" /> Producto sector</label>
-          <label class="field">Precio por kilo <input class="wide" type="number" min="0" step="0.01" [disabled]="!!form.esIndumentaria" [(ngModel)]="form.precioPorKilo" /></label>
+          @if (resumenGananciaForm(); as resGan) {
+            <p class="meta" style="margin:-4px 0 8px">{{ resGan }}</p>
+          }
+          <label class="field">Precio por kilo (modo balanza) <input class="wide" type="number" min="0" step="0.01" [disabled]="!!form.esIndumentaria" [(ngModel)]="form.precioPorKilo" /></label>
           <p class="meta">En 0 no aparece en el modo balanza. Sirve para común y sector.</p>
           <label class="check"><input type="checkbox" [disabled]="form.productoSector || (form.precioPorKilo ?? 0) > 0" [ngModel]="form.esIndumentaria" (ngModelChange)="cambiarIndumentaria($event)" /> Indumentaria (talles)</label>
           @if (form.esIndumentaria) {
@@ -263,8 +283,19 @@ import { DialogoService } from '../servicios/dialogo.service';
             <p class="meta" style="margin:8px 0 4px">Grupo: {{ form.nombreGrupo || 'Sin grupo' }}</p>
             <div class="row">
               <button class="btn" type="button" (click)="abrirGrupos()">Buscar grupo</button>
+              <button class="btn" type="button" (click)="abrirNuevoGrupo()">+ Nuevo grupo</button>
               <button class="btn" type="button" [disabled]="!(form.idGrupoProducto)" (click)="sacarGrupo()">Sacar grupo</button>
             </div>
+            @if (creandoGrupo) {
+              <div class="row" style="margin-top:8px">
+                <input class="grow" type="text" [(ngModel)]="nombreNuevoGrupo" placeholder="Nombre del grupo" maxlength="100" />
+                <button class="btn btn-primary" type="button" [disabled]="guardandoGrupo" (click)="crearGrupoDesdeForm()">{{ guardandoGrupo ? 'Creando…' : 'Crear' }}</button>
+                <button class="btn" type="button" (click)="creandoGrupo = false">Cancelar</button>
+              </div>
+              @if (errorNuevoGrupo) {
+                <p class="error" style="margin:4px 0 0">{{ errorNuevoGrupo }}</p>
+              }
+            }
           }
           <label class="field" style="margin-top:8px">
             Categoría
@@ -562,9 +593,11 @@ export class ProductosComponent implements OnInit {
   grupo = '';
   stockBajo = false;
   tienda = '';
+  categoriaFiltro = '';
   agrupar = false;
   umbralStockBajo = 5;
   puedeModificarPrecios = false;
+  puedeSumarStock = false;
   seccionesCerradas = new Set<string>();
   error = '';
   toast = '';
@@ -588,6 +621,10 @@ export class ProductosComponent implements OnInit {
   vistaPrevia: VistaPreviaAumentoDto | null = null;
   ultimoAumento: UltimoAumentoDto | null = null;
   gruposAbiertos = false;
+  creandoGrupo = false;
+  nombreNuevoGrupo = '';
+  guardandoGrupo = false;
+  errorNuevoGrupo = '';
   editando: ProductoDto | null = null;
   cantidadStock = 1;
   idTalleStock: number | null = null;
@@ -677,6 +714,7 @@ export class ProductosComponent implements OnInit {
       sector: this.tipo === 'sector' ? true : this.tipo === 'comun' ? false : undefined,
       idGrupo: this.grupo && this.grupo !== 'sin' ? Number(this.grupo) : undefined,
       sinGrupo: this.grupo === 'sin',
+      idCategoria: this.categoriaFiltro === 'sin' ? -1 : this.categoriaFiltro ? Number(this.categoriaFiltro) : undefined,
       stockBajo: this.stockBajo,
       publicado: this.tienda === 'si' ? true : this.tienda === 'no' ? false : undefined
     };
@@ -690,6 +728,7 @@ export class ProductosComponent implements OnInit {
         this.total = r.total;
         this.umbralStockBajo = r.umbralStockBajo;
         this.puedeModificarPrecios = r.puedeModificarPrecio;
+        this.puedeSumarStock = r.puedeSumarStock ?? this.sesion.esDueno();
       },
       error: () => (this.error = 'No se pudieron cargar los productos.')
     });
@@ -707,6 +746,11 @@ export class ProductosComponent implements OnInit {
 
   aplicarGrupo(grupo: string): void {
     this.grupo = grupo;
+    this.cargar();
+  }
+
+  aplicarCategoria(categoria: string): void {
+    this.categoriaFiltro = categoria;
     this.cargar();
   }
 
@@ -903,6 +947,77 @@ export class ProductosComponent implements OnInit {
     this.form.precio = Math.round(costo * this.factorGanancia * this.iva * 100) / 100;
   }
 
+  textoGananciaProducto(p: { productoSector: boolean; costo: number; precio: number }): string {
+    if (p.productoSector || !(p.costo > 0) || !(p.precio > 0)) return '—';
+    const gan = p.precio - p.costo;
+    const pct = Math.round(((p.precio - p.costo) / p.costo) * 100);
+    return `${this.dinero(gan)} (${pct}%)`;
+  }
+
+  resumenGananciaForm(): string {
+    if (this.form.productoSector) return '';
+    if (this.usaPreciosDolares && this.form.enDolares) {
+      const cUsd = Number(this.form.costoUsd) || 0;
+      const pUsd = Number(this.form.precioUsd) || 0;
+      if (cUsd <= 0 || pUsd <= 0) return '';
+      const factor = pUsd / cUsd;
+      const pct = Math.round(((pUsd - cUsd) / cUsd) * 100);
+      const ganArs = (pUsd - cUsd) * this.cotizacionDolar;
+      return `Ganancia: ${this.dinero(ganArs)} (${pct}%, USD ${(pUsd - cUsd).toFixed(2)}) · Factor: ${factor.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    const c = Number(this.form.costo) || 0;
+    const p = Number(this.form.precio) || 0;
+    if (c <= 0 || p <= 0) return '';
+    const factor = p / c;
+    const pct = Math.round(((p - c) / c) * 100);
+    return `Ganancia: ${this.dinero(p - c)} (${pct}%) · Factor: ${factor.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  abrirNuevoGrupo(): void {
+    this.creandoGrupo = true;
+    this.nombreNuevoGrupo = '';
+    this.errorNuevoGrupo = '';
+  }
+
+  crearGrupoDesdeForm(): void {
+    const nombre = this.nombreNuevoGrupo.trim();
+    if (!nombre) {
+      this.errorNuevoGrupo = 'Escribí un nombre para el grupo.';
+      return;
+    }
+    const costo = this.usaPreciosDolares && this.form.enDolares
+      ? Math.round((Number(this.form.costoUsd) || 0) * this.cotizacionDolar * 100) / 100
+      : Number(this.form.costo) || 0;
+    const precio = this.usaPreciosDolares && this.form.enDolares
+      ? Math.round((Number(this.form.precioUsd) || 0) * this.cotizacionDolar * 100) / 100
+      : Number(this.form.precio) || 0;
+    if (precio <= 0) {
+      this.errorNuevoGrupo = 'Cargá un precio antes de crear el grupo.';
+      return;
+    }
+    this.guardandoGrupo = true;
+    this.errorNuevoGrupo = '';
+    const idCategoria = Number(this.form.idCategoria) > 0 ? Number(this.form.idCategoria) : undefined;
+    this.api.crearGrupo({ nombreGrupo: nombre, costo, precioGrupo: precio, idCategoria }).subscribe({
+      next: (g) => {
+        this.guardandoGrupo = false;
+        this.creandoGrupo = false;
+        this.nombreNuevoGrupo = '';
+        this.grupos = [...this.grupos, g];
+        this.gruposFiltro = [...this.gruposFiltro, g];
+        this.form.enDolares = false;
+        this.form.idGrupoProducto = g.idGrupoProducto;
+        this.form.nombreGrupo = g.nombreGrupo;
+        this.form.costo = g.costo;
+        this.form.precio = g.precioGrupo;
+      },
+      error: (err) => {
+        this.guardandoGrupo = false;
+        this.errorNuevoGrupo = typeof err.error === 'string' ? err.error : 'No se pudo crear el grupo.';
+      }
+    });
+  }
+
   editar(p: ProductoDto): void {
     if (!this.sesion.esDueno() && (!this.puedeModificarPrecios || p.productoSector)) return;
     this.editando = p;
@@ -992,41 +1107,51 @@ export class ProductosComponent implements OnInit {
   imprimirListadoStock(): void {
     if (this.imprimiendoStock) return;
     this.imprimiendoStock = true;
+    const soloMarcados = this.marcados.size > 0;
     const todos: ProductoDto[] = [];
+    const armarYImprimir = () => {
+      const fuente = soloMarcados ? todos.filter((p) => this.marcados.has(p.id)) : todos;
+      const porCat = new Map<string, ProductoDto[]>();
+      for (const p of fuente) {
+        const cat = p.nombreCategoria?.trim() || 'Sin categoría';
+        const lista = porCat.get(cat) ?? [];
+        lista.push(p);
+        porCat.set(cat, lista);
+      }
+      const claves = Array.from(porCat.keys()).sort((a, b) => {
+        if (a === 'Sin categoría') return 1;
+        if (b === 'Sin categoría') return -1;
+        return a.localeCompare(b, 'es');
+      });
+      this.listadoStock = claves.map((categoria) => ({
+        categoria,
+        items: (porCat.get(categoria) ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+      }));
+      this.fechaListadoStock = new Date().toLocaleDateString('es-AR');
+      this.imprimiendoStock = false;
+      setTimeout(() => {
+        try {
+          window.print();
+        } catch {
+          /* el diálogo no corrió */
+        }
+        this.listadoStock = [];
+      }, 80);
+    };
     const pedir = (pagina: number) => {
-      this.api.productos(this.q, this.filtro(), pagina).subscribe({
+      const obs = soloMarcados ? this.api.productos('', {}, pagina) : this.api.productos(this.q, this.filtro(), pagina);
+      obs.subscribe({
         next: (r) => {
           todos.push(...r.items);
+          if (soloMarcados && todos.filter((p) => this.marcados.has(p.id)).length >= this.marcados.size) {
+            armarYImprimir();
+            return;
+          }
           if (todos.length < r.total && r.items.length > 0 && pagina < 25) {
             pedir(pagina + 1);
             return;
           }
-          const porCat = new Map<string, ProductoDto[]>();
-          for (const p of todos) {
-            const cat = p.nombreCategoria?.trim() || 'Sin categoría';
-            const lista = porCat.get(cat) ?? [];
-            lista.push(p);
-            porCat.set(cat, lista);
-          }
-          const claves = Array.from(porCat.keys()).sort((a, b) => {
-            if (a === 'Sin categoría') return 1;
-            if (b === 'Sin categoría') return -1;
-            return a.localeCompare(b, 'es');
-          });
-          this.listadoStock = claves.map((categoria) => ({
-            categoria,
-            items: (porCat.get(categoria) ?? []).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-          }));
-          this.fechaListadoStock = new Date().toLocaleDateString('es-AR');
-          this.imprimiendoStock = false;
-          setTimeout(() => {
-            try {
-              window.print();
-            } catch {
-              /* el diálogo no corrió */
-            }
-            this.listadoStock = [];
-          }, 80);
+          armarYImprimir();
         },
         error: () => {
           this.imprimiendoStock = false;

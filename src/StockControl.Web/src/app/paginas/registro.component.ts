@@ -30,12 +30,18 @@ import { PiePublicoComponent } from '../pie-publico.component';
             <input class="wide" type="text" name="usuario" [(ngModel)]="pedido.nombreUsuario" maxlength="80" autocomplete="username" />
           </label>
           <label class="field">
-            Contraseña (mínimo 8)
-            <input class="wide" type="password" name="clave" [(ngModel)]="pedido.clave" maxlength="200" autocomplete="new-password" />
+            Contraseña (mín. 8, una mayúscula y un carácter especial . - ! # $ %)
+            <div class="row" style="gap:6px">
+              <input class="wide" [type]="verClave ? 'text' : 'password'" name="clave" [(ngModel)]="pedido.clave" maxlength="200" autocomplete="new-password" />
+              <button class="btn" type="button" (click)="verClave = !verClave" [attr.aria-pressed]="verClave">{{ verClave ? 'Ocultar' : 'Ver' }}</button>
+            </div>
           </label>
           <label class="field">
             Repetir contraseña
-            <input class="wide" type="password" name="clave2" [(ngModel)]="clave2" maxlength="200" autocomplete="new-password" />
+            <div class="row" style="gap:6px">
+              <input class="wide" [type]="verClave2 ? 'text' : 'password'" name="clave2" [(ngModel)]="clave2" maxlength="200" autocomplete="new-password" />
+              <button class="btn" type="button" (click)="verClave2 = !verClave2" [attr.aria-pressed]="verClave2">{{ verClave2 ? 'Ocultar' : 'Ver' }}</button>
+            </div>
           </label>
           <label class="field">
             Nombre del local
@@ -54,7 +60,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
           </div>
           <label class="check" style="margin:4px 0 16px">
             <input type="checkbox" name="acepta" [(ngModel)]="pedido.aceptaTerminos" />
-            <span>Acepto los <a routerLink="/terminos" (click)="$event.stopPropagation()">términos</a> y la <a routerLink="/privacidad" (click)="$event.stopPropagation()">política de privacidad</a>.</span>
+            <span>Acepto los <a routerLink="/terminos" target="_blank" rel="noopener" (click)="$event.stopPropagation()">términos</a> y la <a routerLink="/privacidad" target="_blank" rel="noopener" (click)="$event.stopPropagation()">política de privacidad</a>.</span>
           </label>
           @if (captchaActivo) {
             <div id="captcha-registro" class="captcha"></div>
@@ -92,6 +98,8 @@ export class RegistroComponent implements OnInit, OnDestroy {
     aceptaTerminos: false
   };
   clave2 = '';
+  verClave = false;
+  verClave2 = false;
   error = '';
   aviso = '';
   cargando = false;
@@ -183,7 +191,8 @@ export class RegistroComponent implements OnInit, OnDestroy {
     const p = this.pedido;
     if (!p.nombre.trim() || !p.email.trim() || !p.nombreUsuario.trim() || !p.nombreLocal.trim())
       return 'Completá todos los datos.';
-    if (p.clave.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
+    if (p.clave.length < 8 || !/[A-ZÁÉÍÓÚÑ]/.test(p.clave) || !/[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ\s]/.test(p.clave))
+      return 'La contraseña debe tener al menos 8 caracteres, una mayúscula y un carácter especial (ej: . - ! # $ %).';
     if (p.clave !== this.clave2) return 'Las contraseñas no coinciden.';
     if (!p.aceptaTerminos) return 'Tenés que aceptar los términos y la política de privacidad.';
     return '';

@@ -114,6 +114,7 @@ public class ServicioRecuperarClaveTests
     public void Clave_corta_se_rechaza()
     {
         Assert.Throws<ErrorNegocio>(() => ServicioRecuperarClave.ExigirClave("1234567"));
-        ServicioRecuperarClave.ExigirClave("12345678");
+        Assert.Throws<ErrorNegocio>(() => ServicioRecuperarClave.ExigirClave("12345678"));
+        ServicioRecuperarClave.ExigirClave("Clave123!");
     }
 }

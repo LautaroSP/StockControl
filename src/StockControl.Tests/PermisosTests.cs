@@ -107,4 +107,24 @@ public class PermisosTests
         Assert.False(Permisos.PuedeAdministrarProveedores(Roles.Admin));
         Assert.False(Permisos.PuedeAdministrarProveedores(Roles.Empleado));
     }
+
+    [Fact]
+    public void Empleado_ve_ventas_de_la_caja_solo_si_el_local_lo_habilita()
+    {
+        Assert.False(Permisos.PuedeVerVentasDeLaCaja(Roles.Empleado, false));
+        Assert.True(Permisos.PuedeVerVentasDeLaCaja(Roles.Empleado, true));
+        Assert.True(Permisos.PuedeVerVentasDeLaCaja(Roles.Dueno, false));
+        Assert.True(Permisos.PuedeVerVentasDeLaCaja(Roles.Socio, false));
+        Assert.False(Permisos.PuedeVerVentasDeLaCaja("", true));
+    }
+
+    [Fact]
+    public void Empleado_suma_stock_solo_si_el_local_lo_habilita()
+    {
+        Assert.False(Permisos.PuedeSumarStock(Roles.Empleado, false));
+        Assert.True(Permisos.PuedeSumarStock(Roles.Empleado, true));
+        Assert.True(Permisos.PuedeSumarStock(Roles.Dueno, false));
+        Assert.True(Permisos.PuedeSumarStock(Roles.Socio, false));
+        Assert.False(Permisos.PuedeSumarStock("", true));
+    }
 }

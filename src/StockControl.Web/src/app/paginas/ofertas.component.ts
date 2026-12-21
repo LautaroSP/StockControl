@@ -34,6 +34,8 @@ import { DialogoService } from '../servicios/dialogo.service';
     .oferta-acciones { display: flex; gap: 10px; margin-top: 22px; }
     .oferta-titulo-lista { margin: 22px 0 8px; }
     .oferta-candidatos { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .oferta-candidatos td.num { text-align: right; }
+    .oferta-codigo { margin-right: 12px; }
     .oferta-eti { display: none; }
     @media (max-width: 980px) {
       .tabla-ofertas thead { display: none; }
@@ -75,7 +77,7 @@ import { DialogoService } from '../servicios/dialogo.service';
           <label>Producto</label>
           @if (producto) {
             <div class="producto-elegido">
-              <span class="grow"><strong>{{ producto.nombre }}</strong> <span class="meta">{{ producto.codigo }}</span></span>
+              <span class="grow"><span class="oferta-codigo">{{ producto.codigo }}</span><strong>{{ producto.nombre }}</strong></span>
               <button class="btn" type="button" (click)="producto = null">Cambiar</button>
             </div>
           } @else {
@@ -161,7 +163,7 @@ import { DialogoService } from '../servicios/dialogo.service';
             <table class="data">
               <tbody>
                 @for (p of candidatos; track p.id) {
-                  <tr class="clickable" (click)="elegir(p)"><td>{{ p.codigo }}</td><td>{{ p.nombre }}</td><td class="num">{{ dinero(p.precio) }}</td></tr>
+                  <tr class="clickable" (click)="elegir(p)"><td>{{ p.codigo }}</td><td><span class="oferta-codigo">{{ p.nombre }}</span></td><td class="num">{{ dinero(p.precio) }}</td></tr>
                 }
               </tbody>
             </table>
@@ -175,7 +177,7 @@ import { DialogoService } from '../servicios/dialogo.service';
         <tbody>
           @for (o of ofertas; track o.id) {
             <tr>
-              <td>{{ o.codigo }} · {{ o.nombre }}</td>
+              <td><span class="oferta-codigo meta">{{ o.codigo }}</span><span>{{ o.nombre }}</span></td>
               <td>
                 {{ o.descripcion }}
                 @if (opciones(o); as texto) { <div class="meta">{{ texto }}</div> }

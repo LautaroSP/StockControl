@@ -194,6 +194,7 @@ export interface FiltroProductos {
   sinGrupo?: boolean;
   stockBajo?: boolean;
   idProveedor?: number;
+  idCategoria?: number;
   publicado?: boolean;
 }
 
@@ -613,6 +614,8 @@ export interface ConfiguracionLocalDto {
   empleadoPuedeModificarPrecios: boolean;
   empleadoPuedeFiar: boolean;
   empleadoVePedidosTienda: boolean;
+  empleadoVeVentasCaja: boolean;
+  empleadoPuedeSumarStock: boolean;
   formatoTicket: string;
   imprimirTicketAlCobrar: boolean;
   cantidadCajas: number;
@@ -1077,7 +1080,7 @@ export class ApiService {
   productos(q = '', opts?: FiltroProductos, pagina = 1) {
     let params = this.filtroProductos(q, opts).set('tamano', 100);
     if (pagina > 1) params = params.set('pagina', String(pagina));
-    return this.http.get<{ total: number; umbralStockBajo: number; puedeModificarPrecio: boolean; items: ProductoDto[] }>(`${this.base}/productos`, { params });
+    return this.http.get<{ total: number; umbralStockBajo: number; puedeModificarPrecio: boolean; puedeSumarStock?: boolean; items: ProductoDto[] }>(`${this.base}/productos`, { params });
   }
 
   /** Publica u oculta todos los productos que cumplen los filtros, no solo la página cargada. */
@@ -1096,6 +1099,7 @@ export class ApiService {
     if (opts?.idGrupo) params = params.set('idGrupo', String(opts.idGrupo));
     if (opts?.sinGrupo) params = params.set('sinGrupo', 'true');
     if (opts?.stockBajo) params = params.set('stockBajo', 'true');
+    if (opts?.idCategoria) params = params.set('idCategoria', String(opts.idCategoria));
     return params;
   }
 

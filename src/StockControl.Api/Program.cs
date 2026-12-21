@@ -919,7 +919,7 @@ app.MapGet("/productos", async (AppDbContext db, SesionActual sesion, [AsParamet
     pagina = Math.Max(1, pagina);
     var umbral = await UmbralStockBajo(db);
     var permisoPrecio = (await db.Configuracion.FirstOrDefaultAsync(c => c.Clave == "EmpleadoPuedeModificarPrecios"))?.Valor == "1";
-    var consulta = FiltrarProductos(db.Productos, filtro, umbral).OrderBy(p => p.Nombre);
+    var consulta = FiltrarProductos(db.Productos, filtro, umbral, db).OrderBy(p => p.Nombre);
     var total = await consulta.CountAsync();
     var items = await consulta.Skip((pagina - 1) * tamano).Take(tamano).ToListAsync();
     var idsPagina = items.Select(p => p.Id).ToList();
@@ -929,6 +929,7 @@ app.MapGet("/productos", async (AppDbContext db, SesionActual sesion, [AsParamet
         .ToListAsync();
     var grupos = await db.GrupoProductos.AsNoTracking().ToDictionaryAsync(g => g.IdGrupoProducto);
     var nombresCategoria = await db.Categorias.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Nombre);
+    var permisoStock = (await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Clave == Permisos.ClaveEmpleadoPuedeSumarStock))?.Valor == "1";
     return Results.Ok(new
     {
         total,
@@ -936,6 +937,7 @@ app.MapGet("/productos", async (AppDbContext db, SesionActual sesion, [AsParamet
         tamano,
         umbralStockBajo = umbral,
         puedeModificarPrecio = Permisos.EsDuenoOperativo(sesion.Rol ?? "") || Permisos.PuedeModificarPrecioEmpleado(sesion.Rol ?? "", permisoPrecio),
+        puedeSumarStock = Permisos.PuedeSumarStock(sesion.Rol ?? "", permisoStock),
         items = items.Select(p => new
         {
             p.Id,
@@ -1008,6 +1010,7 @@ app.MapPost("/productos", async (ProductoPedido pedido, AppDbContext db, SesionA
             var localUsd = await db.Locales.AsNoTracking().FirstAsync(l => l.IdLocal == sesion.IdLocal);
             ServicioPreciosDolares.AplicarAProducto(p, localUsd.CotizacionDolar);
         }
+        p.GananciaIndividual = PrecioVenta.EsGananciaIndividual(p.Costo, p.Precio, p.ProductoSector, tieneGrupo, config.FactorGanancia, config.Iva);
         p.Descripcion = ServicioCatalogoTienda.NormalizarDescripcion(pedido.Descripcion);
         if (pedido.IdGrupoProducto is int idG && idG > 0)
         {
@@ -1093,6 +1096,11 @@ app.MapPut("/productos/{id:int}", async (int id, ProductoPedido pedido, AppDbCon
             p.CostoUsd = null;
             p.PrecioUsd = null;
         }
+        var localConfig = await db.Locales.AsNoTracking().FirstAsync(l => l.IdLocal == sesion.IdLocal);
+        var configLocal = await LeerConfiguracionLocal(db, localConfig);
+        p.GananciaIndividual = PrecioVenta.EsGananciaIndividual(
+            p.Costo, p.Precio, p.ProductoSector, (pedido.IdGrupoProducto ?? p.IdGrupoProducto) > 0,
+            configLocal.FactorGanancia, configLocal.Iva);
         if (pedido.Descripcion != null)
             p.Descripcion = ServicioCatalogoTienda.NormalizarDescripcion(pedido.Descripcion);
         if (pedido.IdGrupoProducto is int idG)
@@ -1229,6 +1237,7 @@ app.MapPut("/productos/{id:int}/precio", async (int id, PrecioProductoPedido ped
         return Results.BadRequest("El precio de un producto de grupo se define desde el grupo.");
     if (pedido.Precio < 0) return Results.BadRequest("El precio no puede ser negativo.");
     producto.Precio = pedido.Precio;
+    producto.GananciaIndividual = true;
     producto.FechaModificacion = DateTimeOffset.UtcNow;
     producto.UsuarioModificacion = sesion.NombreUsuario ?? "sistema";
     await db.SaveChangesAsync();
@@ -1393,6 +1402,8 @@ app.MapPost("/productos/aumentar/proveedor/{id:int}/lista/aplicar", async (int i
 app.MapPost("/productos/{id:int}/stock", async (int id, StockPedido pedido, AppDbContext db, SesionActual sesion) =>
 {
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
+    var permisoStock = (await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Clave == Permisos.ClaveEmpleadoPuedeSumarStock))?.Valor == "1";
+    if (!Permisos.PuedeSumarStock(sesion.Rol ?? "", permisoStock)) return Results.Forbid();
     if (pedido.Cantidad <= 0) return Results.BadRequest("La cantidad tiene que ser mayor a 0.");
     var p = await db.Productos.Include(x => x.Talles).FirstOrDefaultAsync(x => x.Id == id);
     if (p == null) return Results.NotFound();
@@ -1822,6 +1833,8 @@ app.MapPut("/configuracion/local", async (ConfiguracionLocalPedido pedido, AppDb
     GuardarConfiguracion(db, local.IdLocal, "EmpleadoPuedeModificarPrecios", pedido.EmpleadoPuedeModificarPrecios);
     GuardarConfiguracion(db, local.IdLocal, "EmpleadoPuedeFiar", pedido.EmpleadoPuedeFiar);
     GuardarConfiguracion(db, local.IdLocal, PermisoPedidosTienda.Clave, pedido.EmpleadoVePedidosTienda);
+    GuardarConfiguracion(db, local.IdLocal, Permisos.ClaveEmpleadoVeVentasCaja, pedido.EmpleadoVeVentasCaja);
+    GuardarConfiguracion(db, local.IdLocal, Permisos.ClaveEmpleadoPuedeSumarStock, pedido.EmpleadoPuedeSumarStock);
     GuardarConfiguracion(db, local.IdLocal, "FormatoTicket", formato);
     GuardarConfiguracion(db, local.IdLocal, "ImprimirTicketAlCobrar", pedido.ImprimirTicketAlCobrar);
     GuardarConfiguracion(db, local.IdLocal, "CantidadCajas", pedido.CantidadCajas);
@@ -2361,8 +2374,8 @@ app.MapPost("/usuarios/{id:int}/resetear-clave", async (int id, ResetearClavePed
     var locales = await LocalesDeLaCuenta(db, sesion);
     if (usuario == null || !await EstaEnLaCuenta(db, id, locales)) return Results.NotFound();
     if (!PuedeEditarUsuario(sesion.Rol, usuario.Rol, usuario.Rol)) return Results.Forbid();
-    if (string.IsNullOrWhiteSpace(pedido.Clave) || pedido.Clave.Length < ServicioRegistro.LargoMinimoClave)
-        return Results.BadRequest($"La clave debe tener al menos {ServicioRegistro.LargoMinimoClave} caracteres.");
+    if (!ServicioRegistro.EsClaveValida(pedido.Clave))
+        return Results.BadRequest(ServicioRegistro.MensajeClaveInvalida);
     usuario.HashClave = hasher.HashPassword(usuario, pedido.Clave);
     ServicioUsuarios.ClaveCambiada(usuario);
     await db.SaveChangesAsync();
@@ -4449,7 +4462,12 @@ app.MapGet("/ventas", async (AppDbContext db, SesionActual sesion, DateOnly? des
     if (nroCaja is > 0)
         q = q.Where(v => v.NroCaja == nroCaja);
     if (sesion.Rol == Roles.Empleado)
-        q = q.Where(v => v.IdUsuario == sesion.IdUsuario);
+    {
+        if (await EmpleadoVeVentasCaja(db, sesion) && sesion.NroCaja != null)
+            q = q.Where(v => v.NroCaja == sesion.NroCaja.Value);
+        else
+            q = q.Where(v => v.IdUsuario == sesion.IdUsuario);
+    }
     if (!string.IsNullOrWhiteSpace(medio))
         q = q.Where(v => v.MetodoPago == medio || db.PagosVenta.Any(p => p.IdInformeVenta == v.IdInformeVenta && p.DescripcionMetodoPago == medio));
     if (soloRevisar == true)
@@ -4486,7 +4504,9 @@ app.MapGet("/ventas/{id:int}", async (int id, AppDbContext db, SesionActual sesi
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
     var venta = await db.InformeVenta.Include(v => v.Detalles).Include(v => v.Pagos).FirstOrDefaultAsync(v => v.IdInformeVenta == id);
     if (venta == null) return Results.NotFound();
-    if (sesion.Rol == Roles.Empleado && venta.IdUsuario != sesion.IdUsuario) return Results.NotFound();
+    if (sesion.Rol == Roles.Empleado && venta.IdUsuario != sesion.IdUsuario
+        && !(await EmpleadoVeVentasCaja(db, sesion) && sesion.NroCaja != null && venta.NroCaja == sesion.NroCaja.Value))
+        return Results.NotFound();
     var verCosto = Permisos.PuedeVerCostoEnInforme(sesion.Rol ?? "");
     var facturaVenta = await OperacionesFiscales.FacturaDeVenta(db, id);
     var configFiscal = facturaVenta == null ? null : await db.ConfiguracionesFiscales.AsNoTracking().FirstOrDefaultAsync();
@@ -5118,7 +5138,7 @@ static async Task<decimal> UmbralStockBajo(AppDbContext db)
     return decimal.TryParse(valor, out var umbral) && umbral >= 0 ? umbral : 5;
 }
 
-static IQueryable<Producto> FiltrarProductos(IQueryable<Producto> consulta, FiltroProductos f, decimal umbral)
+static IQueryable<Producto> FiltrarProductos(IQueryable<Producto> consulta, FiltroProductos f, decimal umbral, AppDbContext? db = null)
 {
     if (f.Sector == true || string.Equals(f.Tipo, "sector", StringComparison.OrdinalIgnoreCase))
         consulta = consulta.Where(p => p.ProductoSector);
@@ -5130,6 +5150,21 @@ static IQueryable<Producto> FiltrarProductos(IQueryable<Producto> consulta, Filt
         consulta = consulta.Where(p => p.IdGrupoProducto == 0);
     if (f.IdProveedor is > 0)
         consulta = consulta.Where(p => p.IdProveedor == f.IdProveedor);
+    if (f.IdCategoria is > 0)
+    {
+        var idCat = f.IdCategoria.Value;
+        consulta = db == null
+            ? consulta.Where(p => p.IdCategoria == idCat)
+            : consulta.Where(p => p.IdCategoria == idCat
+                || (p.IdGrupoProducto != 0 && db.GrupoProductos.Any(g => g.IdGrupoProducto == p.IdGrupoProducto && g.IdCategoria == idCat)));
+    }
+    else if (f.IdCategoria == -1)
+    {
+        consulta = db == null
+            ? consulta.Where(p => p.IdCategoria == null)
+            : consulta.Where(p => p.IdCategoria == null
+                && (p.IdGrupoProducto == 0 || !db.GrupoProductos.Any(g => g.IdGrupoProducto == p.IdGrupoProducto && g.IdCategoria != null)));
+    }
     if (f.Publicado is bool soloPublicados)
         consulta = consulta.Where(p => p.Publicado == soloPublicados);
     if (f.StockBajo == true)
@@ -5258,6 +5293,10 @@ static async Task<int> CantidadCajasLocal(AppDbContext db)
     return int.TryParse(valor, out var n) && n >= 1 ? n : 1;
 }
 
+static async Task<bool> EmpleadoVeVentasCaja(AppDbContext db, SesionActual sesion) =>
+    Permisos.PuedeVerVentasDeLaCaja(sesion.Rol ?? "",
+        (await db.Configuracion.FirstOrDefaultAsync(c => c.Clave == Permisos.ClaveEmpleadoVeVentasCaja))?.Valor == "1");
+
 static async Task<ConfiguracionLocalPedido> LeerConfiguracionLocal(AppDbContext db, Local local)
 {
     var filas = await db.Configuracion.ToListAsync();
@@ -5273,6 +5312,8 @@ static async Task<ConfiguracionLocalPedido> LeerConfiguracionLocal(AppDbContext 
         ["EmpleadoPuedeModificarPrecios"] = "0",
         ["EmpleadoPuedeFiar"] = "0",
         [PermisoPedidosTienda.Clave] = "0",
+        [Permisos.ClaveEmpleadoVeVentasCaja] = "0",
+        [Permisos.ClaveEmpleadoPuedeSumarStock] = "0",
         ["FormatoTicket"] = "POS-80",
         ["ImprimirTicketAlCobrar"] = "1",
         ["CantidadCajas"] = "1"
@@ -5296,6 +5337,8 @@ static async Task<ConfiguracionLocalPedido> LeerConfiguracionLocal(AppDbContext 
         EmpleadoPuedeModificarPrecios = BoolConfig(valores["EmpleadoPuedeModificarPrecios"]),
         EmpleadoPuedeFiar = BoolConfig(valores["EmpleadoPuedeFiar"]),
         EmpleadoVePedidosTienda = BoolConfig(valores[PermisoPedidosTienda.Clave]),
+        EmpleadoVeVentasCaja = BoolConfig(valores[Permisos.ClaveEmpleadoVeVentasCaja]),
+        EmpleadoPuedeSumarStock = BoolConfig(valores[Permisos.ClaveEmpleadoPuedeSumarStock]),
         FormatoTicket = ServicioTicket.FormatoODefault(valores["FormatoTicket"]),
         ImprimirTicketAlCobrar = BoolConfig(valores["ImprimirTicketAlCobrar"]),
         CantidadCajas = IntConfig(valores["CantidadCajas"], 1)
@@ -5866,8 +5909,8 @@ static string? ValidarUsuarioPedido(UsuarioPedido pedido, bool requiereClave)
         return "Asigná al menos un local.";
     if (requiereClave && string.IsNullOrWhiteSpace(pedido.Clave))
         return "La clave es obligatoria.";
-    if (!string.IsNullOrWhiteSpace(pedido.Clave) && pedido.Clave.Length < ServicioRegistro.LargoMinimoClave)
-        return $"La clave debe tener al menos {ServicioRegistro.LargoMinimoClave} caracteres.";
+    if (!string.IsNullOrWhiteSpace(pedido.Clave) && !ServicioRegistro.EsClaveValida(pedido.Clave))
+        return ServicioRegistro.MensajeClaveInvalida;
     return null;
 }
 

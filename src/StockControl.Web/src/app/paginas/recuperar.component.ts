@@ -96,8 +96,8 @@ export class RecuperarComponent implements OnInit {
   }
 
   guardar(): void {
-    if (this.clave.length < 8) {
-      this.error = 'La contraseña debe tener al menos 8 caracteres.';
+    if (this.clave.length < 8 || !/[A-ZÁÉÍÓÚÑ]/.test(this.clave) || !/[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ\s]/.test(this.clave)) {
+      this.error = 'La contraseña debe tener al menos 8 caracteres, una mayúscula y un carácter especial (ej: . - ! # $ %).';
       return;
     }
     if (this.clave !== this.clave2) {

@@ -23,6 +23,8 @@ public class Producto
     public bool Destacado { get; set; }
     /// <summary>Texto plano opcional para la ficha de la tienda. Hasta ServicioCatalogoTienda.LargoMaximoDescripcion.</summary>
     public string? Descripcion { get; set; }
+    /// <summary>Hasta 3 frases para la ficha de la tienda, separadas por salto de línea. Ver ServicioClavesProducto.</summary>
+    public string ClavesTienda { get; set; } = "";
     /// <summary>Se vende por talle: el stock es la suma de <see cref="Talles"/>.</summary>
     public bool EsIndumentaria { get; set; }
     /// <summary>ropa, calzado_arg, calzado_eur, calzado_us, pantalon o libre. Vacío si no es indumentaria.</summary>

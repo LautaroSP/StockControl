@@ -12,6 +12,7 @@ const LADO_LOGO = 200;
 const ANCHO_BANNER = 1080;
 const ALTO_BANNER = 360;
 const MAXIMO_BYTES_LOGO = 20 * 1024 * 1024;
+const LARGO_BARRA = 120;
 
 async function achicarLogo(archivo: File): Promise<string> {
   const imagen = await createImageBitmap(archivo);
@@ -193,7 +194,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         <p class="meta">Sin ubicación no hay mapa ni dirección en la tienda.</p>
       }
 
-      <p class="meta">Productos publicados: {{ publicados }}. Se eligen en Productos. Hasta 10 pueden ir destacados: salen en el carrusel, arriba del catálogo.</p>
+      <p class="meta">Productos publicados: {{ publicados }}. Se eligen en Productos. Hasta 10 pueden ir destacados: salen en el carrusel, arriba del catálogo, en «Sumalo a tu pedido» del carrito y en «También te puede interesar» de la ficha.</p>
 
       <h2>Logo</h2>
       <p class="hint">Se achica para entrar en 200 × 200, sin deformarlo. Queda centrado en la ficha de dirección, arriba del texto y del botón.</p>
@@ -233,6 +234,77 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
         <label class="check"><input type="radio" name="ajusteBanner" [checked]="ajusteBanner === 'izquierda'" [disabled]="!banner || subiendoBanner" (change)="guardarAjuste('izquierda')" /> Izquierda, tamaño real</label>
         <label class="check"><input type="radio" name="ajusteBanner" [checked]="ajusteBanner === 'derecha'" [disabled]="!banner || subiendoBanner" (change)="guardarAjuste('derecha')" /> Derecha, tamaño real</label>
       </fieldset>
+
+      <h2>Barra de aviso</h2>
+      <p class="hint">Una franja arriba de todo en la tienda, el carrito y la ficha del producto. Ej.: Envío gratis desde $ 30.000 · Abrimos el domingo. Vacío = sin barra.</p>
+      <label class="field">Mensaje
+        <input class="wide" type="text" [maxlength]="largoBarra" [(ngModel)]="form.mensajeBarra" />
+      </label>
+      <p class="hint">{{ (form.mensajeBarra ?? '').length }} / {{ largoBarra }}</p>
+      <div class="barra-color-fila">
+        <label class="paleta-texto">Color
+          <input type="text" maxlength="7" [placeholder]="hex(form.colorMarca) || botonStock" [(ngModel)]="form.colorBarra" />
+        </label>
+        <input class="muestra-color" type="color" aria-label="Elegir color de la barra" [value]="colorBarra()" (input)="elegirBarra($event)" />
+        <button class="btn" type="button" (click)="form = { ...form, colorBarra: '' }">Usar el color de los botones</button>
+      </div>
+      <p class="barra-previa" [style.background]="colorBarra()" [style.color]="textoDeBarra()">{{ form.mensajeBarra?.trim() || 'Tu mensaje acá' }}</p>
+
+      <h2>
+        Publicidad (Meta Pixel y Google Analytics)
+        <span class="ayuda-wrap">
+          <button type="button" class="ayuda" [attr.aria-expanded]="ayudaPixel" aria-describedby="ayuda-pixel-texto" (click)="ayudaPixel = !ayudaPixel">?</button>
+          <span id="ayuda-pixel-texto" class="ayuda-texto" [class.visible]="ayudaPixel" role="tooltip">
+            Sirve para medir tus anuncios en Meta Ads y Google Ads: ver producto, agregar al carrito, iniciar compra y compra (sin datos personales). Funciona tanto en tu link de TiendaCaja como en un dominio propio.
+          </span>
+        </span>
+      </h2>
+      <p class="hint">Opcional. Si lo dejás vacío, no se carga ningún script en tu tienda. <a routerLink="/contacto">¿Necesitás ayuda?</a></p>
+      <div class="row">
+        <label class="field grow">ID de Meta Pixel
+          <input class="wide" type="text" maxlength="30" placeholder="Ej.: 123456789012345" [(ngModel)]="form.metaPixelId" />
+        </label>
+        <label class="field grow">ID de Google Analytics (GA4)
+          <input class="wide" type="text" maxlength="30" placeholder="Ej.: G-XXXXXXXXXX" [(ngModel)]="form.googleAnalyticsId" />
+        </label>
+      </div>
+
+      <h2>
+        Dominio propio
+        <span class="ayuda-wrap">
+          <button type="button" class="ayuda" [attr.aria-expanded]="ayudaDominio" aria-describedby="ayuda-dominio-texto" (click)="ayudaDominio = !ayudaDominio">?</button>
+          <span id="ayuda-dominio-texto" class="ayuda-texto" [class.visible]="ayudaDominio" role="tooltip">
+            Mostrá tu tienda en tu propia dirección (ej.: sutienda.com.ar). El dominio queda siempre a tu nombre; TiendaCaja solo administra el DNS. Antes de activar verificamos que no apunte a otra web para no pisar nada sin avisarte.
+          </span>
+        </span>
+      </h2>
+      <p class="hint">
+        Extra mensual: <strong>$ {{ (form.precioDominioPropio ?? 5000).toLocaleString('es-AR') }} / mes</strong> (además del abono).
+        <a routerLink="/contacto">¿Necesitás ayuda?</a>
+      </p>
+      @if (!form.dominioPropioHabilitado) {
+        <p class="meta">Todavía no tenés habilitado el extra de dominio propio. <a routerLink="/contacto">Pedilo desde contacto</a>.</p>
+      } @else {
+        <label class="field">Tu dominio (sin https:// ni www.)
+          <input class="wide" type="text" maxlength="120" placeholder="Ej.: sutienda.com.ar" [(ngModel)]="form.dominioTienda" />
+        </label>
+        @if (form.ipPublica) {
+          <p class="hint">Registros DNS necesarios: <code>A @ → {{ form.ipPublica }}</code> y <code>A www → {{ form.ipPublica }}</code>.</p>
+        }
+        <div class="row" style="margin-top:8px">
+          <button class="btn" type="button" [disabled]="verificandoDominio || !form.dominioTienda?.trim()" (click)="verificarDominio()">
+            {{ verificandoDominio ? 'Verificando DNS…' : 'Verificar DNS' }}
+          </button>
+          @if (form.dominioTiendaVerificado) {
+            <span class="badge">Verificado</span>
+          } @else if (form.dominioTienda?.trim()) {
+            <span class="badge badge-vencido">Pendiente de verificar</span>
+          }
+        </div>
+        @if (avisoDominio) {
+          <p [class]="estadoDominio === 'verificado' ? 'meta' : 'error'" style="margin-top:8px">{{ avisoDominio }}</p>
+        }
+      }
 
       <h2>Personalizar Tienda Online</h2>
       <p class="hint paleta-ayuda">Vacío es la paleta de TiendaCaja. El fondo es la página, la ficha es la carta del producto y el texto de esa carta se lee sobre ese color.</p>
@@ -391,7 +463,26 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
     .banner-previa.derecha { justify-content: flex-end; }
     .banner-previa:not(.estirado) img { max-width: 100%; max-height: 120px; width: auto; height: auto; }
     .ajuste-banner { border: 0; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+    .barra-color-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .barra-previa {
+      margin: 10px 0 0; padding: 7px 12px; border-radius: 8px; text-align: center;
+      font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.04em; line-height: 1.35; overflow-wrap: anywhere;
+    }
     .ajuste-banner legend { font-weight: 700; margin-bottom: 4px; padding: 0; }
+    .ayuda-wrap { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+    .ayuda {
+      width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--panel); color: var(--ink); font-weight: 700; line-height: 1; padding: 0; cursor: pointer; font-size: 12px;
+    }
+    .ayuda-texto {
+      display: none; position: absolute; z-index: 2; left: 0; bottom: calc(100% + 6px); width: min(300px, 75vw);
+      padding: 8px 10px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 8px; font-size: 13px; font-weight: 400; line-height: 1.35;
+    }
+    .ayuda-wrap:hover .ayuda-texto,
+    .ayuda-wrap:focus-within .ayuda-texto,
+    .ayuda-texto.visible { display: block; }
   `
 })
 export class ConfigTiendaComponent implements OnInit {
@@ -403,6 +494,9 @@ export class ConfigTiendaComponent implements OnInit {
     pedidoMinimo: 0,
     minutosPreparacion: 0,
     politicasDevolucion: '',
+    mensajeBarra: '', colorBarra: '',
+    dominioTienda: '', dominioTiendaVerificado: false, dominioPropioHabilitado: false,
+    metaPixelId: '', googleAnalyticsId: '', precioDominioPropio: 5000, ipPublica: '',
     colorMarca: '', colorFondo: '', colorFicha: '', soloPaletaTienda: true,
     aparecerEnTiendas: true,
     cuit: ''
@@ -413,7 +507,13 @@ export class ConfigTiendaComponent implements OnInit {
   readonly fichaStock = FICHA_STOCK;
   readonly botonStock = BOTON_STOCK;
   readonly hex = hexDe;
+  readonly largoBarra = LARGO_BARRA;
   aliasGuardado = '';
+  ayudaPixel = false;
+  ayudaDominio = false;
+  verificandoDominio = false;
+  avisoDominio = '';
+  estadoDominio: '' | 'sin_dns' | 'otra_web' | 'verificado' = '';
   logo: string | null = null;
   subiendoLogo = false;
   banner: string | null = null;
@@ -450,6 +550,15 @@ export class ConfigTiendaComponent implements OnInit {
           cuit: form.cuit ?? '',
           minutosPreparacion: form.minutosPreparacion ?? 0,
           politicasDevolucion: form.politicasDevolucion ?? '',
+          mensajeBarra: form.mensajeBarra ?? '',
+          colorBarra: form.colorBarra ?? '',
+          dominioTienda: form.dominioTienda ?? '',
+          dominioTiendaVerificado: !!form.dominioTiendaVerificado,
+          dominioPropioHabilitado: !!form.dominioPropioHabilitado,
+          metaPixelId: form.metaPixelId ?? '',
+          googleAnalyticsId: form.googleAnalyticsId ?? '',
+          precioDominioPropio: form.precioDominioPropio ?? 5000,
+          ipPublica: form.ipPublica ?? '',
           colorMarca: form.colorMarca ?? '',
           colorFondo: form.colorFondo ?? '',
           colorFicha: form.colorFicha ?? '',
@@ -652,6 +761,18 @@ export class ConfigTiendaComponent implements OnInit {
     this.form = { ...this.form, colorFicha: (evento.target as HTMLInputElement).value };
   }
 
+  elegirBarra(evento: Event): void {
+    this.form = { ...this.form, colorBarra: (evento.target as HTMLInputElement).value };
+  }
+
+  colorBarra(): string {
+    return this.hex(this.form.colorBarra) || this.hex(this.form.colorMarca) || this.botonStock;
+  }
+
+  textoDeBarra(): string {
+    return !this.hex(this.form.colorBarra) || textoClaro(this.colorBarra()) ? '#ffffff' : '#1b241f';
+  }
+
   limpiarColores(): void {
     this.form = { ...this.form, colorMarca: '', colorFondo: '', colorFicha: '' };
   }
@@ -694,6 +815,24 @@ export class ConfigTiendaComponent implements OnInit {
     });
   }
 
+  verificarDominio(): void {
+    this.verificandoDominio = true;
+    this.avisoDominio = '';
+    this.estadoDominio = '';
+    this.api.verificarDominioTienda().subscribe({
+      next: (r) => {
+        this.verificandoDominio = false;
+        this.form = { ...this.form, dominioTiendaVerificado: r.verificado };
+        this.estadoDominio = r.estado;
+        this.avisoDominio = r.mensaje;
+      },
+      error: (e) => {
+        this.verificandoDominio = false;
+        this.avisoDominio = typeof e?.error === 'string' ? e.error : 'No se pudo verificar el DNS.';
+      }
+    });
+  }
+
   async guardar(): Promise<void> {
     const alias = this.form.alias.trim().toLowerCase();
     if (this.aliasGuardado && alias !== this.aliasGuardado
@@ -716,6 +855,7 @@ export class ConfigTiendaComponent implements OnInit {
       pedidoMinimo: this.form.pedidoMinimo ?? 0,
       minutosPreparacion: this.form.minutosPreparacion ?? 0,
       politicasDevolucion: this.form.politicasDevolucion ?? '',
+      mensajeBarra: this.form.mensajeBarra ?? '',
       aceptaTerminosTienda: this.aceptaTerminosTienda
     }).subscribe({
       next: (r) => {

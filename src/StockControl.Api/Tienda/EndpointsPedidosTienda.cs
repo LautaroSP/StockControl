@@ -32,9 +32,13 @@ public static class EndpointsPedidosTienda
         try
         {
             var items = Items(carrito.Items);
+            var hoy = DiaArgentina.Hoy(ahora);
+            var ofertas = await OfertasTienda(db, local.IdLocal, ahora);
             var cotizacion = ServicioPedidosTienda.Cotizar(
                 local.IdLocal, items, await Productos(db, items), await ReservasTienda.DelLocal(db, local.IdLocal), await StockRigido(db),
-                await OfertasTienda(db, local.IdLocal, ahora), DiaArgentina.Hoy(ahora), await ReservasTienda.PorTalle(db, local.IdLocal));
+                ofertas, hoy, await ReservasTienda.PorTalle(db, local.IdLocal));
+            var sugeridos = ServicioRecomendadosTienda.ParaCarrito(
+                await DestacadosTienda.Cargar(db, local.IdLocal, hoy, ofertas), items.Select(i => i.IdProducto));
             var desglose = ServicioGestionTienda.Desglose(local, cotizacion.Total);
             var comprador = new { gestion = desglose.ACargoComprador ? desglose.Gestion : 0, total = desglose.Total };
             var km = await Kilometros(rutas, local, carrito.Latitud, carrito.Longitud, cancelar);
@@ -50,6 +54,7 @@ public static class EndpointsPedidosTienda
                 }),
                 noDisponibles = cotizacion.NoDisponibles,
                 total = cotizacion.Total,
+                sugeridos,
                 comprador,
                 envio = new
                 {

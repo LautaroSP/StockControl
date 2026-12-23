@@ -115,6 +115,14 @@ public class AppDbContext : DbContext
             e.Property(x => x.PedidoMinimo).HasDefaultValue(0);
             e.Property(x => x.MinutosPreparacion).HasDefaultValue(0);
             e.Property(x => x.PoliticasDevolucion).HasMaxLength(ServicioPoliticasDevolucion.LargoMaximo).HasDefaultValue("");
+            e.Property(x => x.MensajeBarraTienda).HasMaxLength(ServicioBarraAvisoTienda.LargoMaximo).HasDefaultValue("");
+            e.Property(x => x.ColorBarraTienda).HasMaxLength(ServicioPaletaTienda.Largo);
+            e.Property(x => x.DominioTienda).HasMaxLength(ServicioDominioTienda.LargoMaximoDominio);
+            e.HasIndex(x => x.DominioTienda).IsUnique().HasFilter("\"DominioTienda\" IS NOT NULL");
+            e.Property(x => x.DominioTiendaVerificado).HasDefaultValue(false);
+            e.Property(x => x.DominioPropioHabilitado).HasDefaultValue(false);
+            e.Property(x => x.MetaPixelId).HasMaxLength(ServicioDominioTienda.LargoMaximoId).HasDefaultValue("");
+            e.Property(x => x.GoogleAnalyticsId).HasMaxLength(ServicioDominioTienda.LargoMaximoId).HasDefaultValue("");
             e.Property(x => x.FiltroCategoriasTienda).HasMaxLength(20).HasDefaultValue(ServicioTienda.FiltroChips);
             e.Property(x => x.VersionTerminosTienda).HasMaxLength(20).HasDefaultValue("");
             e.Property(x => x.CbuTienda).HasMaxLength(ServicioTransferenciaTienda.LargoCbu).HasDefaultValue("");
@@ -169,6 +177,7 @@ public class AppDbContext : DbContext
             e.Property(x => x.ValorGanancia).HasPrecision(14, 2);
             e.Property(x => x.UsuarioModificacion).HasMaxLength(80);
             e.Property(x => x.Descripcion).HasMaxLength(500);
+            e.Property(x => x.ClavesTienda).HasMaxLength(ServicioClavesProducto.LargoColumna).HasDefaultValue("");
             e.Property(x => x.Destacado).HasDefaultValue(false);
             e.Property(x => x.EsIndumentaria).HasDefaultValue(false);
             e.Property(x => x.TipoTalle).HasMaxLength(20).HasDefaultValue("");

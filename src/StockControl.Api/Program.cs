@@ -200,8 +200,14 @@ if (importar)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
     var ruta = args[1];
+    if (args.Length == 4 && args[2] == "--local" && int.TryParse(args[3], out var idLocalExistente))
+    {
+        await ImportadorSqlite.ImportarEnLocal(db, ruta, idLocalExistente);
+        Console.WriteLine($"Importado en local {idLocalExistente}");
+        return;
+    }
+    await db.Database.MigrateAsync();
     var nombre = args.Length > 2 ? args[2] : "Local importado";
     var usuario = args.Length > 3 ? args[3] : "dueno";
     var clave = Environment.GetEnvironmentVariable("IMPORT_CLAVE_DUENO")
@@ -1949,13 +1955,22 @@ app.MapGet("/configuracion/tienda", async (AppDbContext db, SesionActual sesion)
         local.PedidoMinimo,
         local.MinutosPreparacion,
         politicasDevolucion = local.PoliticasDevolucion,
+        mensajeBarra = local.MensajeBarraTienda,
+        colorBarra = local.ColorBarraTienda,
         filtroCategorias = ServicioTienda.NormalizarFiltroCategorias(local.FiltroCategoriasTienda),
         terminosTiendaVigentes = ServicioTerminosTienda.Vigente(local),
         cbu = local.CbuTienda,
         aliasCbu = local.AliasCbuTienda,
         titular = local.TitularTienda,
         plazoTransferenciaHoras = local.PlazoTransferenciaHoras,
-        local.AparecerEnTiendas
+        local.AparecerEnTiendas,
+        dominioTienda = local.DominioTienda ?? "",
+        local.DominioTiendaVerificado,
+        local.DominioPropioHabilitado,
+        metaPixelId = local.MetaPixelId,
+        googleAnalyticsId = local.GoogleAnalyticsId,
+        precioDominioPropio = await EndpointsDominioTienda.PrecioActual(db),
+        ipPublica = (builder.Configuration["App:IpPublica"] ?? "").Trim()
     });
 }).RequireAuthorization().RequireRateLimiting("api");
 
@@ -1989,8 +2004,20 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
         ServicioPedidoMinimo.Asignar(local, pedido.PedidoMinimo);
         ServicioTiempoPreparacion.Asignar(local, pedido.MinutosPreparacion);
         ServicioPoliticasDevolucion.Asignar(local, pedido.PoliticasDevolucion);
+        ServicioBarraAvisoTienda.Asignar(local, pedido.MensajeBarra, pedido.ColorBarra);
         local.FiltroCategoriasTienda = ServicioTienda.NormalizarFiltroCategorias(pedido.FiltroCategorias);
         local.AparecerEnTiendas = pedido.AparecerEnTiendas;
+        local.MetaPixelId = ServicioDominioTienda.ValidarMetaPixel(pedido.MetaPixelId);
+        local.GoogleAnalyticsId = ServicioDominioTienda.ValidarGoogleAnalytics(pedido.GoogleAnalyticsId);
+        if (local.DominioPropioHabilitado)
+        {
+            var dominioNuevo = ServicioDominioTienda.NormalizarDominio(pedido.DominioTienda);
+            if (!string.Equals(local.DominioTienda, dominioNuevo, StringComparison.Ordinal))
+            {
+                local.DominioTienda = dominioNuevo;
+                local.DominioTiendaVerificado = false;
+            }
+        }
         ServicioTransferenciaTienda.AsignarDatos(local, pedido.Cbu, pedido.AliasCbu, pedido.Titular, pedido.PlazoTransferenciaHoras);
         await db.SaveChangesAsync();
         var ahoraGuardada = DateTimeOffset.UtcNow;
@@ -2009,9 +2036,11 @@ app.MapPut("/configuracion/tienda", async (TiendaPedido pedido, AppDbContext db,
     {
         return Results.BadRequest(ex.Message);
     }
-    catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+    catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation } pg)
     {
-        return Results.BadRequest("Ese alias ya lo usa otra tienda. Elegí otro.");
+        return Results.BadRequest(pg.ConstraintName == "IX_Locales_DominioTienda"
+            ? "Ese dominio ya lo usa otra tienda."
+            : "Ese alias ya lo usa otra tienda. Elegí otro.");
     }
 }).RequireAuthorization().RequireRateLimiting("api");
 
@@ -2141,21 +2170,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         var hoyDestacados = DiaArgentina.Hoy(ahoraVista);
         var ofertasTienda = await OfertasVigentes.DeTienda(db, local.IdLocal, hoyDestacados).ToListAsync();
         hayPromociones = ServicioCatalogoTienda.HayPromociones(publicados.Select(p => p.Id), ofertasTienda);
-        var marcados = await ServicioCatalogoTienda.Destacados(db.Productos.AsNoTracking(), local.IdLocal).ToListAsync();
-        if (marcados.Count > 0)
-        {
-            var idsMarcados = marcados.Select(p => p.Id).ToList();
-            var idsGrupo = marcados.Select(p => p.IdGrupoProducto).Where(id => id != 0).Distinct().ToList();
-            var grupos = await db.GrupoProductos.AsNoTracking().Where(g => idsGrupo.Contains(g.IdGrupoProducto)).ToDictionaryAsync(g => g.IdGrupoProducto);
-            var imagenes = await db.ImagenesProducto.AsNoTracking().Where(i => idsMarcados.Contains(i.IdProducto)).ToListAsync();
-            var reservado = await ReservasTienda.DelLocal(db, local.IdLocal);
-            var reservadoPorTalle = await ReservasTienda.PorTalle(db, local.IdLocal);
-            var tallesDestacados = await db.TallesProducto.AsNoTracking().Where(t => idsMarcados.Contains(t.IdProducto)).ToListAsync();
-            var ofertas = ofertasTienda.Where(o => idsMarcados.Contains(o.IdProducto)).ToList();
-            destacados = marcados.Select(p => ServicioCatalogoTienda.AProductoTienda(
-                p, grupos.GetValueOrDefault(p.IdGrupoProducto), imagenes, reservado, ofertas, hoyDestacados,
-                tallesDestacados.Where(t => t.IdProducto == p.Id), reservadoPorTalle)).ToList();
-        }
+        destacados = await DestacadosTienda.Cargar(db, local.IdLocal, hoyDestacados, ofertasTienda);
     }
     return Results.Ok(new
     {
@@ -2165,6 +2180,12 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
         colorFicha = local.ColorFicha,
         logo = local.LogoTienda,
         banner = catalogo ? local.BannerTienda : null,
+        barra = catalogo && ServicioBarraAvisoTienda.Tiene(local)
+            ? new { mensaje = local.MensajeBarraTienda, color = local.ColorBarraTienda, textoClaro = ServicioBarraAvisoTienda.TextoClaro(local) }
+            : null,
+        metaPixelId = catalogo && !string.IsNullOrEmpty(local.MetaPixelId) ? local.MetaPixelId : null,
+        googleAnalyticsId = catalogo && !string.IsNullOrEmpty(local.GoogleAnalyticsId) ? local.GoogleAnalyticsId : null,
+        dominioPropio = ServicioDominioTienda.DominioActivo(local) ? local.DominioTienda : null,
         ajusteBanner = ServicioBannerTienda.AjusteGuardado(local.AjusteBanner),
         destacados,
         hayPromociones,
@@ -2209,7 +2230,9 @@ app.MapGet("/tienda/{alias}/productos/{id:int}", async (string alias, int id, Ap
     var tallesFicha = await db.TallesProducto.AsNoTracking().Where(t => t.IdProducto == id).ToListAsync();
     var reservadoFicha = await ReservasTienda.DelLocal(db, local.IdLocal);
     var reservadoPorTalleFicha = await ReservasTienda.PorTalle(db, local.IdLocal);
-    return Results.Ok(ServicioCatalogoTienda.AProductoTienda(producto, grupo, imagenes, reservadoFicha, ofertas, hoyFicha, tallesFicha, reservadoPorTalleFicha));
+    var stockRigidoFicha = (await db.Configuracion.AsNoTracking().FirstOrDefaultAsync(c => c.Clave == "StockRigido"))?.Valor == "1";
+    return Results.Ok(ServicioCatalogoTienda.AProductoTienda(producto, grupo, imagenes, reservadoFicha, ofertas, hoyFicha, tallesFicha, reservadoPorTalleFicha, stockRigidoFicha)
+        with { Claves = ServicioClavesProducto.Leer(producto) });
 }).RequireRateLimiting("tienda");
 
 app.MapGet("/tienda/{alias}/productos", async (string alias, string? q, string? categorias, AppDbContext db, AlcanceDatos alcance, SesionActual sesion, string? orden = null, string? sentido = null, bool promociones = false, int pagina = 1, int tamano = 0) =>
@@ -2264,6 +2287,8 @@ app.MapGet("/tienda/{alias}/imagenes/{idImagen:int}", async (string alias, int i
 }).RequireRateLimiting("tienda-imagenes");
 
 app.MapImagenesProducto();
+app.MapClavesProducto();
+app.MapDominioTienda();
 app.MapLogoTienda();
 app.MapBannerTienda();
 app.MapTiendasCerca();
@@ -2686,6 +2711,9 @@ app.MapGet("/admin/locales", async (AppDbContext db, SesionActual sesion) =>
                 abono.Vence,
                 l.ExentoGestion,
                 l.ImporteGestion,
+                l.DominioPropioHabilitado,
+                l.DominioTienda,
+                l.DominioTiendaVerificado,
                 empleados = ServicioAdmin.Empleados(pares, l.IdLocal)
             };
         })

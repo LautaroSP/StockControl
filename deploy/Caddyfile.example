@@ -2,6 +2,12 @@
 # El dominio va en la variable SITIO. Los certificados los guarda Caddy en el volumen caddy_data.
 # En local no hace falta: ng serve y la API en el puerto 5263 siguen igual.
 
+{
+	on_demand_tls {
+		ask http://{$API}/interno/dominio-valido
+	}
+}
+
 {$SITIO:localhost} {
 	encode gzip
 	root * /srv/mantenimiento

@@ -22,7 +22,9 @@ public static class PagosPedidoTienda
         {
             var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters().FirstAsync(c => c.IdLocal == local.IdLocal && c.App == AppMercadoPago.Mostrador);
             var token = await CobrosMercadoPagoApp.TokenVigente(db, mp, protector, config, cuenta);
-            var vuelta = $"{Url(config, "App:UrlWeb")}/tienda/{Uri.EscapeDataString(local.AliasTienda ?? "")}/pedido/{Uri.EscapeDataString(codigo)}";
+            var vuelta = ServicioDominioTienda.DominioActivo(local)
+                ? $"https://{local.DominioTienda}/pedido/{Uri.EscapeDataString(codigo)}"
+                : $"{Url(config, "App:UrlWeb")}/tienda/{Uri.EscapeDataString(local.AliasTienda ?? "")}/pedido/{Uri.EscapeDataString(codigo)}";
             var aviso = $"{Url(config, "App:UrlApi")}/mercadopago/webhook?tienda={local.IdLocal}";
             pedido.UrlPagoMp = await mp.CrearPreferenciaTienda(
                 token, pedido, local.Nombre, vuelta, aviso, pedido.VencePago!.Value);

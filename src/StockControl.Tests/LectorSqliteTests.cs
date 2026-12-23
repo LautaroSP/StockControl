@@ -68,4 +68,12 @@ public class LectorSqliteTests
         Assert.Equal(2, cajas[2].IdCierre);
         Assert.All(cajas, c => Assert.Equal(1, c.NroCaja));
     }
+
+    [Fact]
+    public void Cajas_importadas_siguen_despues_del_ultimo_cierre_del_local()
+    {
+        var cajas = new List<Caja> { new() { Fecha = DateTimeOffset.UtcNow, MetodoPago = "Total" } };
+        ImportadorSqlite.AsignarNrosCajaImportadas(cajas, 8);
+        Assert.Equal(8, cajas[0].IdCierre);
+    }
 }

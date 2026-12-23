@@ -1632,6 +1632,10 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("character varying(22)")
                         .HasDefaultValue("");
 
+                    b.Property<string>("ColorBarraTienda")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<string>("ColorFicha")
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
@@ -1747,6 +1751,41 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasPrecision(9, 6)
                         .HasColumnType("numeric(9,6)");
 
+                    b.Property<string>("MensajeBarraTienda")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasDefaultValue("");
+
+                    b.Property<bool>("DominioPropioHabilitado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("DominioTienda")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("DominioTiendaVerificado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("GoogleAnalyticsId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("MetaPixelId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("");
+
                     b.Property<int>("MinutosPreparacion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -1814,6 +1853,10 @@ namespace StockControl.Api.Datos.Migraciones
                     b.HasIndex("AliasTienda")
                         .IsUnique()
                         .HasFilter("\"AliasTienda\" IS NOT NULL");
+
+                    b.HasIndex("DominioTienda")
+                        .IsUnique()
+                        .HasFilter("\"DominioTienda\" IS NOT NULL");
 
                     b.HasIndex("IdSuscripcionMp")
                         .IsUnique()
@@ -2504,6 +2547,13 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<decimal>("Cantidad")
                         .HasPrecision(14, 3)
                         .HasColumnType("numeric(14,3)");
+
+                    b.Property<string>("ClavesTienda")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasDefaultValue("");
 
                     b.Property<string>("Codigo")
                         .IsRequired()

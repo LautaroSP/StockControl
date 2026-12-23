@@ -142,6 +142,12 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
             </label>
             <button class="btn btn-primary" type="button" (click)="crearPromo()" [disabled]="ocupado">Agregar promo</button>
           </div>
+          <h3 style="margin:16px 0 8px;font-size:15px">Extra: dominio propio de tienda</h3>
+          <div class="row">
+            <label class="field" style="margin:0">$ / mes <input class="wide" type="number" min="0" [(ngModel)]="precioDominioPropio" /></label>
+            <button class="btn btn-primary" type="button" (click)="guardarPrecioDominioPropio()" [disabled]="ocupado">Guardar extra</button>
+          </div>
+          <p class="meta">Se muestra en Tienda › Configuración como adicional mensual. Usa la misma clave maestra de arriba.</p>
         </section>
 
         <div class="row" style="margin:0 0 8px">
@@ -283,12 +289,16 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
                 } @else {
                   <span class="badge">Gestión $ {{ pesos(l.importeGestion) }}</span>
                 }
+                @if (l.dominioPropioHabilitado) {
+                  <span class="badge">{{ l.dominioTienda ? (l.dominioTiendaVerificado ? 'Dominio: ' + l.dominioTienda : 'Dominio pendiente: ' + l.dominioTienda) : 'Dominio propio habilitado' }}</span>
+                }
               </div>
               <div class="row" style="margin-top:8px">
                 <button class="btn" type="button" (click)="abrirAccion('pago', l.idLocal)">Marcar pago</button>
                 <button class="btn" type="button" (click)="abrirAccion('anular', l.idLocal)">Anular pago</button>
                 <button class="btn" type="button" (click)="abrirVence(l)">Vencimiento</button>
                 <button class="btn" type="button" (click)="abrirGestion(l)">Configurar gestión</button>
+                <button class="btn" type="button" (click)="abrirDominio(l)">{{ l.dominioPropioHabilitado ? 'Quitar dominio propio' : 'Habilitar dominio propio' }}</button>
                 @if (l.activo) {
                   <button class="btn btn-danger" type="button" (click)="abrirAccion('baja', l.idLocal)">Desactivar</button>
                 } @else {
@@ -296,6 +306,7 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
                 }
               </div>
               <ng-container *ngTemplateOutlet="maestra; context: { tipo: 'gestion', id: l.idLocal }" />
+              <ng-container *ngTemplateOutlet="maestra; context: { tipo: 'dominio', id: l.idLocal }" />
               <ng-container *ngTemplateOutlet="maestra; context: { tipo: 'pago', id: l.idLocal }" />
               <ng-container *ngTemplateOutlet="maestra; context: { tipo: 'anular', id: l.idLocal }" />
               <ng-container *ngTemplateOutlet="maestra; context: { tipo: 'vence', id: l.idLocal }" />
@@ -461,6 +472,8 @@ export class AdminComponent implements OnInit {
   promoPrecio = 15000;
   promoMeses = 1;
   promoDespues = 20000;
+  precioDominioPropio = 5000;
+  dominioHabilitado = false;
   clavePlanes = '';
   localesPagos = 0;
   telefono = '';
@@ -551,6 +564,40 @@ export class AdminComponent implements OnInit {
     this.aviso = '';
   }
 
+  abrirDominio(local: LocalPlataformaDto): void {
+    if (this.accion === 'dominio' && this.accionId === local.idLocal) {
+      this.accion = '';
+      this.claveAccion = '';
+      return;
+    }
+    this.accion = 'dominio';
+    this.accionId = local.idLocal;
+    this.dominioHabilitado = !local.dominioPropioHabilitado;
+    this.claveAccion = '';
+    this.cambiaClave = 0;
+    this.pideClave = 0;
+    this.error = '';
+    this.aviso = '';
+  }
+
+  guardarPrecioDominioPropio(): void {
+    this.ocupado = true;
+    this.error = '';
+    this.aviso = '';
+    this.api.guardarPrecioDominioPropioAdmin(Number(this.precioDominioPropio), this.clavePlanes).subscribe({
+      next: (r) => {
+        this.ocupado = false;
+        this.precioDominioPropio = r.precioDominioPropio;
+        this.clavePlanes = '';
+        this.aviso = 'Precio del extra guardado.';
+      },
+      error: (e) => {
+        this.ocupado = false;
+        this.error = typeof e?.error === 'string' ? e.error : 'No se pudo guardar el precio.';
+      }
+    });
+  }
+
   confirmarAccion(): void {
     const tipo = this.accion;
     const id = this.accionId;
@@ -562,6 +609,7 @@ export class AdminComponent implements OnInit {
       : tipo === 'baja' ? this.api.desactivarLocal(id, clave)
       : tipo === 'activar' ? this.api.activarLocal(id, clave)
       : tipo === 'gestion' ? this.api.configurarGestionAdmin(id, this.importeGestion, this.exentoGestion, clave)
+      : tipo === 'dominio' ? this.api.habilitarDominioPropioAdmin(id, this.dominioHabilitado, clave)
       : tipo === 'bloquear' ? this.api.bloquearUsuario(id, clave)
       : this.api.eliminarUsuario(id, clave);
     pedido.subscribe({
@@ -900,6 +948,10 @@ export class AdminComponent implements OnInit {
     this.api.planesAdmin().subscribe({
       next: (planes) => (this.planes = planes),
       error: () => (this.error = 'No se pudieron cargar los precios.')
+    });
+    this.api.precioDominioPropioAdmin().subscribe({
+      next: (r) => (this.precioDominioPropio = r.precioDominioPropio),
+      error: () => {}
     });
   }
 

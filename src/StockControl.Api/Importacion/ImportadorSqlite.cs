@@ -76,10 +76,68 @@ public static class ImportadorSqlite
         return local.IdLocal;
     }
 
-    // Agrupa por Fecha (segundo): IdCierre correlativo; NroCaja = puesto 1 (historial).
-    public static void AsignarNrosCajaImportadas(IEnumerable<Caja> cajas)
+    /// <summary>Carga el .db en un local que ya existe. Borra sus ventas, pisa productos por código y configuración.</summary>
+    public static async Task ImportarEnLocal(AppDbContext db, string ruta, int idLocal)
     {
-        var idCierre = 1;
+        var lectura = LectorSqliteEscritorio.Leer(ruta);
+        lectura.AsignarLocal(idLocal);
+        lectura.QuitarIds();
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        if (!await db.Locales.IgnoreQueryFilters().AnyAsync(l => l.IdLocal == idLocal))
+            throw new ErrorNegocio($"No existe el local {idLocal}.");
+
+        await db.InformeVenta.IgnoreQueryFilters().Where(v => v.IdLocal == idLocal).ExecuteDeleteAsync();
+
+        var idsViejos = lectura.Grupos.Select(g => g.IdGrupoProducto).ToList();
+        foreach (var g in lectura.Grupos)
+        {
+            g.IdGrupoProducto = 0;
+            db.GrupoProductos.Add(g);
+        }
+        await db.SaveChangesAsync();
+        lectura.ReasignarGrupos(idsViejos.Zip(lectura.Grupos).ToDictionary(x => x.First, x => x.Second.IdGrupoProducto));
+
+        var productos = await db.Productos.IgnoreQueryFilters().Where(p => p.IdLocal == idLocal).ToListAsync();
+        foreach (var p in lectura.FusionarProductos(productos))
+        {
+            p.UsuarioModificacion = "import";
+            db.Productos.Add(p);
+        }
+        var metodos = await db.MetodosPago.IgnoreQueryFilters().Where(m => m.IdLocal == idLocal).ToListAsync();
+        db.MetodosPago.AddRange(lectura.MetodosNuevos(metodos));
+        var configuraciones = await db.Configuracion.IgnoreQueryFilters().Where(c => c.IdLocal == idLocal).ToListAsync();
+        db.Configuracion.AddRange(lectura.FusionarConfiguracion(configuraciones));
+
+        var ultimoCierre = await db.Cajas.IgnoreQueryFilters().Where(c => c.IdLocal == idLocal).MaxAsync(c => (int?)c.IdCierre) ?? 0;
+        AsignarNrosCajaImportadas(lectura.Cajas, ultimoCierre + 1);
+        db.Cajas.AddRange(lectura.Cajas);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        await GuardarVentas(db, lectura);
+        await tx.CommitAsync();
+    }
+
+    private static async Task GuardarVentas(AppDbContext db, LecturaEscritorio lectura)
+    {
+        var lote = 0;
+        foreach (var v in lectura.Ventas)
+        {
+            db.InformeVenta.Add(v);
+            if (++lote % 250 == 0)
+            {
+                await db.SaveChangesAsync();
+                db.ChangeTracker.Clear();
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    // Agrupa por Fecha (segundo): IdCierre correlativo; NroCaja = puesto 1 (historial).
+    public static void AsignarNrosCajaImportadas(IEnumerable<Caja> cajas, int primerIdCierre = 1)
+    {
+        var idCierre = primerIdCierre;
         foreach (var grupo in cajas
             .GroupBy(c => new DateTimeOffset(c.Fecha.Year, c.Fecha.Month, c.Fecha.Day, c.Fecha.Hour, c.Fecha.Minute, c.Fecha.Second, TimeSpan.Zero))
             .OrderBy(g => g.Key))

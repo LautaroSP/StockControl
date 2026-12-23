@@ -48,6 +48,7 @@ interface Estado {
         <div class="row">
           <a class="btn" routerLink="/productos">Publicar en Productos</a>
           <a class="btn" routerLink="/mi-tienda/imagenes">Imágenes de productos</a>
+          <a class="btn" routerLink="/mi-tienda/claves">Claves de productos</a>
         </div>
         @if (arrepentimientos.length > 0) {
           <h2>Arrepentimientos</h2>

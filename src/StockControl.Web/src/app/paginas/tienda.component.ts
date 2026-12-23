@@ -14,6 +14,7 @@ import { PieTiendaComponent } from '../pie-tienda.component';
 import { ContactoTiendaComponent } from '../contacto-tienda.component';
 import { IconoComponent } from '../icono.component';
 import { PanelCarritoTiendaComponent } from '../panel-carrito-tienda.component';
+import { BarraAvisoTiendaComponent } from '../barra-aviso-tienda.component';
 import { descripcionTienda, ponerDescripcion } from '../servicios/meta-tienda';
 
 const FILAS_POR_CARGA = 4;
@@ -28,7 +29,7 @@ const AUTO_MOVIL = 5;
 
 @Component({
     selector: 'sc-tienda',
-    imports: [NgTemplateOutlet, FormsModule, RouterLink, TemaComponent, MapaComponent, NoEncontradaComponent, PieTiendaComponent, ContactoTiendaComponent, IconoComponent, PanelCarritoTiendaComponent],
+    imports: [NgTemplateOutlet, FormsModule, RouterLink, TemaComponent, MapaComponent, NoEncontradaComponent, PieTiendaComponent, ContactoTiendaComponent, IconoComponent, PanelCarritoTiendaComponent, BarraAvisoTiendaComponent],
     changeDetection: ChangeDetectionStrategy.Eager,
     template: `
     @if (noEncontrada) {
@@ -36,6 +37,7 @@ const AUTO_MOVIL = 5;
     }
     @if (tienda; as t) {
       <div class="tienda" [class.tienda-con-carrito]="t.vista === 'catalogo' && carritoAbierto" [class.tienda-marca]="!!propio(t.colorMarca)" [class.tienda-fondo]="!!propio(t.colorFondo)" [class.tienda-ficha]="!!propio(t.colorFicha)" [style.--acento]="propio(t.colorMarca)" [style.--fondo]="propio(t.colorFondo)" [style.--tinta]="propio(t.colorFondo) ? tinta(t) : null" [style.--ficha]="propio(t.colorFicha)" [style.--tinta-ficha]="propio(t.colorFicha) ? tintaFicha(t) : null">
+        <sc-barra-aviso-tienda [barra]="t.barra" />
         @if (t.vista === 'catalogo' && t.banner) {
           <div class="tienda-banner" [class.estirado]="t.ajusteBanner === 'estirado'" [class.centrado]="t.ajusteBanner === 'centrado'" [class.izquierda]="t.ajusteBanner === 'izquierda'" [class.derecha]="t.ajusteBanner === 'derecha'">
             <img [src]="urlBanner(t.banner)" alt="" />
@@ -164,11 +166,13 @@ const AUTO_MOVIL = 5;
               }
               <ng-template #tarjeta let-p="p">
                     @if (fotoActual(p); as foto) {
-                      @if (fotoRota(foto.id)) {
-                        <span class="tienda-foto tienda-foto-vacia">Sin imagen</span>
-                      } @else {
-                        <img class="tienda-foto" [src]="urlFoto(foto.id)" [alt]="p.nombre" width="250" height="300" loading="lazy" (error)="marcarFotoRota(foto.id)" />
-                      }
+                      <a class="tienda-foto-link" [routerLink]="['/tienda', alias, 'producto', p.id]" [attr.aria-label]="'Ver ' + p.nombre">
+                        @if (fotoRota(foto.id)) {
+                          <span class="tienda-foto tienda-foto-vacia">Sin imagen</span>
+                        } @else {
+                          <img class="tienda-foto" [src]="urlFoto(foto.id)" [alt]="p.nombre" width="250" height="300" loading="lazy" (error)="marcarFotoRota(foto.id)" />
+                        }
+                      </a>
                       @if (p.imagenes.length > 1) {
                         <span class="tienda-miniaturas">
                           @for (i of p.imagenes; track i.id; let n = $index) {
@@ -180,7 +184,9 @@ const AUTO_MOVIL = 5;
                         <span class="tienda-atribucion">Foto: <a [href]="foto.enlace" target="_blank" rel="noopener">{{ foto.fuente }}</a> · {{ foto.licencia }}</span>
                       }
                     } @else {
-                      <span class="tienda-foto tienda-foto-vacia">Sin imagen</span>
+                      <a class="tienda-foto-link" [routerLink]="['/tienda', alias, 'producto', p.id]" [attr.aria-label]="'Ver ' + p.nombre">
+                        <span class="tienda-foto tienda-foto-vacia">Sin imagen</span>
+                      </a>
                     }
                     <a class="tienda-nombre" [routerLink]="['/tienda', alias, 'producto', p.id]">{{ p.nombre }}</a>
                     <span class="tienda-precio">

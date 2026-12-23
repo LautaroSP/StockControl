@@ -57,6 +57,7 @@ export const routes: Routes = [
           { path: 'pedidos', loadComponent: () => import('./paginas/panel-pedidos.component').then((m) => m.PanelPedidosComponent) },
           { path: 'configuracion', loadComponent: () => import('./paginas/config-tienda.component').then((m) => m.ConfigTiendaComponent), canActivate: [tiendaGuard] },
           { path: 'imagenes', loadComponent: () => import('./paginas/imagenes-tienda.component').then((m) => m.ImagenesTiendaComponent), canActivate: [tiendaGuard] },
+          { path: 'claves', loadComponent: () => import('./paginas/claves-tienda.component').then((m) => m.ClavesTiendaComponent), canActivate: [tiendaGuard] },
           { path: 'qr', loadComponent: () => import('./paginas/qr-tienda.component').then((m) => m.QrTiendaComponent), canActivate: [tiendaGuard] }
         ]
       },

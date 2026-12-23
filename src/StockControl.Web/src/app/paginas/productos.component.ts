@@ -205,7 +205,7 @@ import { DialogoService } from '../servicios/dialogo.service';
       <ng-template #celdaDestacado let-p="p">
         <input type="checkbox" [checked]="!!p.destacado" [disabled]="!p.publicado"
                [attr.aria-label]="'Destacar ' + p.nombre"
-               title="Hasta 10 publicados. Sale en el carrusel de la tienda."
+               title="Hasta 10 publicados. Salen en el carrusel, en el carrito y en la ficha de la tienda."
                (click)="$event.stopPropagation()" (change)="destacar(p, $any($event.target).checked)" />
       </ng-template>
     </section>

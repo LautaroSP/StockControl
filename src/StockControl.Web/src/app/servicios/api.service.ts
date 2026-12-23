@@ -88,6 +88,17 @@ export interface ConfiguracionTiendaDto {
   minutosPreparacion: number;
   /** Opcional. Vacío: el pie no muestra el link. */
   politicasDevolucion: string;
+  /** Opcional. Vacío: no hay barra de aviso. */
+  mensajeBarra: string;
+  /** Vacío: la barra usa el color de los botones. */
+  colorBarra: string | null;
+  dominioTienda?: string;
+  dominioTiendaVerificado?: boolean;
+  dominioPropioHabilitado?: boolean;
+  metaPixelId?: string;
+  googleAnalyticsId?: string;
+  precioDominioPropio?: number;
+  ipPublica?: string;
   /** Vacío: botones verdes de TiendaCaja. */
   colorMarca: string | null;
   /** Vacío: fondo crema de TiendaCaja. */
@@ -121,6 +132,13 @@ export interface TiendaCercaDto {
   logo: string | null;
 }
 
+export interface BarraAvisoTiendaDto {
+  mensaje: string;
+  /** Null: el color de los botones. */
+  color: string | null;
+  textoClaro: boolean;
+}
+
 export interface TiendaPublicaDto {
   alias: string;
   nombre: string;
@@ -132,6 +150,11 @@ export interface TiendaPublicaDto {
   logo: string | null;
   banner: string | null;
   ajusteBanner: AjusteBanner;
+  /** Null: sin mensaje o la tienda no está en catálogo. */
+  barra: BarraAvisoTiendaDto | null;
+  metaPixelId?: string | null;
+  googleAnalyticsId?: string | null;
+  dominioPropio?: string | null;
   destacados: ProductoTiendaDto[];
   /** Hay publicados con oferta de tienda vigente: muestra el filtro Promociones. */
   hayPromociones?: boolean;
@@ -168,6 +191,15 @@ export interface ImagenTiendaDto {
   licencia: string;
 }
 
+export interface PackTiendaDto {
+  cantidad: number;
+  etiqueta: string;
+  importe: number;
+  ahorro: number;
+  hayStock: boolean;
+  tallesConStock?: number[] | null;
+}
+
 export interface ProductoTiendaDto {
   id: number;
   codigo: string;
@@ -185,6 +217,9 @@ export interface ProductoTiendaDto {
   tipoTalle?: string;
   etiquetaTalle?: string;
   talles?: { id: number; talle: string; hayStock: boolean }[];
+  packs?: PackTiendaDto[];
+  /** Solo en la ficha. Hasta 3 frases cortas. */
+  claves?: string[];
 }
 
 export interface FiltroProductos {
@@ -217,6 +252,8 @@ export interface CotizacionTiendaDto {
   lineas: { idProducto: number; nombre: string; cantidad: number; precioUnitario: number; subTotal: number; maximo: number | null; precioLista: number; oferta: string; ahorro: number; idTalleProducto: number | null; talle: string }[];
   noDisponibles: number[];
   total: number;
+  /** Destacados con stock que no están en el carrito, hasta 3. */
+  sugeridos?: ProductoTiendaDto[];
   /** Gestión a cargo del comprador (0 si la absorbe el local) y total de productos + gestión. El envío se suma aparte. */
   comprador: { gestion: number; total: number };
   envio: EnvioTiendaDto;
@@ -395,6 +432,9 @@ export interface LocalPlataformaDto {
   vence: string | null;
   exentoGestion: boolean;
   importeGestion: number;
+  dominioPropioHabilitado?: boolean;
+  dominioTienda?: string | null;
+  dominioTiendaVerificado?: boolean;
   empleados: number;
 }
 
@@ -897,6 +937,28 @@ export class ApiService {
 
   configurarGestionAdmin(idLocal: number, importe: number, exento: boolean, clave: string) {
     return this.http.post(`${this.base}/admin/locales/${idLocal}/gestion`, { importe, exento, clave });
+  }
+
+  precioDominioPropioAdmin() {
+    return this.http.get<{ precioDominioPropio: number }>(`${this.base}/admin/dominio-propio/precio`);
+  }
+
+  guardarPrecioDominioPropioAdmin(precio: number, clave: string) {
+    return this.http.put<{ precioDominioPropio: number }>(`${this.base}/admin/dominio-propio/precio`, { precio, clave });
+  }
+
+  habilitarDominioPropioAdmin(idLocal: number, habilitado: boolean, clave: string) {
+    return this.http.put<{ idLocal: number; dominioPropioHabilitado: boolean; dominioTienda: string | null; dominioTiendaVerificado: boolean }>(
+      `${this.base}/admin/locales/${idLocal}/dominio-propio`, { habilitado, clave });
+  }
+
+  verificarDominioTienda() {
+    return this.http.post<{ verificado: boolean; estado: 'sin_dns' | 'otra_web' | 'verificado'; ipsEncontradas: string[]; ipEsperada: string; mensaje: string }>(
+      `${this.base}/tienda/dominio/verificar`, {});
+  }
+
+  tiendaPorDominio() {
+    return this.http.get<{ alias: string; dominio: string }>(`${this.base}/tienda-por-dominio`);
   }
 
   saldarGestionAdmin(idLocal: number, clave: string) {
@@ -1588,6 +1650,14 @@ export class ApiService {
 
   imagenesProducto(id: number) {
     return this.http.get<{ publicado: boolean; maximo: number; imagenes: ImagenProductoDto[] }>(`${this.base}/productos/${id}/imagenes`);
+  }
+
+  clavesProducto(id: number) {
+    return this.http.get<{ claves: string[] }>(`${this.base}/productos/${id}/claves`);
+  }
+
+  guardarClavesProducto(id: number, claves: string[]) {
+    return this.http.put<{ claves: string[] }>(`${this.base}/productos/${id}/claves`, { claves });
   }
 
   propuestaImagen(id: number) {

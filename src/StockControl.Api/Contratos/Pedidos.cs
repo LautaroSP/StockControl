@@ -810,6 +810,23 @@ public class TiendaPedido
     [MaxLength(ServicioPoliticasDevolucion.LargoMaximo)]
     public string? PoliticasDevolucion { get; set; }
 
+    /// <summary>Opcional. Vacío: no hay barra de aviso.</summary>
+    [MaxLength(ServicioBarraAvisoTienda.LargoMaximo)]
+    public string? MensajeBarra { get; set; }
+
+    /// <summary>Vacío: la barra usa el color de los botones.</summary>
+    [MaxLength(ServicioPaletaTienda.Largo)]
+    public string? ColorBarra { get; set; }
+
+    [MaxLength(ServicioDominioTienda.LargoMaximoDominio)]
+    public string? DominioTienda { get; set; }
+
+    [MaxLength(ServicioDominioTienda.LargoMaximoId)]
+    public string? MetaPixelId { get; set; }
+
+    [MaxLength(ServicioDominioTienda.LargoMaximoId)]
+    public string? GoogleAnalyticsId { get; set; }
+
     /// <summary>chips o menu.</summary>
     [MaxLength(20)]
     public string? FiltroCategorias { get; set; }
@@ -844,6 +861,27 @@ public class PublicarProductosPedido
     public List<int> Ids { get; set; } = new();
 
     public bool Publicado { get; set; }
+}
+
+public class ClavesProductoPedido
+{
+    /// <summary>Hasta 3 frases de hasta 60 caracteres. Vacías se descartan.</summary>
+    [MaxLength(ServicioClavesProducto.Maximo)]
+    public List<string?> Claves { get; set; } = new();
+}
+
+public class PrecioDominioPropioPedido
+{
+    public int Precio { get; set; }
+    [Required]
+    public string Clave { get; set; } = "";
+}
+
+public class DominioPropioLocalPedido
+{
+    public bool Habilitado { get; set; }
+    [Required]
+    public string Clave { get; set; } = "";
 }
 
 public class DestacarProductosPedido

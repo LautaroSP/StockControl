@@ -75,4 +75,18 @@ public class Local
     public int? PlazoTransferenciaHoras { get; set; } = ServicioTransferenciaTienda.PlazoInicialHoras;
     /// <summary>Políticas de devolución o cambio del local. Vacío: el pie no muestra el link.</summary>
     public string PoliticasDevolucion { get; set; } = "";
+    /// <summary>Mensaje de la franja de arriba de la tienda. Vacío: no hay barra.</summary>
+    public string MensajeBarraTienda { get; set; } = "";
+    /// <summary>Fondo de la barra de aviso. Null: el color de los botones.</summary>
+    public string? ColorBarraTienda { get; set; }
+    /// <summary>Dominio propio de la tienda sin www ni protocolo (ej. sutienda.com.ar). Null: sin dominio propio.</summary>
+    public string? DominioTienda { get; set; }
+    /// <summary>True cuando el DNS del dominio ya apunta a la IP del servidor.</summary>
+    public bool DominioTiendaVerificado { get; set; }
+    /// <summary>Lo habilita el superusuario en Admin › Locales (extra pago).</summary>
+    public bool DominioPropioHabilitado { get; set; }
+    /// <summary>ID numérico del píxel de Meta. Vacío: no se carga.</summary>
+    public string MetaPixelId { get; set; } = "";
+    /// <summary>ID de medición de Google Analytics 4 (G-XXXXXXXXXX). Vacío: no se carga.</summary>
+    public string GoogleAnalyticsId { get; set; } = "";
 }

@@ -183,6 +183,9 @@ const SEGUNDOS_LECTOR = 10;
                 <tr class="clickable" (dblclick)="sacar(l)">
                   <td>
                     {{ l.nombre }}
+                    @if (l.cantidad < 0) {
+                      <span class="badge">Devolución</span>
+                    }
                     @if (recargoDeMedio; as r) {
                       <span class="badge">+{{ r.porcentaje }} %</span>
                     }
@@ -214,7 +217,7 @@ const SEGUNDOS_LECTOR = 10;
                       #cant
                       class="cant"
                       type="number"
-                      min="0"
+                      [attr.min]="permitirCantidadesNegativas ? null : 0"
                       [step]="l.sector || l.porKilo ? 0.001 : 1"
                       [(ngModel)]="l.cantidad"
                       (keydown.enter)="enterCantidad($event)"
@@ -434,6 +437,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly segundosLector = SEGUNDOS_LECTOR;
   ayudaScanner = false;
   ayudaInstantanea = false;
+  permitirCantidadesNegativas = false;
   mostrarVolverArriba = false;
   @ViewChild('lector') private lector?: ElementRef<HTMLInputElement>;
   @ViewChild('chkDesc') private chkDesc?: ElementRef<HTMLElement>;
@@ -759,6 +763,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.configuracionTicket().subscribe({
       next: (c) => {
         this.imprimirDefault = c.imprimirTicketAlCobrar;
+        this.permitirCantidadesNegativas = c.permitirCantidadesNegativas;
         this.formatoTicket = c.formatoTicket || 'POS-80';
         this.nombreTicket = c.nombreLocal || this.nombreTicket;
         if (!guardados) {

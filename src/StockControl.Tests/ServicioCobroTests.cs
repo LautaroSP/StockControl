@@ -168,4 +168,48 @@ public class ServicioCobroTests
         });
         Assert.Equal(800, r.Total);
     }
+
+    [Fact]
+    public void Cobrar_rechaza_cantidad_negativa_si_no_esta_habilitada()
+    {
+        var agua = Comun(precio: 1100, stock: 5);
+        Assert.Throws<ErrorNegocio>(() => ServicioCobro.Cobrar(new PedidoCobro
+        {
+            ProductosDelLocal = [agua],
+            Items = [new ItemCarrito { IdProducto = 1, Codigo = "779", Nombre = "Agua", Cantidad = -1, PrecioUnitario = 1100 }],
+            MetodoPago = "Efectivo"
+        }));
+        Assert.Equal(5, agua.Cantidad);
+    }
+
+    [Fact]
+    public void Cobrar_devolucion_suma_stock_y_descuenta_del_total()
+    {
+        var agua = Comun(precio: 1100, stock: 5);
+        var gaseosa = new Producto { Id = 2, Codigo = "780", Nombre = "Gaseosa", Precio = 1500, Costo = 900, Cantidad = 10 };
+        var r = ServicioCobro.Cobrar(new PedidoCobro
+        {
+            ProductosDelLocal = [agua, gaseosa],
+            Items =
+            [
+                new ItemCarrito { IdProducto = 1, Codigo = "779", Nombre = "Agua", Cantidad = -1, PrecioUnitario = 1100 },
+                new ItemCarrito { IdProducto = 2, Codigo = "780", Nombre = "Gaseosa", Cantidad = 1, PrecioUnitario = 1500 }
+            ],
+            PermitirCantidadesNegativas = true,
+            StockRigido = true,
+            MetodoPago = "Efectivo"
+        });
+        Assert.Equal(6, agua.Cantidad);
+        Assert.Equal(9, gaseosa.Cantidad);
+        Assert.Equal(-1100, r.Lineas[0].SubTotal);
+        Assert.Equal(400, r.Total);
+    }
+
+    [Fact]
+    public void Validar_pagos_permite_importe_negativo_o_cero_en_devolucion()
+    {
+        ServicioPagos.Validar(-1100, [new PagoSolicitado(1, -1100)]);
+        ServicioPagos.Validar(0, [new PagoSolicitado(1, 0)]);
+        Assert.Throws<ErrorNegocio>(() => ServicioPagos.Validar(-1100, [new PagoSolicitado(1, -500), new PagoSolicitado(2, -600)]));
+    }
 }

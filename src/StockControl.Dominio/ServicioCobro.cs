@@ -19,7 +19,7 @@ public static class ServicioCobro
         var cobradasRestantes = new Dictionary<int, decimal>();
         decimal CobradasPara(ItemCarrito item, Producto? producto, bool precioLibre)
         {
-            if (precioLibre || producto == null || item.IdProducto == 0)
+            if (item.Cantidad < 0 || precioLibre || producto == null || item.IdProducto == 0)
                 return item.Cantidad;
             if (!cobradasRestantes.TryGetValue(producto.Id, out var restantes))
             {
@@ -34,6 +34,11 @@ public static class ServicioCobro
 
         foreach (var item in pedido.Items)
         {
+            if (item.Cantidad == 0)
+                throw new ErrorNegocio("La cantidad tiene que ser distinta de 0.");
+            if (item.Cantidad < 0 && !pedido.PermitirCantidadesNegativas)
+                throw new ErrorNegocio("No se permiten cantidades negativas en el carrito.");
+
             var esGenerico = item.Codigo.StartsWith("GENERIC-", StringComparison.OrdinalIgnoreCase);
             Producto? producto = null;
             if (!esGenerico)
@@ -63,7 +68,7 @@ public static class ServicioCobro
         var totales = new Dictionary<int, decimal>();
         foreach (var item in pedido.Items)
         {
-            if (item.IdProducto == 0 || item.PorKilo)
+            if (item.IdProducto == 0 || item.PorKilo || item.Cantidad <= 0)
                 continue;
             var producto = pedido.ProductosDelLocal.FirstOrDefault(p => p.Id == item.IdProducto);
             if (producto == null || producto.ProductoSector || producto.EsGenerico)
@@ -93,7 +98,7 @@ public static class ServicioCobro
     {
         decimal? costo = producto?.Costo;
         var precioLibre = producto == null || producto.ProductoSector || producto.EsGenerico || item.PorKilo;
-        var oferta = precioLibre ? null : ServicioOfertas.Aplicable(pedido, producto!.Id);
+        var oferta = precioLibre || item.Cantidad < 0 ? null : ServicioOfertas.Aplicable(pedido, producto!.Id);
         var precioOferta = ServicioOfertas.PrecioUnitarioConOferta(oferta, producto?.Precio ?? 0, cantidadParaOferta > 0 ? cantidadParaOferta : item.Cantidad);
         var costoOferta = pedido.CobrarAlCosto ? ServicioOfertas.PrecioConOferta(oferta, costo ?? 0) : costo ?? 0;
         var precio = PrecioVenta.PrecioUnitario(
@@ -146,7 +151,7 @@ public static class ServicioCobro
         if (talle != null)
         {
             var disponible = ServicioTalles.Disponible(talle, pedido.ReservadoPorTalle);
-            var faltanteTalle = pedido.StockRigido && disponible - cantidad < 0;
+            var faltanteTalle = cantidad > 0 && pedido.StockRigido && disponible - cantidad < 0;
             if (faltanteTalle && !pedido.DesdeSinConexion)
                 throw new ErrorNegocio($"El talle {talle.Talle} de «{producto.Nombre}» no tiene stock suficiente.");
             talle.Cantidad = Math.Max(0, talle.Cantidad - cantidad);
@@ -154,7 +159,7 @@ public static class ServicioCobro
             return faltanteTalle;
         }
 
-        var faltante = pedido.StockRigido && ServicioPedidosTienda.Disponible(producto, pedido.Reservado) - cantidad < 0;
+        var faltante = cantidad > 0 && pedido.StockRigido && ServicioPedidosTienda.Disponible(producto, pedido.Reservado) - cantidad < 0;
         if (faltante && !pedido.DesdeSinConexion)
             throw new ErrorNegocio($"El producto {producto.Nombre} no tiene stock suficiente.");
 

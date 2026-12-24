@@ -21,7 +21,7 @@ import { VentaDetalleDto } from '../servicios/api.service';
         @if (venta.ticket; as t) {
           @for (l of t.lineas; track $index; let i = $index) {
             <tr>
-              <td>{{ l.nombre }}@if (l.nota) { <span class="meta"> · {{ l.nota }}</span> }</td>
+              <td>{{ l.nombre }}@if (l.cantidad < 0) { <span class="badge">Devolución</span> }@if (l.nota) { <span class="meta"> · {{ l.nota }}</span> }</td>
               <td class="num"><span class="eti-det">Cant × precio</span>{{ l.cantidad }} × {{ dinero(l.precio) }}</td>
               @if (verCosto) {
                 <td class="num"><span class="eti-det">Costo</span>{{ costo(i) }}</td>

@@ -498,6 +498,7 @@ public class ConfiguracionLocalPedido
     public string FormatoTicket { get; set; } = "POS-80";
 
     public bool ImprimirTicketAlCobrar { get; set; }
+    public bool PermitirCantidadesNegativas { get; set; }
 
     [Range(1, 50)]
     public int CantidadCajas { get; set; } = 1;

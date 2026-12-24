@@ -661,12 +661,14 @@ export interface ConfiguracionLocalDto {
   empleadoPuedeSumarStock: boolean;
   formatoTicket: string;
   imprimirTicketAlCobrar: boolean;
+  permitirCantidadesNegativas: boolean;
   cantidadCajas: number;
 }
 
 export interface ConfiguracionTicketDto {
   formatoTicket: string;
   imprimirTicketAlCobrar: boolean;
+  permitirCantidadesNegativas: boolean;
   nombreLocal: string;
 }
 

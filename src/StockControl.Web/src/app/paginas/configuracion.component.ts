@@ -93,6 +93,13 @@ import { IconoComponent } from '../icono.component';
 
       <h2><sc-icono nombre="cajas" /> Cajas</h2>
       <label class="field">Cantidad de cajas/puestos <input class="wide" type="number" min="1" max="50" [(ngModel)]="form.cantidadCajas" /></label>
+      <div class="lector-titulo" style="margin-top:8px">
+        <label class="check" style="margin:0"><input type="checkbox" [(ngModel)]="form.permitirCantidadesNegativas" /> Permitir cantidades negativas en el carrito</label>
+        <span class="ayuda-wrap">
+          <button type="button" class="ayuda" [attr.aria-expanded]="ayudaNegativas" aria-describedby="ayuda-negativas" (click)="ayudaNegativas = !ayudaNegativas">?</button>
+          <span id="ayuda-negativas" class="ayuda-texto" [class.visible]="ayudaNegativas" role="tooltip">Sirve para devoluciones o cambios: al poner −1 en un producto en Caja, se suma 1 al stock y se descuenta su importe del total.</span>
+        </span>
+      </div>
 
       <h2 class="titulo-mp">
         <img class="logo-mp logo-mp-color" src="mercadopago.svg" alt="Mercado Pago" />
@@ -202,7 +209,7 @@ import { IconoComponent } from '../icono.component';
 export class ConfiguracionComponent implements OnInit {
   form: ConfiguracionLocalDto & { recalcularPrecios: boolean } = {
     nombreLocal: '', factorGanancia: 1, factorGananciaSector: 1, factorGananciaGenerico: 1, iva: 1.21, stockRigido: false, umbralStockBajo: 5,
-    empleadoPuedeModificarPrecios: false, empleadoPuedeFiar: false, empleadoVePedidosTienda: false, empleadoVeVentasCaja: false, empleadoPuedeSumarStock: false, formatoTicket: 'POS-80', imprimirTicketAlCobrar: true,
+    empleadoPuedeModificarPrecios: false, empleadoPuedeFiar: false, empleadoVePedidosTienda: false, empleadoVeVentasCaja: false, empleadoPuedeSumarStock: false, formatoTicket: 'POS-80', imprimirTicketAlCobrar: true, permitirCantidadesNegativas: false,
     cantidadCajas: 1, recalcularPrecios: false
   };
   original = { factorGanancia: 1, iva: 1.21 };
@@ -221,6 +228,7 @@ export class ConfiguracionComponent implements OnInit {
   cargandoLectores = false;
   lectoresCargados = false;
   ayudaLector = 0;
+  ayudaNegativas = false;
   probandoImpresora = false;
   mensajeImpresora = '';
   errorImpresora = '';

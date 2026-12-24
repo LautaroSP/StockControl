@@ -6,6 +6,12 @@ public static class ServicioPagos
     {
         if (pagos.Count == 0)
             throw new ErrorNegocio("Elegí al menos un medio de pago.");
+        if (total <= 0)
+        {
+            if (pagos.Count != 1 || pagos.First().Importe != total)
+                throw new ErrorNegocio("El medio de pago debe coincidir con el total de la devolución.");
+            return;
+        }
         if (pagos.Any(p => p.Importe <= 0))
             throw new ErrorNegocio("Los importes de pago tienen que ser mayores a 0.");
 

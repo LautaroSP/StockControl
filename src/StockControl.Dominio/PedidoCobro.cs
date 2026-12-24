@@ -40,6 +40,7 @@ public class PedidoCobro
     public int DescuentoPorcentaje { get; init; }
     public bool CobrarAlCosto { get; init; }
     public bool StockRigido { get; init; }
+    public bool PermitirCantidadesNegativas { get; init; }
     /// <summary>Venta cobrada sin conexión: con stock rígido entra igual y queda marcada.</summary>
     public bool DesdeSinConexion { get; init; }
     /// <summary>Unidades apartadas por pedidos de la tienda: con stock rígido no se venden en caja.</summary>

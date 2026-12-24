@@ -1721,6 +1721,7 @@ app.MapGet("/configuracion/ticket", async (AppDbContext db, SesionActual sesion)
     {
         formatoTicket = ServicioTicket.FormatoODefault(configuracion.FormatoTicket),
         imprimirTicketAlCobrar = configuracion.ImprimirTicketAlCobrar,
+        permitirCantidadesNegativas = configuracion.PermitirCantidadesNegativas,
         nombreLocal = local.Nombre
     });
 }).RequireAuthorization().RequireRateLimiting("api");
@@ -1843,6 +1844,7 @@ app.MapPut("/configuracion/local", async (ConfiguracionLocalPedido pedido, AppDb
     GuardarConfiguracion(db, local.IdLocal, Permisos.ClaveEmpleadoPuedeSumarStock, pedido.EmpleadoPuedeSumarStock);
     GuardarConfiguracion(db, local.IdLocal, "FormatoTicket", formato);
     GuardarConfiguracion(db, local.IdLocal, "ImprimirTicketAlCobrar", pedido.ImprimirTicketAlCobrar);
+    GuardarConfiguracion(db, local.IdLocal, "PermitirCantidadesNegativas", pedido.PermitirCantidadesNegativas);
     GuardarConfiguracion(db, local.IdLocal, "CantidadCajas", pedido.CantidadCajas);
     var recalculados = 0;
     if (pedido.RecalcularPrecios && cambioPrecios)
@@ -3676,6 +3678,7 @@ app.MapPost("/ventas", async (VentaPedido pedido, AppDbContext db, SesionActual 
         return Results.BadRequest("Ese medio espera el pago de Mercado Pago.");
     var productos = await db.Productos.Include(p => p.Talles).ToListAsync();
     var rigido = (await db.Configuracion.FirstOrDefaultAsync(c => c.Clave == "StockRigido"))?.Valor == "1";
+    var permitirNegativas = (await db.Configuracion.FirstOrDefaultAsync(c => c.Clave == "PermitirCantidadesNegativas"))?.Valor == "1";
     var hoy = DiaArgentina.Hoy();
     var ofertas = await OfertasVigentes.DelDia(db, sesion.IdLocal.Value, hoy);
     try
@@ -3697,6 +3700,7 @@ app.MapPost("/ventas", async (VentaPedido pedido, AppDbContext db, SesionActual 
             DescuentoPorcentaje = pedido.DescuentoPorcentaje,
             CobrarAlCosto = pedido.CobrarAlCosto,
             StockRigido = rigido,
+            PermitirCantidadesNegativas = permitirNegativas,
             DesdeSinConexion = pedido.DesdeSinConexion,
             Reservado = await ReservasTienda.DelLocal(db, sesion.IdLocal.Value),
             ReservadoPorTalle = await ReservasTienda.PorTalle(db, sesion.IdLocal.Value),
@@ -5345,6 +5349,7 @@ static async Task<ConfiguracionLocalPedido> LeerConfiguracionLocal(AppDbContext 
         [Permisos.ClaveEmpleadoPuedeSumarStock] = "0",
         ["FormatoTicket"] = "POS-80",
         ["ImprimirTicketAlCobrar"] = "1",
+        ["PermitirCantidadesNegativas"] = "0",
         ["CantidadCajas"] = "1"
     };
     foreach (var (clave, valor) in defaults)
@@ -5370,6 +5375,7 @@ static async Task<ConfiguracionLocalPedido> LeerConfiguracionLocal(AppDbContext 
         EmpleadoPuedeSumarStock = BoolConfig(valores[Permisos.ClaveEmpleadoPuedeSumarStock]),
         FormatoTicket = ServicioTicket.FormatoODefault(valores["FormatoTicket"]),
         ImprimirTicketAlCobrar = BoolConfig(valores["ImprimirTicketAlCobrar"]),
+        PermitirCantidadesNegativas = BoolConfig(valores["PermitirCantidadesNegativas"]),
         CantidadCajas = IntConfig(valores["CantidadCajas"], 1)
     };
 }

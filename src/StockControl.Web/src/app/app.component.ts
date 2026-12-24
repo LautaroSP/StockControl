@@ -1,4 +1,4 @@
-import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, ChangeDetectionStrategy, effect } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { DialogoService } from './servicios/dialogo.service';
 import { TemaService } from './servicios/tema.service';
@@ -21,7 +21,7 @@ import { VersionService } from './servicios/version.service';
         <div class="dialogo" role="dialog" aria-modal="true">
           <p>{{ dialogo.mensaje }}</p>
           @if (dialogo.conCampo) {
-            <input class="wide" [type]="dialogo.oculto ? 'password' : 'text'" [value]="dialogo.valor" (input)="dialogo.escribir($event)" (keydown.enter)="dialogo.aceptar()" autofocus />
+            <input #campoDialogo class="wide" [type]="dialogo.oculto ? 'password' : 'text'" [placeholder]="dialogo.placeholder" [value]="dialogo.valor" (input)="dialogo.escribir($event)" (keydown.enter)="dialogo.aceptar()" autofocus />
           }
           <div class="row dialogo-acciones">
             <button class="btn" type="button" (click)="dialogo.cancelar()">{{ dialogo.textoCancelar }}</button>
@@ -36,9 +36,17 @@ import { VersionService } from './servicios/version.service';
   `
 })
 export class AppComponent {
+  @ViewChild('campoDialogo') campoDialogo?: ElementRef<HTMLInputElement>;
+
   constructor(tema: TemaService, readonly dialogo: DialogoService, readonly version: VersionService) {
     tema.aplicar();
     version.iniciar();
+    effect(() => {
+      const n = this.dialogo.apertura();
+      if (n > 0 && this.dialogo.visible() && this.dialogo.conCampo) {
+        setTimeout(() => this.campoDialogo?.nativeElement.focus());
+      }
+    });
   }
 
   @HostListener('document:keydown.escape')

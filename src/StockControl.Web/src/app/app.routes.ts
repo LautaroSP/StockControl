@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'confirmar', loadComponent: () => import('./paginas/confirmar.component').then((m) => m.ConfirmarComponent) },
   { path: 'contacto', loadComponent: () => import('./paginas/contacto.component').then(m => m.ContactoComponent) },
   { path: 'preguntas', loadComponent: () => import('./paginas/preguntas.component').then(m => m.PaginaPreguntasComponent) },
+  { path: 'manual', loadComponent: () => import('./paginas/manual.component').then(m => m.ManualComponent) },
   { path: 'sobre-nosotros', loadComponent: () => import('./paginas/sobre-nosotros.component').then(m => m.SobreNosotrosComponent) },
   { path: 'terminos', loadComponent: () => import('./paginas/terminos.component').then(m => m.TerminosComponent) },
   { path: 'terminos-tienda-online', loadComponent: () => import('./paginas/terminos-tienda-online.component').then(m => m.TerminosTiendaOnlineComponent) },

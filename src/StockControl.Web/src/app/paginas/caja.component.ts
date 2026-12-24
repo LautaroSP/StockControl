@@ -22,6 +22,7 @@ import { CacheCajaService } from '../servicios/cache-caja.service';
 import { ColaVentasService } from '../servicios/cola-ventas.service';
 import { ConexionService } from '../servicios/conexion.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { ImpresoraTermicaService } from '../servicios/impresora-termica.service';
 import { cantidadCobrada, descuentoCombos, precioConOferta, precioUnitarioConOferta } from '../servicios/oferta-caja';
 import { CarritoCaja, LineaCarritoPendiente, SesionService } from '../servicios/sesion.service';
 import { EstadoVistaCliente, VistaClienteService } from '../servicios/vista-cliente.service';
@@ -268,6 +269,18 @@ const SEGUNDOS_LECTOR = 10;
             <input type="checkbox" [(ngModel)]="activo.imprimirTicket" />
             Imprimir ticket
           </label>
+          @if (impresora.soportada) {
+            <span class="check" style="gap:6px">
+              <label class="check" style="margin:0">
+                <input type="checkbox" [ngModel]="impresora.instantanea()" (ngModelChange)="impresora.fijarInstantanea($event)" [disabled]="!activo.imprimirTicket" />
+                Imprimir instantáneamente
+              </label>
+              <span class="ayuda-wrap">
+                <button type="button" class="ayuda" [attr.aria-expanded]="ayudaInstantanea" aria-describedby="ayuda-instantanea" (click)="ayudaInstantanea = !ayudaInstantanea">?</button>
+                <span id="ayuda-instantanea" class="ayuda-texto" [class.visible]="ayudaInstantanea" role="tooltip">Solo en Chrome o Edge con ticketera térmica 58/80 mm por puerto COM. Elegí el puerto una sola vez desde Configuración → Tickets. Si no hay puerto configurado, abre la pantalla de impresión normal.</span>
+              </span>
+            </span>
+          }
           @if (hayOfertaOpcional() || hayCombo()) {
             <label class="check">
               <input type="checkbox" [(ngModel)]="activo.sinOfertas" />
@@ -420,6 +433,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly fijos = FIJOS;
   readonly segundosLector = SEGUNDOS_LECTOR;
   ayudaScanner = false;
+  ayudaInstantanea = false;
   mostrarVolverArriba = false;
   @ViewChild('lector') private lector?: ElementRef<HTMLInputElement>;
   @ViewChild('chkDesc') private chkDesc?: ElementRef<HTMLElement>;
@@ -490,7 +504,8 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     private readonly vista: VistaClienteService,
     private readonly conexion: ConexionService,
     private readonly cache: CacheCajaService,
-    private readonly cola: ColaVentasService
+    private readonly cola: ColaVentasService,
+    readonly impresora: ImpresoraTermicaService
   ) {}
 
   get sinConexion(): boolean {
@@ -739,6 +754,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.cuentaMercadoPago().subscribe({ next: (r) => (this.mpVinculado = r.vinculada) });
     this.cargarMedios();
     this.verificarApertura();
+    void this.impresora.verificarPuertoGuardado();
     this.nombreTicket = this.sesion.nombreLocal();
     this.api.configuracionTicket().subscribe({
       next: (c) => {
@@ -978,7 +994,10 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     if (p.productoSector) {
       const raw = await this.dialogo.pedir(`Precio de ${p.nombre}`);
       const precio = Number((raw ?? '').replace(',', '.'));
-      if (!raw || !(precio > 0)) return;
+      if (!raw || !(precio > 0)) {
+        this.focoLector();
+        return;
+      }
       this.activo.lineas.push({
         idProducto: p.id,
         codigo: p.codigo,
@@ -989,6 +1008,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         sector: true,
         generico: false
       });
+      setTimeout(() => this.enfocarCantidad());
       return;
     }
     if (talleElegido) {
@@ -1140,11 +1160,12 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async agregarGenerico(): Promise<void> {
-    const nombre = await this.dialogo.pedir('Nombre del genérico', 'Producto suelto');
-    if (!nombre) {
+    const ingresado = await this.dialogo.pedir('Nombre del genérico', '', false, 'Producto genérico');
+    if (ingresado === null) {
       this.focoLector();
       return;
     }
+    const nombre = ingresado.trim() || 'Producto genérico';
     const raw = await this.dialogo.pedir('Precio');
     const precio = Number((raw ?? '').replace(',', '.'));
     if (!raw || !(precio > 0)) {
@@ -1364,6 +1385,21 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private imprimirCuenta(c: CuentaDto): void {
+    if (!c.ticket) return;
+    if (this.impresora.soportada && this.impresora.instantanea() && this.impresora.conectada()) {
+      void this.impresora.imprimirTicket(c.ticket, this.nombreTicket, this.formatoTicket, c.saldo).then(
+        () => {
+          this.focoLector();
+          setTimeout(() => (this.toast = ''), 4000);
+        },
+        () => this.imprimirCuentaDialogo(c)
+      );
+      return;
+    }
+    this.imprimirCuentaDialogo(c);
+  }
+
+  private imprimirCuentaDialogo(c: CuentaDto): void {
     if (!c.ticket) return;
     this.ticket = c.ticket;
     this.ticketPendiente = c.saldo;
@@ -1693,18 +1729,19 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   private imprimirVenta(id: number, total: number): void {
     this.api.venta(id).subscribe({
       next: (venta) => {
-        this.ticket = venta.ticket ?? null;
-        setTimeout(() => {
-          try {
-            window.print();
-          } catch {
-            /* el diálogo no corrió */
-          }
-          this.ticket = null;
-          this.toast = `Cobrado ${this.dinero(total)}. Si el ticket no salió, la venta igual está guardada.`;
-          this.focoLector();
-          setTimeout(() => (this.toast = ''), 4000);
-        }, 50);
+        const t = venta.ticket ?? null;
+        if (t && this.impresora.soportada && this.impresora.instantanea() && this.impresora.conectada()) {
+          void this.impresora.imprimirTicket(t, this.nombreTicket, this.formatoTicket).then(
+            () => {
+              this.toast = `Cobrado ${this.dinero(total)}. Ticket impreso.`;
+              this.focoLector();
+              setTimeout(() => (this.toast = ''), 4000);
+            },
+            () => this.imprimirVentaDialogo(t, total)
+          );
+          return;
+        }
+        this.imprimirVentaDialogo(t, total);
       },
       error: () => {
         this.toast = `Cobrado ${this.dinero(total)}. No se pudo armar el ticket; la venta está guardada.`;
@@ -1712,6 +1749,21 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         setTimeout(() => (this.toast = ''), 4000);
       }
     });
+  }
+
+  private imprimirVentaDialogo(ticket: TicketDto | null, total: number): void {
+    this.ticket = ticket;
+    setTimeout(() => {
+      try {
+        window.print();
+      } catch {
+        /* el diálogo no corrió */
+      }
+      this.ticket = null;
+      this.toast = `Cobrado ${this.dinero(total)}. Si el ticket no salió, la venta igual está guardada.`;
+      this.focoLector();
+      setTimeout(() => (this.toast = ''), 4000);
+    }, 50);
   }
 
   abrirVistaCliente(): void {

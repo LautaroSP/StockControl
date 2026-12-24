@@ -16,6 +16,8 @@ public class ItemVentaDelDia
     public string Nombre { get; set; } = "";
     public decimal CantidadVentas { get; set; }
     public decimal? StockRestante { get; set; }
+    /// <summary>Algún local con ese código quedó en o debajo de su umbral de stock bajo.</summary>
+    public bool StockBajo { get; set; }
     public bool EsSector { get; set; }
     public bool EsGenerico { get; set; }
 }
@@ -326,6 +328,7 @@ public static class ServicioEstadisticas
                 var esSector = prod?.ProductoSector ?? false;
 
                 decimal? stockRestante = null;
+                var stockBajo = false;
                 if (!esGenerico && !esSector)
                 {
                     var prodsConCodigo = listaProductos
@@ -336,6 +339,7 @@ public static class ServicioEstadisticas
                         stockRestante = prodsConCodigo.Sum(p => p.Cantidad);
                     else if (prod != null)
                         stockRestante = prod.Cantidad;
+                    stockBajo = prodsConCodigo.Any(p => p.Cantidad <= (umbrales.TryGetValue(p.IdLocal, out var u) ? u : 5m));
                 }
 
                 return new ItemVentaDelDia
@@ -344,6 +348,7 @@ public static class ServicioEstadisticas
                     Nombre = !string.IsNullOrWhiteSpace(prod?.Nombre) ? prod.Nombre : primerDetalle.Nombre,
                     CantidadVentas = g.Sum(x => x.Cantidad),
                     StockRestante = stockRestante,
+                    StockBajo = stockBajo,
                     EsSector = esSector,
                     EsGenerico = esGenerico
                 };

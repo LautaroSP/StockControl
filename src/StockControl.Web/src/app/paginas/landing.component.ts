@@ -2,7 +2,7 @@ import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { ApiService, PlanPublico } from '../servicios/api.service';
+import { ApiService, PlanPublico, TEXTO_GESTION_POR_DEFECTO } from '../servicios/api.service';
 import { montarCaptcha } from '../servicios/turnstile';
 import { TemaService } from '../servicios/tema.service';
 import { TemaComponent } from '../tema.component';
@@ -232,7 +232,7 @@ const VIDEO_LANDING = 'https://www.youtube.com/watch?v=OtrlZUFHYI8';
             <li>Medios de pago disponibles.</li>
             <li>Información y ubicación del comercio.</li>
           </ul>
-          <p>Por cada pedido concretado hay una gestión de $ 500. El dueño elige si la paga él o el comprador. Un pedido cancelado no la paga. Si el pedido es menor que $ 500, la gestión es el importe del pedido.</p>
+          <p>{{ textoGestion }}</p>
           <p class="meta">Así la ve quien compra. Los datos de abajo son de ejemplo.</p>
           <div class="muestra" aria-hidden="true">
             <div class="muestra-cabecera">
@@ -379,7 +379,7 @@ const VIDEO_LANDING = 'https://www.youtube.com/watch?v=OtrlZUFHYI8';
               </article>
             }
           </div>
-          <p>La tienda no suma otro abono. Por cada pedido concretado se cobra una gestión de $ 500, y el dueño elige si la paga él o el comprador.</p>
+          <p>La tienda no suma otro abono. {{ textoGestion }}</p>
           <p>Otro local es otro abono, sin prueba. Si el abono vence, ese local no puede cobrar hasta renovarlo. También se puede hablar con <a href="#contacto">ventas</a>.</p>
         </section>
 
@@ -421,7 +421,7 @@ const VIDEO_LANDING = 'https://www.youtube.com/watch?v=OtrlZUFHYI8';
       <footer class="site-foot" id="terminos">
         <h2>Términos y condiciones</h2>
         <div class="terminos">
-          <p>TiendaCaja es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después se abona el plan publicado arriba: el mes o el año. Una promo, si está publicada, se elige al pagar. La tienda está incluida: cada pedido concretado tiene una gestión de $ 500, a cargo del dueño o del comprador.</p>
+          <p>TiendaCaja es el servicio de caja, stock y tienda online. La prueba dura 7 días, en un local. Después se abona el plan publicado arriba: el mes o el año. Una promo, si está publicada, se elige al pagar. La tienda está incluida. {{ textoGestion }}</p>
           <p><a routerLink="/terminos">Leer los términos</a> y la <a routerLink="/privacidad">política de privacidad</a>.</p>
         </div>
         <div class="foot-row">
@@ -448,6 +448,7 @@ export class LandingComponent implements OnInit, OnDestroy {
   readonly videoEmbed: SafeResourceUrl | null;
   indice = 0;
   planes: PlanPublico[] = [];
+  textoGestion = TEXTO_GESTION_POR_DEFECTO;
   telefono = '';
   email = '';
   url: string | null = null;
@@ -510,6 +511,7 @@ export class LandingComponent implements OnInit, OnDestroy {
       },
       error: () => (this.contactoCargado = true)
     });
+    this.api.textoGestion().subscribe({ next: (r) => (this.textoGestion = r.texto) });
     this.api.planes().subscribe({
       next: (planes) => (this.planes = planes),
       error: () => (this.planes = [])

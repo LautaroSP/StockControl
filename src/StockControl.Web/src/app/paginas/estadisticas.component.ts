@@ -165,8 +165,8 @@ interface OpcionMes {
                       <span class="meta">—</span>
                     } @else {
                       <span
-                        [style.color]="item.stockRestante <= 0 ? 'var(--danger)' : (item.stockRestante <= 5 ? 'var(--warn)' : 'inherit')"
-                        [style.font-weight]="item.stockRestante <= 5 ? 'bold' : 'normal'"
+                        [style.color]="item.stockRestante <= 0 ? 'var(--danger)' : (item.stockBajo ? 'var(--warn)' : 'inherit')"
+                        [style.font-weight]="item.stockBajo ? 'bold' : 'normal'"
                       >
                         {{ item.stockRestante }}
                       </span>

@@ -148,6 +148,13 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
             <button class="btn btn-primary" type="button" (click)="guardarPrecioDominioPropio()" [disabled]="ocupado">Guardar extra</button>
           </div>
           <p class="meta">Se muestra en Tienda › Configuración como adicional mensual. Usa la misma clave maestra de arriba.</p>
+          <h3 style="margin:16px 0 8px;font-size:15px">Texto de la gestión por pedido</h3>
+          <textarea class="wide" rows="3" maxlength="200" [(ngModel)]="textoGestion"></textarea>
+          <div class="row" style="margin-top:8px">
+            <span class="meta">{{ textoGestion.length }} / 200</span>
+            <button class="btn btn-primary" type="button" (click)="guardarTextoGestion()" [disabled]="ocupado">Guardar texto</button>
+          </div>
+          <p class="meta">Sale en el inicio y en las preguntas frecuentes. Usa la misma clave maestra de arriba.</p>
         </section>
 
         <div class="row" style="margin:0 0 8px">
@@ -473,6 +480,7 @@ export class AdminComponent implements OnInit {
   promoMeses = 1;
   promoDespues = 20000;
   precioDominioPropio = 5000;
+  textoGestion = '';
   dominioHabilitado = false;
   clavePlanes = '';
   localesPagos = 0;
@@ -578,6 +586,24 @@ export class AdminComponent implements OnInit {
     this.pideClave = 0;
     this.error = '';
     this.aviso = '';
+  }
+
+  guardarTextoGestion(): void {
+    this.ocupado = true;
+    this.error = '';
+    this.aviso = '';
+    this.api.guardarTextoGestionAdmin(this.textoGestion, this.clavePlanes).subscribe({
+      next: (r) => {
+        this.ocupado = false;
+        this.textoGestion = r.texto;
+        this.clavePlanes = '';
+        this.aviso = 'Texto de la gestión guardado.';
+      },
+      error: (e) => {
+        this.ocupado = false;
+        this.error = typeof e?.error === 'string' ? e.error : 'No se pudo guardar el texto.';
+      }
+    });
   }
 
   guardarPrecioDominioPropio(): void {
@@ -951,6 +977,10 @@ export class AdminComponent implements OnInit {
     });
     this.api.precioDominioPropioAdmin().subscribe({
       next: (r) => (this.precioDominioPropio = r.precioDominioPropio),
+      error: () => {}
+    });
+    this.api.textoGestion().subscribe({
+      next: (r) => (this.textoGestion = r.texto),
       error: () => {}
     });
   }

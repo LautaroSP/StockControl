@@ -151,6 +151,10 @@ import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
           <circle cx="10" cy="19" r="1.4" />
           <circle cx="16.5" cy="19" r="1.4" />
         }
+        @case ('manual') {
+          <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" />
+          <path d="M5 17a3 3 0 0 1 3-3h11M9 8h6M9 12h4" />
+        }
         @case ('chevron-izquierda') {
           <path d="M14.5 6 9 12l5.5 6" />
         }

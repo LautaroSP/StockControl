@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
         <nav aria-label="Pie">
           <a routerLink="/">Inicio</a>
           <a routerLink="/preguntas">Preguntas frecuentes</a>
+          <a routerLink="/manual">Manual</a>
           <a routerLink="/sobre-nosotros">Sobre nosotros</a>
           <a routerLink="/contacto">Contacto</a>
           <a routerLink="/terminos">Términos</a>

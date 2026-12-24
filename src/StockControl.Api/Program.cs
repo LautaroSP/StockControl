@@ -2289,6 +2289,7 @@ app.MapGet("/tienda/{alias}/imagenes/{idImagen:int}", async (string alias, int i
 app.MapImagenesProducto();
 app.MapClavesProducto();
 app.MapDominioTienda();
+app.MapTextoGestion();
 app.MapLogoTienda();
 app.MapBannerTienda();
 app.MapTiendasCerca();

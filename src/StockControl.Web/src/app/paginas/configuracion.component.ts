@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ConfiguracionLocalDto, CuentaMercadoPagoDto, LectorMercadoPagoDto, PlantillasCartelDto, TamanoCartel } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { ImpresoraTermicaService } from '../servicios/impresora-termica.service';
 import { SesionService } from '../servicios/sesion.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconoComponent } from '../icono.component';
@@ -63,6 +64,32 @@ import { IconoComponent } from '../icono.component';
         </select>
       </label>
       <label class="check"><input type="checkbox" [(ngModel)]="form.imprimirTicketAlCobrar" /> Imprimir ticket al cobrar por defecto</label>
+
+      <div class="bloque-impresora">
+        <strong>Impresión instantánea (solo Chrome o Edge)</strong>
+        @if (impresora.soportada) {
+          @if (impresora.conectada()) {
+            <p class="cuenta-mp"><sc-icono nombre="check" /> {{ impresora.etiqueta() }}</p>
+          } @else {
+            <p class="meta">Sin puerto configurado en esta PC.</p>
+          }
+          <div class="row" style="gap:8px; flex-wrap:wrap; margin-top:6px">
+            <button class="btn" type="button" (click)="elegirPuertoImpresora()">{{ impresora.conectada() ? 'Cambiar puerto' : 'Elegir puerto de ticketera' }}</button>
+            @if (impresora.conectada()) {
+              <button class="btn" type="button" [disabled]="probandoImpresora" (click)="probarImpresora()">{{ probandoImpresora ? 'Imprimiendo…' : 'Ticket de prueba' }}</button>
+              <button class="btn btn-ghost" type="button" (click)="quitarPuertoImpresora()">Quitar puerto</button>
+            }
+          </div>
+          @if (mensajeImpresora) { <p class="hint">{{ mensajeImpresora }}</p> }
+          @if (errorImpresora) { <p class="error">{{ errorImpresora }}</p> }
+          <p class="hint">
+            La primera vez Chrome/Edge te pide elegir el puerto COM de la ticketera térmica (58 u 80 mm) y queda guardado en esta PC.
+            Para ver qué puerto usa en Windows: abrí <strong>Administrador de dispositivos → Puertos (COM y LPT)</strong> (clic derecho en el botón Inicio), o entrá a <strong>Panel de control → Dispositivos e impresoras → clic derecho en la ticketera → Propiedades de impresora → pestaña Puertos</strong>.
+          </p>
+        } @else {
+          <p class="hint">Disponible solo en Google Chrome o Microsoft Edge desde una PC.</p>
+        }
+      </div>
 
       <h2><sc-icono nombre="cajas" /> Cajas</h2>
       <label class="field">Cantidad de cajas/puestos <input class="wide" type="number" min="1" max="50" [(ngModel)]="form.cantidadCajas" /></label>
@@ -169,6 +196,7 @@ import { IconoComponent } from '../icono.component';
     .ayuda-wrap:hover .ayuda-texto,
     .ayuda-wrap:focus-within .ayuda-texto,
     .ayuda-texto.visible { display: block; }
+    .bloque-impresora { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
   `
 })
 export class ConfiguracionComponent implements OnInit {
@@ -193,13 +221,17 @@ export class ConfiguracionComponent implements OnInit {
   cargandoLectores = false;
   lectoresCargados = false;
   ayudaLector = 0;
+  probandoImpresora = false;
+  mensajeImpresora = '';
+  errorImpresora = '';
 
   constructor(
     private readonly api: ApiService,
     private readonly router: Router,
     private readonly ruta: ActivatedRoute,
     readonly sesion: SesionService,
-    private readonly dialogo: DialogoService
+    private readonly dialogo: DialogoService,
+    readonly impresora: ImpresoraTermicaService
   ) {}
 
   ngOnInit(): void {
@@ -228,6 +260,35 @@ export class ConfiguracionComponent implements OnInit {
     if (aviso === 'ok') this.mensaje = 'Mercado Pago conectado.';
     if (aviso === 'error') this.error = 'No se pudo conectar Mercado Pago.';
     this.cargarMp();
+    void this.impresora.verificarPuertoGuardado();
+  }
+
+  async elegirPuertoImpresora(): Promise<void> {
+    this.mensajeImpresora = '';
+    this.errorImpresora = '';
+    const ok = await this.impresora.elegirPuerto();
+    if (ok) this.mensajeImpresora = 'Puerto guardado en esta PC. Tocá "Ticket de prueba" para confirmar que imprime.';
+  }
+
+  async probarImpresora(): Promise<void> {
+    this.mensajeImpresora = '';
+    this.errorImpresora = '';
+    this.probandoImpresora = true;
+    try {
+      await this.impresora.imprimirPrueba(this.form.nombreLocal || this.sesion.nombreLocal(), this.form.formatoTicket);
+      this.mensajeImpresora = 'Ticket de prueba enviado.';
+    } catch {
+      this.errorImpresora = 'No se pudo imprimir en ese puerto. Verificá que la ticketera esté encendida y sea el puerto correcto.';
+    } finally {
+      this.probandoImpresora = false;
+    }
+  }
+
+  async quitarPuertoImpresora(): Promise<void> {
+    this.mensajeImpresora = '';
+    this.errorImpresora = '';
+    await this.impresora.olvidarPuerto();
+    this.mensajeImpresora = 'Puerto desconectado.';
   }
 
   puestos(): number[] {

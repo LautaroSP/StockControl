@@ -19,7 +19,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
         <p>Estos términos complementan los <a routerLink="/terminos">términos generales</a> de TiendaCaja. Aplican al dueño o socio que publica la tienda online de un local. El prestador del servicio es Lautaro Parandelli (CUIT 23-40133767-9). Mail legal: <a href="mailto:lautaroparandelli&#64;gmail.com">lautaroparandelli&#64;gmail.com</a>.</p>
 
         <h2>1. Qué es la gestión</h2>
-        <p>Por cada pedido de la tienda online que se concreta, TiendaCaja percibe un cargo de gestión a cargo del local. El importe lo fija TiendaCaja por local (por defecto $ 500). Un pedido cancelado o reembolsado no genera gestión.</p>
+        <p>Por cada pedido de la tienda online que se concreta, TiendaCaja percibe un cargo de gestión a cargo del local. El importe lo fija TiendaCaja por local y se ve en Tienda › Configuración antes de activar la tienda. Un pedido cancelado o reembolsado no genera gestión.</p>
         <p>Se considera concretado: el pago acreditado en Mercado Pago; la transferencia confirmada por el local; o la entrega del pedido cuando el medio es “coordinar con el local”.</p>
 
         <h2>2. Quién la paga frente al comprador</h2>

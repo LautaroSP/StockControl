@@ -387,6 +387,21 @@ public class ServicioEstadisticasTests
         Assert.Equal(12, res.VentasDelDia[2].StockRestante);
     }
 
+    [Fact]
+    public void Ventas_del_dia_marca_stock_bajo_con_el_umbral_del_local()
+    {
+        var pAgua = CrearProducto(1, 1, "AGUA", "Agua Mineral", cantidad: 8, precio: 250);
+        var venta = CrearVenta(1, 1, 250, detalles: [new() { Codigo = "AGUA", Nombre = "Agua Mineral", Cantidad = 1, SubTotal = 250 }]);
+
+        var conUmbral10 = ServicioEstadisticas.Calcular([], [venta], [pAgua], [], [CrearLocal(1, "Central")],
+            umbralesPorLocal: new Dictionary<int, decimal> { [1] = 10 });
+        var conUmbral3 = ServicioEstadisticas.Calcular([], [venta], [pAgua], [], [CrearLocal(1, "Central")],
+            umbralesPorLocal: new Dictionary<int, decimal> { [1] = 3 });
+
+        Assert.True(Assert.Single(conUmbral10.VentasDelDia).StockBajo);
+        Assert.False(Assert.Single(conUmbral3.VentasDelDia).StockBajo);
+    }
+
     private static List<InformeVentaDetalle> Fiado(string codigo, decimal cantidad, decimal subtotal) =>
         ServicioCuentas.UnidadesFiadas([new CuentaPendiente
         {

@@ -15,7 +15,7 @@ import { CampanitaComponent } from '../campanita.component';
 import { IconoComponent } from '../icono.component';
 import { TemaComponent } from '../tema.component';
 
-type Grupo = 'reportes' | 'tienda' | 'administracion' | 'configuracion';
+type Grupo = 'reportes' | 'tienda' | 'administracion' | 'configuracion' | 'ayuda';
 
 const CLAVE_GRUPOS = 'sc-barra-grupos';
 
@@ -23,11 +23,12 @@ const RUTAS_GRUPO: Record<Grupo, string[]> = {
   reportes: ['/informes', '/cajas', '/estadisticas'],
   tienda: ['/mi-tienda'],
   administracion: ['/proveedores', '/usuarios'],
-  configuracion: ['/configuracion', '/medios-pago', '/activar', '/abono']
+  configuracion: ['/configuracion', '/medios-pago', '/activar', '/abono'],
+  ayuda: ['/manual', '/contacto', '/preguntas']
 };
 
 function leerGrupos(): Record<Grupo, boolean> {
-  const cerrados = { reportes: false, tienda: false, administracion: false, configuracion: false };
+  const cerrados = { reportes: false, tienda: false, administracion: false, configuracion: false, ayuda: false };
   try {
     return { ...cerrados, ...JSON.parse(localStorage.getItem(CLAVE_GRUPOS) ?? '{}') };
   } catch {
@@ -56,7 +57,7 @@ function leerGrupos(): Record<Grupo, boolean> {
         <button class="menu-btn" type="button" (click)="menuAbierto = !menuAbierto" [attr.aria-expanded]="menuAbierto" aria-label="Menú">
           <span></span><span></span><span></span>
         </button>
-        <nav class="nav" (click)="menuAbierto = false">
+        <nav class="nav" (click)="cerrarMenu()">
           <a routerLink="/caja" routerLinkActive="active"><sc-icono nombre="caja" /> Caja</a>
           <a routerLink="/productos" routerLinkActive="active"><sc-icono nombre="productos" /> Productos</a>
           @if (puedeFiar) {
@@ -140,9 +141,20 @@ function leerGrupos(): Record<Grupo, boolean> {
               </div>
             }
           }
+
+          <button class="nav-grupo" type="button" [attr.aria-expanded]="abierto('ayuda')" (click)="alternar('ayuda', $event)">
+            Ayuda <span class="flecha">▸</span>
+          </button>
+          @if (abierto('ayuda')) {
+            <div class="nav-sub">
+              <a href="/manual" target="_blank" rel="noopener noreferrer"><sc-icono nombre="manual" /> Manual de usuario</a>
+              <a href="/contacto" target="_blank" rel="noopener noreferrer"><sc-icono nombre="correo" /> Contacto</a>
+              <a href="/preguntas" target="_blank" rel="noopener noreferrer"><sc-icono nombre="informes" /> Preguntas frecuentes</a>
+            </div>
+          }
         </nav>
         <div class="sidebar-foot">
-          <div class="foot-links" (click)="menuAbierto = false">
+          <div class="foot-links" (click)="cerrarMenu()">
             <a routerLink="/elegir-caja"><sc-icono nombre="cambiar" /> Cambiar caja</a>
             <a routerLink="/locales"><sc-icono nombre="locales" /> Cambiar local</a>
           </div>
@@ -237,6 +249,10 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   abierto(grupo: Grupo): boolean {
     return this.grupos[grupo];
+  }
+
+  cerrarMenu(): void {
+    this.menuAbierto = false;
   }
 
   alternar(grupo: Grupo, e: Event): void {

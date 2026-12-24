@@ -2,6 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
+export const TEXTO_GESTION_POR_DEFECTO =
+  'Por cada pedido concretado hay una gestión. El dueño elige si la paga él o el comprador. Un pedido cancelado no la paga.';
+
 export interface TalleProductoDto {
   id: number;
   idProducto?: number;
@@ -941,6 +944,15 @@ export class ApiService {
 
   precioDominioPropioAdmin() {
     return this.http.get<{ precioDominioPropio: number }>(`${this.base}/admin/dominio-propio/precio`);
+  }
+
+  /** Si falla, las páginas muestran TEXTO_GESTION_POR_DEFECTO. */
+  textoGestion() {
+    return this.http.get<{ texto: string }>(`${this.base}/textos/gestion`);
+  }
+
+  guardarTextoGestionAdmin(texto: string, clave: string) {
+    return this.http.put<{ texto: string }>(`${this.base}/admin/textos/gestion`, { texto, clave });
   }
 
   guardarPrecioDominioPropioAdmin(precio: number, clave: string) {
@@ -2262,6 +2274,7 @@ export interface ItemVentaDelDiaDto {
   nombre: string;
   cantidadVentas: number;
   stockRestante?: number | null;
+  stockBajo: boolean;
   esSector: boolean;
   esGenerico: boolean;
 }

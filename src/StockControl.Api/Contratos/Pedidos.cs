@@ -877,6 +877,14 @@ public class PrecioDominioPropioPedido
     public string Clave { get; set; } = "";
 }
 
+public class TextoGestionPedido
+{
+    [Required, MaxLength(ServicioTextoGestion.LargoMaximo)]
+    public string Texto { get; set; } = "";
+    [Required]
+    public string Clave { get; set; } = "";
+}
+
 public class DominioPropioLocalPedido
 {
     public bool Habilitado { get; set; }

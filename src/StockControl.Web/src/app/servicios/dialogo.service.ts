@@ -3,8 +3,10 @@ import { Injectable, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class DialogoService {
   readonly visible = signal(false);
+  readonly apertura = signal(0);
   mensaje = '';
   valor = '';
+  placeholder = '';
   conCampo = false;
   oculto = false;
   textoAceptar = 'Aceptar';
@@ -32,8 +34,8 @@ export class DialogoService {
     this.cerrar('otro');
   }
 
-  pedir(mensaje: string, inicial = '', oculto = false): Promise<string | null> {
-    return this.abrir(mensaje, true, inicial, oculto);
+  pedir(mensaje: string, inicial = '', oculto = false, placeholder = ''): Promise<string | null> {
+    return this.abrir(mensaje, true, inicial, oculto, placeholder);
   }
 
   escribir(evento: Event): void {
@@ -50,7 +52,7 @@ export class DialogoService {
     this.cerrar(null);
   }
 
-  private abrir(mensaje: string, conCampo: boolean, inicial: string, oculto: boolean): Promise<string | null> {
+  private abrir(mensaje: string, conCampo: boolean, inicial: string, oculto: boolean, placeholder = ''): Promise<string | null> {
     this.mensaje = mensaje;
     this.textoOtro = '';
     if (conCampo) {
@@ -60,7 +62,9 @@ export class DialogoService {
     this.conCampo = conCampo;
     this.oculto = oculto;
     this.valor = inicial;
+    this.placeholder = placeholder;
     this.visible.set(true);
+    this.apertura.update((n) => n + 1);
     return new Promise((resolve) => (this.pendiente = resolve));
   }
 

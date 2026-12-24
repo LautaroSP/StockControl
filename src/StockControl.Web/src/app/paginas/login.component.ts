@@ -80,7 +80,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.error = err.status === 0
-          ? 'No se pudo conectar con la API. ¿Está corriendo en el puerto 5263?'
+          ? 'No se puede comunicar con el servidor. Intentá más tarde.'
           : typeof err.error === 'string'
             ? err.error
             : 'Usuario o contraseña incorrectos.';

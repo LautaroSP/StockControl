@@ -1,5 +1,5 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { ApiService } from './servicios/api.service';
+import { ApiService, TEXTO_GESTION_POR_DEFECTO } from './servicios/api.service';
 
 @Component({
     selector: 'sc-preguntas',
@@ -28,7 +28,7 @@ import { ApiService } from './servicios/api.service';
       </details>
       <details class="panel">
         <summary>¿La tienda online tiene costo?</summary>
-        <p>Es gratis: viene con el abono y no se cobra aparte. Por cada pedido concretado hay una gestión de $ 500. El dueño elige si la paga él o el comprador. Un pedido cancelado no la paga.</p>
+        <p>Es gratis: viene con el abono y no se cobra aparte. {{ textoGestion }}</p>
       </details>
       <details class="panel">
         <summary>¿Hay que instalar algo?</summary>
@@ -51,10 +51,12 @@ import { ApiService } from './servicios/api.service';
 })
 export class PreguntasComponent implements OnInit {
   precio = 'Hay un plan mensual y uno anual, por local. Los primeros 7 días son gratis. Si hay una promo, se ve en el inicio y al pagar.';
+  textoGestion = TEXTO_GESTION_POR_DEFECTO;
 
   constructor(private readonly api: ApiService) {}
 
   ngOnInit(): void {
+    this.api.textoGestion().subscribe({ next: (r) => (this.textoGestion = r.texto) });
     this.api.planes().subscribe({
       next: (planes) => {
         if (!planes.length) return;

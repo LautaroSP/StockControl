@@ -98,8 +98,9 @@ import { TicketComponent } from './ticket.component';
         </select>
         <select [(ngModel)]="medio" (ngModelChange)="cargarVentas()">
           <option value="">Todos los medios</option>
-          <option>Efectivo</option>
-          <option>Mercado Pago</option>
+          @for (m of mediosFiltro; track m) {
+            <option [value]="m">{{ m }}</option>
+          }
         </select>
         <label class="check"><input type="checkbox" [(ngModel)]="soloRevisar" (ngModelChange)="cargarVentas()" /> Para revisar</label>
         <span class="meta">{{ totalVentas }} tickets · {{ dinero(sumaVentas) }}</span>
@@ -223,6 +224,7 @@ export class InformesComponent implements OnInit {
   formatoTicket = 'POS-80';
   nombreTicket = '';
   mediosPago: { id: number; descripcion: string }[] = [];
+  mediosFiltro: string[] = [];
   modalCierre: { fecha?: string; todas: boolean; bloques: { nroCaja: number; lineas: { idMetodoPago: number; importe: number; texto: string }[] }[] } | null = null;
   cerrandoCaja = false;
   errorCierre = '';
@@ -247,6 +249,12 @@ export class InformesComponent implements OnInit {
     this.api.puestos().subscribe({
       next: (r) => {
         this.puestos = Array.from({ length: r.cantidad }, (_, i) => i + 1);
+      }
+    });
+    this.api.mediosPago().subscribe({
+      next: (ms) => {
+        this.mediosFiltro = ms.map((m) => m.descripcion);
+        this.mediosPago = ms.filter((m) => m.activo).map((m) => ({ id: m.id, descripcion: m.descripcion }));
       }
     });
     this.cargarVentas();

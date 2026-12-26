@@ -35,6 +35,18 @@ public class ServicioTallesTests
             Orden = orden
         };
 
+    [Theory]
+    [InlineData("REM-1", true)]
+    [InlineData("REM-1-M", true)]
+    [InlineData("REM-1-XL", false)]
+    [InlineData("M", false)]
+    public void Buscar_por_codigo_encuentra_el_del_producto_y_el_del_talle(string codigo, bool encuentra)
+    {
+        var p = ConTalles(Talle(1, "S", 2), Talle(2, "M", 3, "REM-1-M"));
+
+        Assert.Equal(encuentra, ServicioTalles.TieneCodigo(codigo).Compile()(p));
+    }
+
     private static Producto ConTalles(params TalleProducto[] talles)
     {
         var p = Indumentaria();

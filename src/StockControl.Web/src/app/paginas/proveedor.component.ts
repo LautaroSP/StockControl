@@ -13,6 +13,7 @@ import {
 import { descargar } from '../servicios/descargar';
 import { RecibirOrdenComponent } from './recibir-orden.component';
 import { IconoComponent } from '../icono.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-proveedor',
@@ -395,7 +396,7 @@ export class ProveedorComponent implements OnInit {
         this.error = '';
         this.cargarVinculados(this.paginaVinculados);
       },
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo guardar el pack.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo guardar el pack.'))
     });
   }
 
@@ -444,7 +445,7 @@ export class ProveedorComponent implements OnInit {
       error: (e) => {
         ventana?.close();
         this.generando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo generar la orden.';
+        this.error = mensajeError(e, 'No se pudo generar la orden.');
       }
     });
   }

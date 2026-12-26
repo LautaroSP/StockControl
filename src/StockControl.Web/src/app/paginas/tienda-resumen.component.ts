@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService, ArrepentimientoTiendaDto, EstadoTienda, VistaTienda } from '../servicios/api.service';
 import { IconoComponent } from '../icono.component';
+import { mensajeError } from '../errores-api';
 
 interface Estado {
   texto: string;
@@ -102,7 +103,7 @@ export class TiendaResumenComponent implements OnInit {
           next: (items) => { this.arrepentimientos = items; }
         });
       },
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo cargar la tienda.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo cargar la tienda.'))
     });
   }
 

@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, OfertaDto, OfertaPedidoDto, ProductoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-ofertas',
@@ -84,6 +85,7 @@ import { DialogoService } from '../servicios/dialogo.service';
             <input class="wide" type="search" [(ngModel)]="buscar" (ngModelChange)="buscarProductos()" placeholder="Buscar por nombre o código" />
           }
         </div>
+        @if (erroresCampo['idProducto']) { <p class="error error-campo">{{ erroresCampo['idProducto'] }}</p> }
 
         <div class="oferta-campos">
           <label class="field">Tipo
@@ -99,28 +101,36 @@ import { DialogoService } from '../servicios/dialogo.service';
             <label class="field">Descuento %
               <input class="wide" type="number" min="1" max="99" [(ngModel)]="form.porcentaje" />
             </label>
+            @if (erroresCampo['porcentaje']) { <p class="error error-campo">{{ erroresCampo['porcentaje'] }}</p> }
           } @else if (form.tipo === 'llevaPaga') {
             <label class="field">Llevás
               <input class="wide" type="number" min="2" [(ngModel)]="form.lleva" />
             </label>
+            @if (erroresCampo['lleva']) { <p class="error error-campo">{{ erroresCampo['lleva'] }}</p> }
             <label class="field">Pagás
               <input class="wide" type="number" min="1" [(ngModel)]="form.paga" />
             </label>
+            @if (erroresCampo['paga']) { <p class="error error-campo">{{ erroresCampo['paga'] }}</p> }
           } @else if (form.tipo === 'precio') {
             <label class="field">Precio de oferta
               <input class="wide" type="number" min="0.01" step="0.01" [(ngModel)]="form.precioUnidad" />
             </label>
+            @if (erroresCampo['precioUnidad']) { <p class="error error-campo">{{ erroresCampo['precioUnidad'] }}</p> }
           } @else {
             <label class="field">{{ form.tipo === 'precioDesde' ? 'Desde (unidades)' : 'Unidades' }}
               <input class="wide" type="number" min="2" [(ngModel)]="form.lleva" />
             </label>
+            @if (erroresCampo['lleva']) { <p class="error error-campo">{{ erroresCampo['lleva'] }}</p> }
             <label class="field">Precio por unidad
               <input class="wide" type="number" min="0.01" step="0.01" [(ngModel)]="form.precioUnidad" />
             </label>
+            @if (erroresCampo['precioUnidad']) { <p class="error error-campo">{{ erroresCampo['precioUnidad'] }}</p> }
           }
           <label class="field">Desde <input class="wide" type="date" [(ngModel)]="form.fechaDesde" /></label>
+          @if (erroresCampo['fechaDesde']) { <p class="error error-campo">{{ erroresCampo['fechaDesde'] }}</p> }
           @if (!form.sinFin) {
             <label class="field">Hasta <input class="wide" type="date" [(ngModel)]="form.fechaHasta" /></label>
+            @if (erroresCampo['fechaHasta']) { <p class="error error-campo">{{ erroresCampo['fechaHasta'] }}</p> }
           }
         </div>
         <label class="check" style="margin-top:8px">
@@ -213,6 +223,7 @@ export class OfertasComponent implements OnInit {
   pagina = 1;
   tamano = 50;
   error = '';
+  erroresCampo: Record<string, string> = {};
   form: OfertaPedidoDto | null = null;
   editando: number | null = null;
   producto: Pick<ProductoDto, 'id' | 'codigo' | 'nombre'> | null = null;
@@ -260,6 +271,7 @@ export class OfertasComponent implements OnInit {
       enTienda: false
     };
     this.error = '';
+    this.erroresCampo = {};
   }
 
   editar(o: OfertaDto): void {
@@ -314,6 +326,8 @@ export class OfertasComponent implements OnInit {
       confirmaBajoCosto
     };
     this.guardando = true;
+    this.erroresCampo = {};
+    this.error = '';
     const pedido = this.editando ? this.api.editarOferta(this.editando, datos) : this.api.crearOferta(datos);
     pedido.subscribe({
       next: () => {
@@ -323,14 +337,15 @@ export class OfertasComponent implements OnInit {
       },
       error: async (e) => {
         this.guardando = false;
-        const mensaje = typeof e.error === 'string' ? e.error : 'No se pudo guardar la oferta.';
+        const mensaje = mensajeError(e, 'No se pudo guardar la oferta.');
         if (e.status === 409 && !confirmaBajoCosto) {
           if (await this.dialogo.confirmar(mensaje, 'Guardar igual', 'Cancelar')) {
             await this.guardar(true);
           }
           return;
         }
-        this.error = mensaje;
+        this.erroresCampo = mapaErrores(e);
+        this.error = errorRestante(e, 'No se pudo guardar la oferta.', ['idProducto', 'tipo', 'porcentaje', 'lleva', 'paga', 'precioUnidad', 'fechaDesde', 'fechaHasta']);
       }
     });
   }

@@ -30,4 +30,8 @@
     <ProjectReference Include="..\StockControl.Dominio\StockControl.Dominio.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="datos\imagenes-demo\*.webp" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

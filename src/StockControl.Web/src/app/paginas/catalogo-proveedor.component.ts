@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, ProveedorFichaDto, RevisionCatalogoDto } from '../servicios/api.service';
 import { descargar } from '../servicios/descargar';
+import { mensajeError } from '../errores-api';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -128,7 +129,7 @@ export class CatalogoProveedorComponent implements OnInit {
     lector.onload = () => {
       this.api.revisarCatalogo(this.id, String(lector.result)).subscribe({
         next: (r) => (this.revision = r),
-        error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo leer el Excel.')
+        error: (e) => (this.error = mensajeError(e, 'No se pudo leer el Excel.'))
       });
     };
     lector.readAsDataURL(archivo);
@@ -146,7 +147,7 @@ export class CatalogoProveedorComponent implements OnInit {
       },
       error: (e) => {
         this.confirmando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo importar.';
+        this.error = mensajeError(e, 'No se pudo importar.');
       }
     });
   }

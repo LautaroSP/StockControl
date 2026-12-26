@@ -88,7 +88,7 @@ public static class EndpointsOpenGraphTienda
             ? $"{esquema}://{host}/api/tienda/{local.AliasTienda}/imagenes/{primera.Id}"
             : local.LogoTienda == null ? null : $"{esquema}://{host}/api/tienda/{local.AliasTienda}/logo";
 
-        var html = ServicioOpenGraphTienda.Producto(tarjeta, local.Nombre, urlProducto, urlTienda, imagen);
+        var html = ServicioOpenGraphTienda.Producto(tarjeta, local.Nombre, urlProducto, urlTienda, imagen, local.EsDemo);
         http.Response.Headers.CacheControl = "public, max-age=300";
         return Results.Content(html, "text/html; charset=utf-8");
     }

@@ -15,6 +15,7 @@ public sealed partial class AlmacenImagenes
 
     private const string CarpetaApi = "api";
     private const string CarpetaPropias = "propias";
+    private const string CarpetaDemo = "demo";
 
     private readonly string _raiz;
 
@@ -52,6 +53,15 @@ public sealed partial class AlmacenImagenes
         return File.Exists(ruta) ? ruta : null;
     }
 
+    public string? RutaDemo(string? archivo)
+    {
+        if (archivo == null || !FormatoNombre().IsMatch(archivo)) return null;
+        var ruta = RutaDe(CarpetaDemo, archivo);
+        return File.Exists(ruta) ? ruta : null;
+    }
+
+    public string CarpetaDemoAbsoluta => Path.Combine(_raiz, CarpetaDemo);
+
     public void BorrarPropia(int idLocal, string? archivo)
     {
         var ruta = RutaPropia(idLocal, archivo);
@@ -86,9 +96,11 @@ public sealed partial class AlmacenImagenes
     }
 
     private static string CarpetaDe(ImagenProducto imagen) =>
-        imagen.Origen == ServicioImagenesTienda.OrigenPropia
-            ? Path.Combine(CarpetaPropias, imagen.IdLocal.ToString())
-            : CarpetaApi;
+        imagen.Origen == ServicioImagenesTienda.OrigenDemo
+            ? CarpetaDemo
+            : imagen.Origen == ServicioImagenesTienda.OrigenPropia
+                ? Path.Combine(CarpetaPropias, imagen.IdLocal.ToString())
+                : CarpetaApi;
 
     private string RutaDe(string carpeta, string nombre) => Path.Combine(_raiz, carpeta, nombre);
 

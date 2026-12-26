@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService, UsuarioDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-usuarios',
@@ -52,9 +53,12 @@ import { SesionService } from '../servicios/sesion.service';
       <div class="modal">
         <h2 style="margin:0 0 8px;font-size:18px">{{ editando ? 'Editar usuario' : 'Nuevo usuario' }}</h2>
         <label class="field">Nombre <input class="wide" type="text" [(ngModel)]="form.nombre" /></label>
+        @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
         <label class="field">Usuario <input class="wide" type="text" [(ngModel)]="form.nombreUsuario" [disabled]="!!editando" /></label>
+        @if (erroresCampo['nombreUsuario']) { <p class="error error-campo">{{ erroresCampo['nombreUsuario'] }}</p> }
         @if (!editando) {
           <label class="field">Clave inicial (mínimo 8) <input class="wide" type="password" minlength="8" [(ngModel)]="form.clave" /></label>
+          @if (erroresCampo['clave']) { <p class="error error-campo">{{ erroresCampo['clave'] }}</p> }
         }
         <label class="field">Rol
           <select class="wide" [(ngModel)]="form.rol">
@@ -83,6 +87,7 @@ export class UsuariosComponent implements OnInit {
   formAbierto = false;
   cargando = false;
   error = '';
+  erroresCampo: Record<string, string> = {};
   editando: UsuarioDto | null = null;
   form = this.formulario();
 
@@ -108,6 +113,8 @@ export class UsuariosComponent implements OnInit {
     this.editando = null;
     this.form = this.formulario();
     this.form.idsLocal = this.sesion.idLocal() ? [this.sesion.idLocal()] : [];
+    this.erroresCampo = {};
+    this.error = '';
     this.formAbierto = true;
   }
 
@@ -120,6 +127,8 @@ export class UsuariosComponent implements OnInit {
       idsLocal: usuario.locales.map((l) => l.idLocal),
       clave: ''
     };
+    this.erroresCampo = {};
+    this.error = '';
     this.formAbierto = true;
   }
 
@@ -131,6 +140,8 @@ export class UsuariosComponent implements OnInit {
   }
 
   guardar(): void {
+    this.erroresCampo = {};
+    this.error = '';
     if (!this.form.nombre.trim() || !this.form.nombreUsuario.trim() || this.form.idsLocal.length === 0) {
       this.error = 'Nombre, usuario y al menos un local son obligatorios.';
       return;
@@ -140,7 +151,10 @@ export class UsuariosComponent implements OnInit {
       : this.api.crearUsuario({ ...this.form, nombre: this.form.nombre.trim(), nombreUsuario: this.form.nombreUsuario.trim(), clave: this.form.clave });
     observable.subscribe({
       next: () => { this.formAbierto = false; this.error = ''; this.cargar(); },
-      error: (e) => (this.error = this.mensaje(e, 'No se pudo guardar el usuario.'))
+      error: (e) => {
+        this.erroresCampo = mapaErrores(e);
+        this.error = errorRestante(e, 'No se pudo guardar el usuario.', ['nombre', 'nombreUsuario', 'clave', 'rol']);
+      }
     });
   }
 
@@ -186,6 +200,6 @@ export class UsuariosComponent implements OnInit {
   }
 
   private mensaje(error: { error?: unknown }, defecto: string): string {
-    return typeof error.error === 'string' ? error.error : defecto;
+    return mensajeError(error, defecto);
   }
 }

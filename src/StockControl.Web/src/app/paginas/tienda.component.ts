@@ -364,6 +364,7 @@ export class TiendaComponent implements OnInit, OnDestroy {
         this.tienda = t;
         this.destacados = t.destacados ?? [];
         document.title = t.nombre;
+        if (t.demo) this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
         this.descripcionAnterior = ponerDescripcion(this.meta, descripcionTienda(t.nombre, t.direccion));
         this.metaLista = true;
         if (t.vista === 'catalogo') {

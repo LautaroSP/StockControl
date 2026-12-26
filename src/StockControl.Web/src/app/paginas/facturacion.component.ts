@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ComprobanteFiscalDto, ConfiguracionFiscalDto } from '../servicios/api.service';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-facturacion',
@@ -96,7 +97,7 @@ export class FacturacionComponent implements OnInit {
     this.mensaje = '';
     this.api.guardarFiscalConfiguracion(this.config).subscribe({
       next: () => (this.mensaje = 'Datos fiscales guardados.'),
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo guardar.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo guardar.'))
     });
   }
 
@@ -104,7 +105,7 @@ export class FacturacionComponent implements OnInit {
     this.error = '';
     this.api.reintentarComprobante(c.id).subscribe({
       next: () => this.cargarComprobantes(),
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo reintentar.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo reintentar.'))
     });
   }
 

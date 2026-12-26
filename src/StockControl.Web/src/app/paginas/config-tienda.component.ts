@@ -6,6 +6,7 @@ import { DialogoService } from '../servicios/dialogo.service';
 import { IconoComponent } from '../icono.component';
 import { MapaComponent, Ubicacion } from '../mapa.component';
 import { avisosColores, BOTON_STOCK, FICHA_STOCK, FONDO_STOCK, hexDe, textoClaro } from '../servicios/paleta';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 const CENTRO_POR_DEFECTO: Ubicacion = { latitud: -34.603722, longitud: -58.381592 };
 const LADO_LOGO = 200;
@@ -104,6 +105,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
           <input class="wide" type="text" maxlength="40" placeholder="almacen-don-pepe" [(ngModel)]="form.alias" [style.borderColor]="aliasInvalido() ? 'var(--danger)' : null" />
         </label>
       </div>
+      @if (erroresCampo['alias']) { <p class="error error-campo">{{ erroresCampo['alias'] }}</p> }
       @if (aliasInvalido()) {
         <p class="error" style="margin:4px 0 6px">Sin espacios ni caracteres especiales (solo letras sin acento, números y guiones).</p>
       }
@@ -126,16 +128,22 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       }
 
       <label class="field">Horario <input class="wide" type="text" maxlength="200" placeholder="Lunes a sábado de 9 a 20" [(ngModel)]="form.horario" /></label>
+      @if (erroresCampo['horario']) { <p class="error error-campo">{{ erroresCampo['horario'] }}</p> }
       <label class="field">WhatsApp <input class="wide" type="tel" maxlength="30" placeholder="011 15 1234-5678" [(ngModel)]="form.whatsApp" /></label>
+      @if (erroresCampo['whatsApp']) { <p class="error error-campo">{{ erroresCampo['whatsApp'] }}</p> }
       <label class="field">Mail de contacto <input class="wide" type="email" maxlength="200" placeholder="Opcional" [(ngModel)]="form.correo" /></label>
+      @if (erroresCampo['correo']) { <p class="error error-campo">{{ erroresCampo['correo'] }}</p> }
       <label class="field">Instagram <input class="wide" type="text" maxlength="120" placeholder="@usuario o link (opcional)" [(ngModel)]="form.instagram" /></label>
+      @if (erroresCampo['instagram']) { <p class="error error-campo">{{ erroresCampo['instagram'] }}</p> }
       <label class="field">Pedido mínimo
         <input class="wide" type="number" min="0" max="1000000" step="1" [(ngModel)]="form.pedidoMinimo" />
       </label>
+      @if (erroresCampo['pedidoMinimo']) { <p class="error error-campo">{{ erroresCampo['pedidoMinimo'] }}</p> }
       <p class="hint">Pesos enteros, de 0 a 1.000.000. 0 no exige mínimo. El envío y la gestión no cuentan.</p>
       <label class="field">Tiempo de preparación (minutos)
         <input class="wide" type="number" min="0" max="999" step="1" [(ngModel)]="form.minutosPreparacion" />
       </label>
+      @if (erroresCampo['minutosPreparacion']) { <p class="error error-campo">{{ erroresCampo['minutosPreparacion'] }}</p> }
       <p class="hint">0: no se muestra al comprador ni se precarga en Pedidos. Si es mayor, el carrito avisa que es aproximado.</p>
       <label class="field">Políticas de devolución
         <textarea class="wide" rows="5" maxlength="4000" placeholder="Opcional, recomendado" [(ngModel)]="form.politicasDevolucion"></textarea>
@@ -166,6 +174,7 @@ const PLAZOS_TRANSFERENCIA: { horas: number | null; texto: string }[] = [
       <label class="field">CUIT o CUIL del local
         <input class="wide" type="text" inputmode="numeric" maxlength="13" placeholder="20-12345678-9" [(ngModel)]="form.cuit" />
       </label>
+      @if (erroresCampo['cuit']) { <p class="error error-campo">{{ erroresCampo['cuit'] }}</p> }
       <p class="hint">Persona o empresa. Sin CUIT/CUIL la tienda no se publica. Con o sin guiones.</p>
 
       <h2>Ubicación</h2>
@@ -531,6 +540,7 @@ export class ConfigTiendaComponent implements OnInit {
   buscando = false;
   guardando = false;
   error = '';
+  erroresCampo: Record<string, string> = {};
   mensaje = '';
 
   constructor(
@@ -828,7 +838,7 @@ export class ConfigTiendaComponent implements OnInit {
       },
       error: (e) => {
         this.verificandoDominio = false;
-        this.avisoDominio = typeof e?.error === 'string' ? e.error : 'No se pudo verificar el DNS.';
+        this.avisoDominio = mensajeError(e ?? {}, 'No se pudo verificar el DNS.');
       }
     });
   }
@@ -843,6 +853,7 @@ export class ConfigTiendaComponent implements OnInit {
       this.error = 'Tenés que aceptar los términos de la tienda online.';
       return;
     }
+    this.erroresCampo = {};
     const avisos = avisosColores(this.hex(this.form.colorMarca), this.hex(this.form.colorFondo), this.hex(this.form.colorFicha));
     if (avisos.length > 0
       && !await this.dialogo.confirmar(`Con estos colores no se lee bien ${avisos.join(', ')}. ¿Guardar igual?`)) {
@@ -873,7 +884,8 @@ export class ConfigTiendaComponent implements OnInit {
       error: (e) => {
         this.guardando = false;
         this.mensaje = '';
-        this.error = this.mensajeError(e, 'No se pudo guardar la tienda.');
+        this.erroresCampo = mapaErrores(e);
+        this.error = errorRestante(e, 'No se pudo guardar la tienda.', ['alias', 'horario', 'whatsApp', 'correo', 'instagram', 'pedidoMinimo', 'minutosPreparacion', 'cuit']);
       }
     });
   }
@@ -883,6 +895,6 @@ export class ConfigTiendaComponent implements OnInit {
   }
 
   private mensajeError(error: { error?: unknown }, defecto: string): string {
-    return typeof error.error === 'string' ? error.error : defecto;
+    return mensajeError(error, defecto);
   }
 }

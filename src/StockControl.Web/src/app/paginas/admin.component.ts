@@ -8,6 +8,7 @@ import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
 import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-admin',
@@ -53,6 +54,7 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
               Nombre del local
               <input class="wide" type="text" [(ngModel)]="nombreLocal" />
             </label>
+            @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
             @if (!crearDueno && localesDelDueno.length) {
               <label class="field" style="margin:0;min-width:220px">
                 Copiar productos de
@@ -69,9 +71,13 @@ import { GestionTiendaAdminComponent } from './gestion-tienda-admin.component';
           @if (crearDueno) {
             <div class="row" style="margin-top:8px">
               <label class="field grow" style="margin:0">Nombre <input class="wide" type="text" [(ngModel)]="nombreDueno" /></label>
+              @if (erroresCampo['nombreDueno']) { <p class="error error-campo">{{ erroresCampo['nombreDueno'] }}</p> }
               <label class="field grow" style="margin:0">Mail <input class="wide" type="email" [(ngModel)]="emailDueno" /></label>
+              @if (erroresCampo['email']) { <p class="error error-campo">{{ erroresCampo['email'] }}</p> }
               <label class="field grow" style="margin:0">Usuario <input class="wide" type="text" [(ngModel)]="usuarioDueno" autocomplete="off" /></label>
+              @if (erroresCampo['nombreUsuario']) { <p class="error error-campo">{{ erroresCampo['nombreUsuario'] }}</p> }
               <label class="field grow" style="margin:0">Clave (mínimo 8) <input class="wide" type="password" minlength="8" [(ngModel)]="claveDueno" autocomplete="new-password" /></label>
+              @if (erroresCampo['claveDueno']) { <p class="error error-campo">{{ erroresCampo['claveDueno'] }}</p> }
             </div>
           }
         </section>
@@ -511,6 +517,7 @@ export class AdminComponent implements OnInit {
   claveMaestra = '';
   claveAccion = '';
   error = '';
+  erroresCampo: Record<string, string> = {};
   aviso = '';
   ocupado = false;
 
@@ -601,7 +608,7 @@ export class AdminComponent implements OnInit {
       },
       error: (e) => {
         this.ocupado = false;
-        this.error = typeof e?.error === 'string' ? e.error : 'No se pudo guardar el texto.';
+        this.error = mensajeError(e ?? {}, 'No se pudo guardar el texto.');
       }
     });
   }
@@ -619,7 +626,7 @@ export class AdminComponent implements OnInit {
       },
       error: (e) => {
         this.ocupado = false;
-        this.error = typeof e?.error === 'string' ? e.error : 'No se pudo guardar el precio.';
+        this.error = mensajeError(e ?? {}, 'No se pudo guardar el precio.');
       }
     });
   }
@@ -1029,6 +1036,7 @@ export class AdminComponent implements OnInit {
 
   private fallo(err: HttpErrorResponse): void {
     this.ocupado = false;
-    this.error = typeof err.error === 'string' && err.error ? err.error : 'No se pudo completar.';
+    this.erroresCampo = mapaErrores(err);
+    this.error = errorRestante(err, 'No se pudo completar.', ['nombre', 'nombreDueno', 'email', 'nombreUsuario', 'claveDueno']);
   }
 }

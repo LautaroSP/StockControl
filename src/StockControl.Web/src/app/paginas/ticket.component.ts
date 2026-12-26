@@ -1,4 +1,4 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { TicketDto } from '../servicios/api.service';
 
 @Component({
@@ -69,11 +69,19 @@ import { TicketDto } from '../servicios/api.service';
     </footer>
   `
 })
-export class TicketComponent {
+export class TicketComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) ticket!: TicketDto;
   @Input() nombreLocal = 'Local';
   @Input() formato = 'POS-80';
   @Input() pendiente: number | null = null;
+
+  ngOnChanges(): void {
+    this.marcarPagina();
+  }
+
+  ngOnDestroy(): void {
+    this.limpiarPagina();
+  }
 
   dinero(n: number): string {
     return `$ ${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -86,5 +94,15 @@ export class TicketComponent {
   fechaHora(): string {
     const f = new Date(this.ticket.fecha);
     return `${f.toLocaleDateString('es-AR')} ${f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`;
+  }
+
+  private marcarPagina(): void {
+    this.limpiarPagina();
+    const clase = this.formato === 'POS-58' ? 'imprimir-pos58' : this.formato === 'A4' ? 'imprimir-a4' : 'imprimir-pos80';
+    document.documentElement.classList.add(clase);
+  }
+
+  private limpiarPagina(): void {
+    document.documentElement.classList.remove('imprimir-pos58', 'imprimir-pos80', 'imprimir-a4');
   }
 }

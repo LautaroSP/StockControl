@@ -6,8 +6,8 @@ import { ApiService, ArrepentimientoTiendaDto, EstadoPedidoTienda, MetodoPagoDto
 import { AvisosService } from '../servicios/avisos.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
-import { PreferenciasAvisosComponent } from './preferencias-avisos.component';
 import { IconoComponent } from '../icono.component';
+import { mensajeError } from '../errores-api';
 
 const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
   nuevo: { texto: 'Nuevo', clase: 'badge badge-aviso' },
@@ -19,7 +19,7 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
 
 @Component({
     selector: 'sc-panel-pedidos',
-    imports: [FormsModule, PreferenciasAvisosComponent, IconoComponent],
+    imports: [FormsModule, IconoComponent],
     template: `
     <div class="topbar">
       <h1>Pedidos de la tienda</h1>
@@ -35,7 +35,6 @@ const ESTADOS: Record<EstadoPedidoTienda, { texto: string; clase: string }> = {
     </div>
     @if (error) { <p class="error">{{ error }}</p> }
     @if (mensaje) { <p class="ok">{{ mensaje }}</p> }
-    <sc-preferencias-avisos />
 
     @if (detalle; as d) {
       <section class="panel pad detalle-pedido">
@@ -455,7 +454,7 @@ export class PanelPedidosComponent implements OnInit {
       },
       error: (e) => {
         this.trabajando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo resolver el arrepentimiento.';
+        this.error = mensajeError(e, 'No se pudo resolver el arrepentimiento.');
       }
     });
   }
@@ -474,7 +473,7 @@ export class PanelPedidosComponent implements OnInit {
       },
       error: (e) => {
         this.trabajando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo cambiar el pedido.';
+        this.error = mensajeError(e, 'No se pudo cambiar el pedido.');
       }
     });
   }

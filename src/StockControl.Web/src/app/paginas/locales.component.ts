@@ -7,6 +7,7 @@ import { ApiService, LocalDto, PlanPublico } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
+import { mensajeError } from '../errores-api';
 
 const INTERVALO_MS = 3000;
 const MAX_CONSULTAS = 40;
@@ -194,7 +195,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.ocupado = false;
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo iniciar el pago.';
+        this.error = mensajeError(err, 'No se pudo iniciar el pago.');
         this.cargar();
       }
     });
@@ -210,7 +211,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.ocupado = false;
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo iniciar el pago.';
+        this.error = mensajeError(err, 'No se pudo iniciar el pago.');
       }
     });
   }
@@ -230,7 +231,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
                   void this.router.navigateByUrl(destino);
                 },
                 error: (err) =>
-                  (this.error = typeof err.error === 'string' ? err.error : 'No se pudo elegir la caja.')
+                  (this.error = mensajeError(err, 'No se pudo elegir la caja.'))
               });
             } else {
               void this.router.navigateByUrl('/elegir-caja');
@@ -240,7 +241,7 @@ export class LocalesComponent implements OnInit, OnDestroy {
         });
       },
       error: (err) =>
-        (this.error = typeof err.error === 'string' ? err.error : 'No pudiste entrar a ese local.')
+        (this.error = mensajeError(err, 'No pudiste entrar a ese local.'))
     });
   }
 

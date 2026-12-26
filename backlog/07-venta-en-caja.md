@@ -11,7 +11,7 @@ Cobrar: scanner, búsqueda, carrito, medio de pago, descuento, genérico, sector
 
 - [ ] Scanner (el lector escribe + Enter) agrega al carrito del local actual.
 - [ ] Doble clic / tap en el listado agrega; en el carrito saca.
-- [ ] Código inexistente: ofrecer alta solo al **dueño** (el empleado no crea productos).
+- [x] Código inexistente: ofrecer alta solo al **dueño** (el empleado no crea productos). Hecho en la 107.
 - [ ] Producto **genérico**: nombre y precio libres, no mueve stock.
 - [ ] Producto **sector**: pide precio en caja; cantidad 1; no mueve stock.
 - [ ] Descuento % sobre el **margen** (precio − costo), no sobre el precio entero. No aplica a sector ni genéricos.

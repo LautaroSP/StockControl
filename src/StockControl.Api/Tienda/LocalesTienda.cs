@@ -25,7 +25,10 @@ public static class LocalesTienda
         sesion.IdLocal = idLocal;
         alcance.FijarLocal(idLocal);
         await alcance.Aplicar(db.Database.GetDbConnection(), sesion);
-        return await db.Locales.AsNoTracking().FirstOrDefaultAsync(l => l.IdLocal == idLocal);
+        var local = await db.Locales.AsNoTracking().FirstOrDefaultAsync(l => l.IdLocal == idLocal);
+        if (local is { EsDemo: true } && !ServicioDemo.EstaViva(local, DateTimeOffset.UtcNow))
+            return null;
+        return local;
     }
 
     public static async Task<bool> AliasTomado(AppDbContext db, string alias, int idActual)

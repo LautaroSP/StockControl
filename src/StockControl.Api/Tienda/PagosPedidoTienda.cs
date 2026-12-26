@@ -56,6 +56,8 @@ public static class PagosPedidoTienda
         await ReservasTienda.Bloquear(db, idLocal);
         var pedido = await db.PedidosTienda.Include(p => p.Lineas).FirstOrDefaultAsync(p => p.Id == idPedido);
         if (pedido == null) return;
+        if (pedido.Estado == ServicioPedidosTienda.Cancelado && pedido.EstadoPago == ServicioPagoPedidoTienda.Pendiente)
+            return;
 
         var resultado = ServicioPagoPedidoTienda.Aplicar(pedido, pago, cuenta.IdUsuarioMp, DateTimeOffset.UtcNow);
         if (resultado == ResultadoPagoTienda.Acreditado)
@@ -73,6 +75,55 @@ public static class PagosPedidoTienda
             await tx.CommitAsync();
             log.LogWarning("Pago {IdPago} del pedido {IdPedido} devuelto: el pedido estaba cancelado o ya pagado", pago.Id, pedido.Id);
         }
+    }
+
+    /// <summary>Si el webhook no llegó, busca en MP el pago aprobado de ese pedido y lo acredita.</summary>
+    public static async Task ConciliarPedido(
+        AppDbContext db, SesionActual sesion, ClienteMercadoPagoLocal mp, IDataProtector protector, IConfiguration config,
+        ColaPush cola, ILogger log, PedidoTienda pedido)
+    {
+        if (!ServicioPagoPedidoTienda.HayQueConsultarPago(pedido)) return;
+        var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(c => c.IdLocal == pedido.IdLocal && c.App == AppMercadoPago.Mostrador);
+        if (cuenta == null) return;
+        var token = await CobrosMercadoPagoApp.TokenVigente(db, mp, protector, config, cuenta);
+        var idPago = await mp.BuscarPagoAprobado(token, ServicioPagoPedidoTienda.Referencia(pedido.Id));
+        if (idPago == null) return;
+        await AplicarAviso(db, sesion, mp, protector, config, cola, log, pedido.IdLocal, idPago);
+    }
+
+    /// <summary>Aviso de pago sin ?tienda=: prueba los locales que tienen un pedido MP sin acreditar.</summary>
+    public static async Task<bool> AplicarAvisoSinLocal(
+        AppDbContext db, SesionActual sesion, ClienteMercadoPagoLocal mp, IDataProtector protector, IConfiguration config,
+        ColaPush cola, ILogger log, string idPago)
+    {
+        var desde = DateTimeOffset.UtcNow.AddDays(-3);
+        var locales = await db.PedidosTienda.IgnoreQueryFilters()
+            .Where(p => p.MedioPago == ServicioPagoPedidoTienda.MercadoPago
+                && p.EstadoPago == ServicioPagoPedidoTienda.Pendiente
+                && p.Creado > desde)
+            .Select(p => p.IdLocal)
+            .Distinct()
+            .ToListAsync();
+        foreach (var idLocal in locales)
+        {
+            var cuenta = await db.CuentasMercadoPago.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(c => c.IdLocal == idLocal && c.App == AppMercadoPago.Mostrador);
+            if (cuenta == null) continue;
+            try
+            {
+                var token = await CobrosMercadoPagoApp.TokenVigente(db, mp, protector, config, cuenta);
+                var pago = await mp.ObtenerPago(token, idPago);
+                if (pago.Id != idPago || ServicioPagoPedidoTienda.IdDeReferencia(pago.Referencia) == null) continue;
+                await AplicarAviso(db, sesion, mp, protector, config, cola, log, idLocal, idPago);
+                return true;
+            }
+            catch (HttpRequestException)
+            {
+                // El pago no es de esa cuenta.
+            }
+        }
+        return false;
     }
 
     /// <summary>Fuera de la transacción del pedido: si se renueva, el token nuevo no se pierde con un rollback.</summary>

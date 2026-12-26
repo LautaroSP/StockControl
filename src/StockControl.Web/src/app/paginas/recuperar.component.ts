@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
 import { PiePublicoComponent } from '../pie-publico.component';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-recuperar',
@@ -27,6 +28,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
             <label class="field">Contraseña nueva (mínimo 8)
               <input class="wide" type="password" name="clave" minlength="8" autocomplete="new-password" [(ngModel)]="clave" />
             </label>
+            @if (erroresCampo['clave']) { <p class="error error-campo">{{ erroresCampo['clave'] }}</p> }
             <label class="field">Repetila
               <input class="wide" type="password" name="clave2" autocomplete="new-password" [(ngModel)]="clave2" />
             </label>
@@ -43,6 +45,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
               <label class="field">Mail o usuario
                 <input class="wide" type="text" name="identificador" maxlength="200" autocomplete="username" [(ngModel)]="identificador" />
               </label>
+              @if (erroresCampo['identificador']) { <p class="error error-campo">{{ erroresCampo['identificador'] }}</p> }
               @if (error) { <p class="error">{{ error }}</p> }
               <button class="btn btn-primary wide" type="submit" [disabled]="enviando">{{ enviando ? 'Enviando...' : 'Mandame el link' }}</button>
             </form>
@@ -61,6 +64,7 @@ export class RecuperarComponent implements OnInit {
   clave2 = '';
   aviso = '';
   error = '';
+  erroresCampo: Record<string, string> = {};
   enviando = false;
   cambiada = false;
 
@@ -81,6 +85,7 @@ export class RecuperarComponent implements OnInit {
     }
     this.enviando = true;
     this.error = '';
+    this.erroresCampo = {};
     this.api.recuperarClave(this.identificador.trim()).subscribe({
       next: (r) => {
         this.enviando = false;
@@ -88,9 +93,10 @@ export class RecuperarComponent implements OnInit {
       },
       error: (e) => {
         this.enviando = false;
+        this.erroresCampo = mapaErrores(e);
         this.error = e.status === 429
           ? 'Demasiados pedidos. Probá de nuevo en unos minutos.'
-          : typeof e.error === 'string' ? e.error : 'No se pudo mandar el pedido.';
+          : errorRestante(e, 'No se pudo mandar el pedido.', ['identificador']);
       }
     });
   }
@@ -106,6 +112,7 @@ export class RecuperarComponent implements OnInit {
     }
     this.enviando = true;
     this.error = '';
+    this.erroresCampo = {};
     this.api.nuevaClave(this.token, this.clave).subscribe({
       next: () => {
         this.enviando = false;
@@ -113,9 +120,10 @@ export class RecuperarComponent implements OnInit {
       },
       error: (e) => {
         this.enviando = false;
+        this.erroresCampo = mapaErrores(e);
         this.error = e.status === 429
           ? 'Demasiados intentos. Probá de nuevo en unos minutos.'
-          : typeof e.error === 'string' ? e.error : 'No se pudo cambiar la contraseña.';
+          : errorRestante(e, 'No se pudo cambiar la contraseña.', ['clave']);
       }
     });
   }

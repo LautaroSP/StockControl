@@ -6,6 +6,7 @@ import { ApiService, PlanPublico, TEXTO_GESTION_POR_DEFECTO } from '../servicios
 import { montarCaptcha } from '../servicios/turnstile';
 import { TemaService } from '../servicios/tema.service';
 import { TemaComponent } from '../tema.component';
+import { mensajeError } from '../errores-api';
 
 const PANTALLAS = [
   'El carrito',
@@ -567,7 +568,7 @@ export class LandingComponent implements OnInit, OnDestroy {
         this.aviso = '';
         this.error = e.status === 429
           ? 'Demasiados envíos. Probá de nuevo en unos minutos.'
-          : typeof e.error === 'string' ? e.error : 'No se pudo enviar el mensaje.';
+          : mensajeError(e, 'No se pudo enviar el mensaje.');
       }
     });
   }

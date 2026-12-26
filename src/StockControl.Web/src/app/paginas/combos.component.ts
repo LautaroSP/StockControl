@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ComboDto, ComboPedidoDto, ProductoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 interface LineaForm {
   idProducto: number;
@@ -61,10 +62,14 @@ interface LineaForm {
         <h2>{{ editando ? 'Editar combo' : 'Nuevo combo' }}</h2>
         <div class="combo-campos">
           <label class="field">Nombre <input class="wide" type="text" maxlength="60" [(ngModel)]="form.nombre" placeholder="2 Coca + Fernet" /></label>
+          @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
           <label class="field">Precio de todo el combo <input class="wide" type="number" min="0.01" step="0.01" [(ngModel)]="form.precioTotal" /></label>
+          @if (erroresCampo['precioTotal']) { <p class="error error-campo">{{ erroresCampo['precioTotal'] }}</p> }
           <label class="field">Desde <input class="wide" type="date" [(ngModel)]="form.fechaDesde" /></label>
+          @if (erroresCampo['fechaDesde']) { <p class="error error-campo">{{ erroresCampo['fechaDesde'] }}</p> }
           @if (!form.sinFin) {
             <label class="field">Hasta <input class="wide" type="date" [(ngModel)]="form.fechaHasta" /></label>
+            @if (erroresCampo['fechaHasta']) { <p class="error error-campo">{{ erroresCampo['fechaHasta'] }}</p> }
           }
         </div>
         <label class="check" style="margin-top:8px">
@@ -128,6 +133,7 @@ interface LineaForm {
 export class CombosComponent implements OnInit {
   combos: ComboDto[] = [];
   error = '';
+  erroresCampo: Record<string, string> = {};
   form: ComboPedidoDto | null = null;
   lineas: LineaForm[] = [];
   editando: number | null = null;
@@ -197,6 +203,8 @@ export class CombosComponent implements OnInit {
       lineas: this.lineas.map((l) => ({ idProducto: l.idProducto, cantidad: Number(l.cantidad) }))
     };
     this.guardando = true;
+    this.erroresCampo = {};
+    this.error = '';
     const pedido = this.editando ? this.api.editarCombo(this.editando, datos) : this.api.crearCombo(datos);
     pedido.subscribe({
       next: () => {
@@ -206,7 +214,8 @@ export class CombosComponent implements OnInit {
       },
       error: (e) => {
         this.guardando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo guardar el combo.';
+        this.erroresCampo = mapaErrores(e);
+        this.error = errorRestante(e, 'No se pudo guardar el combo.', ['nombre', 'precioTotal', 'fechaDesde', 'fechaHasta', 'lineas']);
       }
     });
   }

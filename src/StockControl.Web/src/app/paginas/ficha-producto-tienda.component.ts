@@ -277,6 +277,7 @@ export class FichaProductoTiendaComponent implements OnInit, OnDestroy {
       next: (t) => {
         this.tienda = t;
         this.medicion.configurar(t.metaPixelId, t.googleAnalyticsId);
+        if (t.demo) this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
         this.leerCarrito();
         this.actualizarMeta();
       },

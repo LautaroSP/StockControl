@@ -13,6 +13,7 @@ import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { DetalleVentaComponent } from './detalle-venta.component';
 import { TicketComponent } from './ticket.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-informes',
@@ -340,7 +341,7 @@ export class InformesComponent implements OnInit {
         this.cargarVentas();
         this.cargarPendientes();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo anular.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo anular.'))
     });
   }
 
@@ -516,7 +517,7 @@ export class InformesComponent implements OnInit {
       },
       error: (err) => {
         this.cerrandoCaja = false;
-        this.errorCierre = typeof err.error === 'string' ? err.error : 'No se pudo cerrar la caja.';
+        this.errorCierre = mensajeError(err, 'No se pudo cerrar la caja.');
       }
     });
   }

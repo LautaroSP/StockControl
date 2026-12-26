@@ -41,6 +41,11 @@ public class EnviadorPush(
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         scope.ServiceProvider.GetRequiredService<AlcanceDatos>().AbrirTodo();
+        var demo = await db.Locales.IgnoreQueryFilters()
+            .Where(l => l.IdLocal == mensaje.IdLocal)
+            .Select(l => l.EsDemo)
+            .FirstOrDefaultAsync(cancelar);
+        if (demo) return;
         var suscripciones = await db.SuscripcionesPush.IgnoreQueryFilters()
             .Where(s => s.IdLocal == mensaje.IdLocal && mensaje.IdsUsuario.Contains(s.IdUsuario))
             .ToListAsync(cancelar);

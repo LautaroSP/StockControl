@@ -34,11 +34,6 @@ public static class ServicioCobro
 
         foreach (var item in pedido.Items)
         {
-            if (item.Cantidad == 0)
-                throw new ErrorNegocio("La cantidad tiene que ser distinta de 0.");
-            if (item.Cantidad < 0 && !pedido.PermitirCantidadesNegativas)
-                throw new ErrorNegocio("No se permiten cantidades negativas en el carrito.");
-
             var esGenerico = item.Codigo.StartsWith("GENERIC-", StringComparison.OrdinalIgnoreCase);
             Producto? producto = null;
             if (!esGenerico)
@@ -47,6 +42,12 @@ public static class ServicioCobro
                 if (producto == null)
                     throw new ErrorNegocio($"El producto {item.Nombre} no existe.");
             }
+
+            item.Cantidad = CantidadDeSector(item, producto);
+            if (item.Cantidad == 0)
+                throw new ErrorNegocio("La cantidad tiene que ser distinta de 0.");
+            if (item.Cantidad < 0 && !pedido.PermitirCantidadesNegativas)
+                throw new ErrorNegocio("No se permiten cantidades negativas en el carrito.");
 
             var talle = TalleDe(item, producto);
             var precioLibre = producto == null || producto.ProductoSector || producto.EsGenerico || item.PorKilo;
@@ -167,5 +168,13 @@ public static class ServicioCobro
         if (producto.Cantidad < 0)
             producto.Cantidad = 0;
         return faltante;
+    }
+
+    /// <summary>Sector sin venta por kilo real: siempre 1, o −1 si vino una devolución.</summary>
+    public static decimal CantidadDeSector(ItemCarrito item, Producto? producto)
+    {
+        if (producto is not { ProductoSector: true }) return item.Cantidad;
+        if (item.PorKilo && Balanza.EnListado(producto.PrecioPorKilo)) return item.Cantidad;
+        return item.Cantidad < 0 ? -1 : 1;
     }
 }

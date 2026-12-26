@@ -1676,6 +1676,11 @@ namespace StockControl.Api.Datos.Migraciones
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<bool>("EsDemo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<decimal?>("EnvioMinimo")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)");
@@ -1737,6 +1742,13 @@ namespace StockControl.Api.Datos.Migraciones
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("IpDemo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
                         .HasDefaultValue("");
 
                     b.Property<decimal?>("Latitud")
@@ -1834,6 +1846,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.Property<DateTimeOffset?>("Vence")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("VenceDemo")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("VersionTerminosTienda")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1861,6 +1876,9 @@ namespace StockControl.Api.Datos.Migraciones
                     b.HasIndex("IdSuscripcionMp")
                         .IsUnique()
                         .HasFilter("\"IdSuscripcionMp\" IS NOT NULL");
+
+                    b.HasIndex("EsDemo", "VenceDemo")
+                        .HasFilter("\"EsDemo\"");
 
                     b.ToTable("Locales", (string)null);
                 });

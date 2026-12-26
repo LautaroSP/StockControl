@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ApiService, MetodoPagoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-medios-pago',
@@ -120,6 +121,6 @@ export class MediosPagoComponent implements OnInit {
   }
 
   private mensaje(error: { error?: unknown }): string {
-    return typeof error.error === 'string' ? error.error : 'No se pudo guardar el medio.';
+    return mensajeError(error, 'No se pudo guardar el medio.');
   }
 }

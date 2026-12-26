@@ -47,6 +47,102 @@ public class ServicioCobroTests
     }
 
     [Fact]
+    public void Sector_con_cantidad_distinta_de_1_queda_en_1()
+    {
+        var prod = Comun();
+        prod.ProductoSector = true;
+        prod.Codigo = "SEC-1";
+        var r = ServicioCobro.Cobrar(new PedidoCobro
+        {
+            ProductosDelLocal = [prod],
+            Items = [new ItemCarrito { IdProducto = 1, Codigo = "SEC-1", Nombre = "Fiambre", Cantidad = 3, PrecioUnitario = 800 }],
+            MetodoPago = "Efectivo"
+        });
+        Assert.Equal(1, r.Lineas[0].Cantidad);
+        Assert.Equal(800, r.Total);
+        Assert.Equal(10, prod.Cantidad);
+    }
+
+    [Fact]
+    public void Sector_por_kilo_conserva_el_peso()
+    {
+        var prod = Comun();
+        prod.ProductoSector = true;
+        prod.Codigo = "SEC-1";
+        prod.PrecioPorKilo = 3500;
+        var r = ServicioCobro.Cobrar(new PedidoCobro
+        {
+            ProductosDelLocal = [prod],
+            Items =
+            [
+                new ItemCarrito
+                {
+                    IdProducto = 1,
+                    Codigo = "SEC-1",
+                    Nombre = "Fiambre",
+                    Cantidad = 0.350m,
+                    PrecioUnitario = 3500,
+                    PorKilo = true
+                }
+            ],
+            MetodoPago = "Efectivo"
+        });
+        Assert.Equal(0.350m, r.Lineas[0].Cantidad);
+        Assert.Equal(1225m, r.Total);
+        Assert.Equal(10, prod.Cantidad);
+    }
+
+    [Fact]
+    public void Sector_con_PorKilo_sin_precio_por_kilo_queda_en_1()
+    {
+        var prod = Comun();
+        prod.ProductoSector = true;
+        prod.Codigo = "SEC-1";
+        var r = ServicioCobro.Cobrar(new PedidoCobro
+        {
+            ProductosDelLocal = [prod],
+            Items =
+            [
+                new ItemCarrito
+                {
+                    IdProducto = 1,
+                    Codigo = "SEC-1",
+                    Nombre = "Fiambre",
+                    Cantidad = 0.350m,
+                    PrecioUnitario = 800,
+                    PorKilo = true
+                }
+            ],
+            MetodoPago = "Efectivo"
+        });
+        Assert.Equal(1, r.Lineas[0].Cantidad);
+        Assert.Equal(800, r.Total);
+    }
+
+    [Fact]
+    public void Dos_lineas_del_mismo_sector_se_cobran_aparte()
+    {
+        var prod = Comun();
+        prod.ProductoSector = true;
+        prod.Codigo = "SEC-1";
+        var r = ServicioCobro.Cobrar(new PedidoCobro
+        {
+            ProductosDelLocal = [prod],
+            Items =
+            [
+                new ItemCarrito { IdProducto = 1, Codigo = "SEC-1", Nombre = "Fiambre", Cantidad = 1, PrecioUnitario = 800 },
+                new ItemCarrito { IdProducto = 1, Codigo = "SEC-1", Nombre = "Fiambre", Cantidad = 1, PrecioUnitario = 500 }
+            ],
+            MetodoPago = "Efectivo"
+        });
+        Assert.Equal(2, r.Lineas.Count);
+        Assert.Equal(1, r.Lineas[0].Cantidad);
+        Assert.Equal(1, r.Lineas[1].Cantidad);
+        Assert.Equal(1300, r.Total);
+        Assert.Equal(10, prod.Cantidad);
+    }
+
+    [Fact]
     public void Por_kilo_usa_el_precio_cargado_y_descuenta_stock_del_comun()
     {
         var prod = Comun(precio: 1500, costo: 1000);

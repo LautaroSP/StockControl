@@ -214,6 +214,7 @@ button, input, select { font-family: inherit; }
 .topbar h1 { margin: 0; font-size: 22px; font-weight: 650; }
 .meta { color: var(--ink-soft); font-size: 13px; }
 .error { color: var(--danger); font-size: 13px; }
+.field + .error, .error-campo { margin: 2px 0 8px; }
 
 .dialogo-fondo {
   position: fixed;
@@ -357,6 +358,14 @@ table.data tr.clickable { cursor: pointer; }
   padding: 6px 2px 6px 6px;
   text-align: right;
 }
+.cart .cant-fija {
+  display: inline-block;
+  width: 76px;
+  max-width: 100%;
+  padding: 6px 2px 6px 6px;
+  text-align: right;
+  color: var(--ink);
+}
 .cart input.precio {
   display: block;
   width: 100%;
@@ -447,6 +456,15 @@ table.data tr.clickable { cursor: pointer; }
 .badge-aviso { background: var(--low); color: var(--warn); }
 .badge-vencido { background: var(--low); color: var(--danger); }
 
+.aviso-demo {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--forest-mid);
+  background: var(--low);
+  color: var(--ink);
+}
+.aviso-demo .btn { margin-left: 8px; }
 .aviso-abono {
   margin-bottom: 12px;
   padding: 10px 14px;
@@ -536,9 +554,12 @@ table.data tr.clickable { cursor: pointer; }
 .ticket-pendiente { font-weight: 700; }
 .ticket-pie { margin-top: 8px; text-align: center; }
 .ticket-legal { margin-top: 6px; font-weight: 700; }
-.ticket-pos58 { width: 58mm; font-size: 11px; page: ticket-pos58; }
-.ticket-pos80 { width: 80mm; font-size: 12px; page: ticket-pos80; }
-.ticket-a4 { width: 180mm; max-width: 100%; font-size: 14px; page: ticket-a4; }
+.ticket-pos58 { width: 58mm; font-size: 11px; }
+.ticket-pos80 { width: 80mm; font-size: 12px; }
+.ticket-a4 { width: 180mm; max-width: 100%; font-size: 14px; }
+html.imprimir-pos58 { page: ticket-pos58; }
+html.imprimir-pos80 { page: ticket-pos80; }
+html.imprimir-a4 { page: ticket-a4; }
 
 @page ticket-pos58 { size: 58mm auto; margin: 2mm; }
 @page ticket-pos80 { size: 80mm auto; margin: 3mm; }
@@ -741,6 +762,8 @@ table.data tr.clickable { cursor: pointer; }
   .menu-btn { display: inline-flex; }
   .nav, .sidebar-foot { display: none; flex-basis: 100%; }
   .sidebar.abierto .nav, .sidebar.abierto .sidebar-foot { display: flex; }
+  .sidebar.abierto { max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
+  body:has(.sidebar.abierto) { overflow: hidden; }
   .sidebar-foot { margin-top: 4px; }
   .caja-grid, .cards, .form-grid, .kpis, .split { grid-template-columns: 1fr; }
   .caja-grid { min-height: 0; }
@@ -1896,6 +1919,12 @@ button.checkout-paso-btn:hover { text-decoration: underline; }
 .imagen-vacia { display: flex; align-items: center; justify-content: center; color: var(--ink-soft); font-size: 13px; }
 @media (max-width: 800px) { .tienda-datos { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
+  .tabla-talles { table-layout: fixed; width: 100%; }
+  .tabla-talles th, .tabla-talles td { padding: 6px 3px; white-space: normal; width: auto; }
+  .tabla-talles th:nth-child(1), .tabla-talles th:nth-child(2) { width: 21%; }
+  .tabla-talles th:nth-child(4) { width: 70px; }
+  .tabla-talles input { width: 100%; min-width: 0; padding-left: 6px; padding-right: 4px; }
+  .tabla-talles .btn { width: 100%; padding-left: 4px; padding-right: 4px; }
   .tienda-productos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .tienda-productos li { padding: 10px; }
 }

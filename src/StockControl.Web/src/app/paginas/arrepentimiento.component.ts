@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
 import { PiePublicoComponent } from '../pie-publico.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-arrepentimiento',
@@ -76,7 +77,7 @@ export class ArrepentimientoComponent implements OnInit {
       },
       error: (err) => {
         this.enviando = false;
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo enviar el pedido.';
+        this.error = mensajeError(err, 'No se pudo enviar el pedido.');
       }
     });
   }

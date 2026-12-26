@@ -5,6 +5,7 @@ import { ApiService, CajaDetalleDto, CajaListaDto, GrupoUnificableDto, VentaDeta
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
 import { DetalleVentaComponent } from './detalle-venta.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-cajas',
@@ -383,7 +384,7 @@ export class CajasComponent implements OnInit {
         this.buscar();
         this.abrir(r.idCierre);
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo unificar.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo unificar.'))
     });
   }
 

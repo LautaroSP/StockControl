@@ -148,9 +148,28 @@ public static class EndpointsPedidosTienda
         });
     }
 
-    private static async Task<IResult> Consultar(string alias, string codigo, AppDbContext db, AlcanceDatos alcance, SesionActual sesion)
+    private static async Task<IResult> Consultar(
+        string alias, string codigo, AppDbContext db, AlcanceDatos alcance, SesionActual sesion,
+        ClienteMercadoPagoLocal mp, IDataProtectionProvider proteccion, IConfiguration config, ColaPush cola, ILoggerFactory logs)
     {
         var (local, pedido) = await PedidoDelCodigo(alias, codigo, db, alcance, sesion);
+        if (local == null || pedido == null) return Results.NotFound();
+        if (ServicioPagoPedidoTienda.HayQueConsultarPago(pedido))
+        {
+            var idPedido = pedido.Id;
+            try
+            {
+                await PagosPedidoTienda.ConciliarPedido(
+                    db, sesion, mp, proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito), config, cola,
+                    logs.CreateLogger("MercadoPago"), pedido);
+                (local, pedido) = await PedidoDelCodigo(alias, codigo, db, alcance, sesion);
+                if (local == null || pedido == null) return Results.NotFound();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or ErrorNegocio or InvalidOperationException or TaskCanceledException)
+            {
+                logs.CreateLogger("MercadoPago").LogWarning(ex, "No se pudo consultar el pago del pedido {IdPedido}", idPedido);
+            }
+        }
         if (local == null || pedido == null) return Results.NotFound();
         return Results.Ok(new
         {

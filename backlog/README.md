@@ -70,6 +70,12 @@ Se paga **$ 14.999 / mes por local** (Argentina). El dueño **no** da de alta lo
 | 33 | [Guardar ticket sin vender](33-ticket-sin-venta.md) | empleado, dueño — guardar el carrito y recargarlo si el cliente vuelve |
 | 34 | [Configurar ofertas](34-ofertas.md) | dueño — descuento por producto con fecha, o llevás N y pagás M; la caja lo aplica sola |
 | 35 | [Cuentas pendientes](35-cuentas-pendientes.md) | empleado, dueño — el cliente se lleva la mercadería y paga después; la ganancia entra al cobrar |
+| 102 | [Caja y producto: sector con cantidad 1](102-sector-cantidad-uno.md) | dueño, empleado |
+| 103 | [Caja: precio sin flechitas](103-caja-precio-sin-flechas.md) | empleado, dueño |
+| 104 | [Producto: el error dice qué falta](104-producto-error-claro.md) | dueño |
+| 105 | [Tienda: sección Notificaciones](105-tienda-notificaciones.md) | dueño, socio, empleado con pedidos |
+| 106 | [Caja: imprimir ticket vuelve al default](106-caja-imprimir-vuelve-default.md) | empleado, dueño |
+| 107 | [Caja: código que no existe, nuevo o genérico](107-caja-codigo-inexistente.md) | empleado, dueño, socio |
 
 \*El empleado ve lo necesario para operar (ventas del día / reimprimir). No borra ventas ni ve costo.
 

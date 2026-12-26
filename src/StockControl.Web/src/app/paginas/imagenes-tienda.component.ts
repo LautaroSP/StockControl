@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ImagenProductoDto, ProductoDto, PropuestaImagenDto } from '../servicios/api.service';
+import { mensajeError } from '../errores-api';
 
 const MAXIMO_BYTES_ORIGINAL = 20 * 1024 * 1024;
 const ANCHO_MAXIMO = 250;
@@ -212,7 +213,7 @@ export class ImagenesTiendaComponent implements OnInit {
   private fallar(error: { error?: unknown }, defecto: string): void {
     this.trabajando = false;
     this.mensaje = '';
-    this.error = typeof error.error === 'string' ? error.error : defecto;
+    this.error = mensajeError(error, defecto);
   }
 
   private cargarLista(): void {

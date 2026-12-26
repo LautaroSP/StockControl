@@ -66,7 +66,7 @@ public static class EndpointsBannerTienda
     {
         var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
         if (local?.BannerTienda == null) return Results.NotFound();
-        var ruta = almacen.RutaPropia(local.IdLocal, local.BannerTienda);
+        var ruta = local.EsDemo ? almacen.RutaDemo(local.BannerTienda) : almacen.RutaPropia(local.IdLocal, local.BannerTienda);
         if (ruta == null) return Results.NotFound();
         http.Response.Headers.CacheControl = "public, max-age=86400";
         return Results.File(ruta, ServicioImagenesTienda.WebP);

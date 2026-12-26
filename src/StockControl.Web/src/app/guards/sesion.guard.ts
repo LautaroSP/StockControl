@@ -78,6 +78,21 @@ export const tiendaGuard: CanActivateFn = () => {
   return true;
 };
 
+export const pedidosGuard: CanActivateFn = async () => {
+  const sesion = inject(SesionService);
+  const api = inject(ApiService);
+  const router = inject(Router);
+  if (!sesion.hayToken()) return router.parseUrl('/login');
+  if (!sesion.idLocal()) return router.parseUrl('/locales');
+  if (sesion.puedeConfigurarLocal()) return true;
+  try {
+    const r = await firstValueFrom(api.contadorAvisos());
+    return r.puedeVerPedidos ? true : router.parseUrl('/caja');
+  } catch {
+    return router.parseUrl('/caja');
+  }
+};
+
 export const proveedoresGuard: CanActivateFn = () => {
   const sesion = inject(SesionService);
   const router = inject(Router);

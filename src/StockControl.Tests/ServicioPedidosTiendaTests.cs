@@ -247,4 +247,17 @@ public class ServicioPedidosTiendaTests
 
         Assert.False(enTienda.HayStock);
     }
+
+    [Fact]
+    public void Con_stock_rigido_no_reabre_si_ya_no_alcanza()
+    {
+        var producto = Producto(stock: 2);
+        var pedido = Crear([producto], [new(1, 2)], rigido: true).Pedido;
+
+        Assert.True(ServicioPedidosTienda.PuedeVolverAReservar(pedido, [producto], SinReservas, null, stockRigido: true));
+        Assert.False(ServicioPedidosTienda.PuedeVolverAReservar(
+            pedido, [producto], new Dictionary<int, decimal> { [1] = 1 }, null, stockRigido: true));
+        Assert.True(ServicioPedidosTienda.PuedeVolverAReservar(
+            pedido, [producto], new Dictionary<int, decimal> { [1] = 1 }, null, stockRigido: false));
+    }
 }

@@ -32,7 +32,7 @@ public class JwtServicio
         return clave;
     }
 
-    public string Emitir(Usuario usuario, int? idLocal, int? nroCaja = null)
+    public string Emitir(Usuario usuario, int? idLocal, int? nroCaja = null, DateTime? expires = null, bool demo = false)
     {
         var claims = new List<Claim>
         {
@@ -46,13 +46,17 @@ public class JwtServicio
             claims.Add(new Claim("localId", idLocal.Value.ToString()));
         if (nroCaja.HasValue)
             claims.Add(new Claim("nroCaja", nroCaja.Value.ToString()));
+        if (demo)
+            claims.Add(new Claim("demo", "1"));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_clave));
         var token = new JwtSecurityToken(
             issuer: _emisor,
             audience: _audiencia,
             claims: claims,
-            expires: DateTime.UtcNow.AddHours(12),
+            expires: expires is DateTime vence
+                ? DateTime.SpecifyKind(vence, DateTimeKind.Utc)
+                : DateTime.UtcNow.AddHours(12),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);
     }

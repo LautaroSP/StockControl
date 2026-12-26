@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, CartelesDto, ProductoDto, TamanoCartel } from '../servicios/api.service';
+import { mensajeError } from '../errores-api';
 
 const POR_HOJA: Record<TamanoCartel, number> = { grande: 6, chico: 30 };
 
@@ -143,7 +144,7 @@ export class CartelesComponent implements OnInit {
       },
       error: (e) => {
         this.generando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudieron generar los carteles.';
+        this.error = mensajeError(e, 'No se pudieron generar los carteles.');
       }
     });
   }

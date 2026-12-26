@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { SesionService } from '../servicios/sesion.service';
 import { TemaComponent } from '../tema.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-aceptar-terminos',
@@ -50,7 +51,7 @@ export class AceptarTerminosComponent {
       },
       error: (err) => {
         this.cargando = false;
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo guardar la aceptación.';
+        this.error = mensajeError(err, 'No se pudo guardar la aceptación.');
       }
     });
   }

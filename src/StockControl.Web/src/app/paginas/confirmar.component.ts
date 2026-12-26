@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-confirmar',
@@ -48,7 +49,7 @@ export class ConfirmarComponent implements OnInit {
     this.api.confirmarCorreo(token).subscribe({
       next: () => { this.listo = true; },
       error: (e) => {
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo confirmar el mail.';
+        this.error = mensajeError(e, 'No se pudo confirmar el mail.');
       }
     });
   }

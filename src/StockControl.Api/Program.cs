@@ -11,11 +11,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using StockControl.Api;
 using StockControl.Api.Auth;
 using StockControl.Api.Avisos;
 using StockControl.Api.Contratos;
 using StockControl.Api.Fiscal;
 using StockControl.Api.Datos;
+using StockControl.Api.Demo;
 using StockControl.Api.Importacion;
 using StockControl.Api.Pagos;
 using StockControl.Api.Tienda;
@@ -103,8 +105,10 @@ builder.Services.AddSingleton<ClienteWsfe>();
 builder.Services.AddSingleton<IClienteArca>(sp => sp.GetRequiredService<ClienteWsfe>());
 builder.Services.AddHostedService<EnviadorPush>();
 builder.Services.AddHostedService<VencedorPedidosTienda>();
+builder.Services.AddHostedService<ConciliadorPedidosTienda>();
 builder.Services.AddHostedService<ActualizadorDebitos>();
 builder.Services.AddHostedService<ConciliadorAbonos>();
+builder.Services.AddHostedService<StockControl.Api.Demo.LimpiadorDemo>();
 builder.Services.AddSingleton(new AlmacenImagenes(
     builder.Configuration["Imagenes:Ruta"] ?? Path.Combine(builder.Environment.ContentRootPath, "datos", "imagenes")));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -127,6 +131,12 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (ctx, _) =>
+    {
+        ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        if (ctx.HttpContext.Request.Path.StartsWithSegments("/demo"))
+            await ctx.HttpContext.Response.WriteAsync("Intentá más tarde.");
+    };
     o.AddPolicy("api", ctx => ctx.User.FindFirst("sub")?.Value is string usuario
         ? RateLimitPartition.GetFixedWindowLimiter("u:" + usuario,
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
@@ -162,6 +172,9 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("nominatim", _ => RateLimitPartition.GetFixedWindowLimiter(
         "nominatim",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 1, Window = TimeSpan.FromSeconds(1), QueueLimit = 0 }));
+    o.AddPolicy("demo", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
 });
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -230,6 +243,19 @@ if (app.Environment.IsDevelopment())
         await SemillaDesarrollo.Ejecutar(db, claveSeed);
     await AsegurarTelefonoVentas(db, builder.Configuration["Ventas:WhatsApp"]);
     await AsegurarEmailVentas(db);
+    var almacenDemo = app.Services.GetRequiredService<AlmacenImagenes>();
+    var origenDemo = Path.Combine(builder.Environment.ContentRootPath, "datos", "imagenes-demo");
+    if (!Directory.Exists(origenDemo))
+        origenDemo = Path.Combine(AppContext.BaseDirectory, "datos", "imagenes-demo");
+    if (Directory.Exists(origenDemo))
+    {
+        Directory.CreateDirectory(almacenDemo.CarpetaDemoAbsoluta);
+        foreach (var archivo in Directory.GetFiles(origenDemo, "*.webp"))
+        {
+            var destino = Path.Combine(almacenDemo.CarpetaDemoAbsoluta, Path.GetFileName(archivo));
+            if (!File.Exists(destino)) File.Copy(archivo, destino);
+        }
+    }
 }
 
 if (!app.Environment.IsDevelopment())
@@ -269,6 +295,7 @@ if (!app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<MiddlewareSesion>();
+app.UseMiddleware<StockControl.Api.Demo.RechazoDemo>();
 app.Use(async (ctx, siguiente) =>
 {
     if (ctx.Request.Path.StartsWithSegments("/admin"))
@@ -300,6 +327,8 @@ app.Use(async (ctx, next) =>
 
 const int maxPagina = 100;
 const string ErrorMercadoPago = "No se pudo iniciar el pago. Probá de nuevo o contactá a ventas.";
+
+app.MapDemo();
 
 app.MapPost("/auth/login", async (LoginPedido pedido, AppDbContext db, PasswordHasher<Usuario> hasher, JwtServicio jwt) =>
 {
@@ -890,6 +919,10 @@ app.MapPost("/mercadopago/webhook", async (HttpRequest req, AppDbContext db, Alc
                 config, cola, log, idLocalTienda, id);
             return Results.Ok();
         }
+        if (tipo == "payment"
+            && await PagosPedidoTienda.AplicarAvisoSinLocal(db, sesion, mpLocal, proteccion.CreateProtector(CobrosMercadoPagoApp.Proposito),
+                config, cola, log, id))
+            return Results.Ok();
         await AvisosMercadoPago.Procesar(tipo, id, db, mp);
         return Results.Ok();
     }
@@ -987,7 +1020,12 @@ app.MapPost("/productos", async (ProductoPedido pedido, AppDbContext db, SesionA
     if (sesion.IdLocal == null) return Results.BadRequest("Elegí un local.");
     if (!Permisos.PuedeCrearProducto(sesion.Rol ?? "")) return Results.Forbid();
     if (string.IsNullOrWhiteSpace(pedido.Codigo) || string.IsNullOrWhiteSpace(pedido.Nombre))
-        return Results.BadRequest("Código y nombre son obligatorios.");
+    {
+        var faltan = new List<ErrorCampo>();
+        if (string.IsNullOrWhiteSpace(pedido.Codigo)) faltan.Add(new ErrorCampo { Campo = "codigo", Mensaje = "Falta el código." });
+        if (string.IsNullOrWhiteSpace(pedido.Nombre)) faltan.Add(new ErrorCampo { Campo = "nombre", Mensaje = "Falta el nombre." });
+        return Results.Json(new { errores = faltan }, statusCode: StatusCodes.Status400BadRequest);
+    }
     if (await db.Productos.AnyAsync(p => p.Codigo == pedido.Codigo))
         return Results.Conflict("Ya existe un producto con ese código.");
     var local = await db.Locales.FirstAsync(l => l.IdLocal == sesion.IdLocal);
@@ -998,7 +1036,7 @@ app.MapPost("/productos", async (ProductoPedido pedido, AppDbContext db, SesionA
         IdLocal = sesion.IdLocal.Value,
         Codigo = pedido.Codigo,
         Nombre = pedido.Nombre,
-        Cantidad = pedido.Cantidad,
+        Cantidad = pedido.ProductoSector ? 0 : pedido.Cantidad,
         Costo = pedido.Costo,
         Precio = PrecioVenta.PrecioAlCrear(pedido.Costo, pedido.Precio, pedido.ProductoSector, tieneGrupo, config.FactorGanancia, config.Iva),
         ProductoSector = pedido.ProductoSector,
@@ -1074,8 +1112,12 @@ app.MapPut("/productos/{id:int}", async (int id, ProductoPedido pedido, AppDbCon
     if (!Permisos.PuedeEditarProducto(sesion.Rol ?? "")) return Results.Forbid();
     var p = await db.Productos.Include(x => x.Talles).FirstOrDefaultAsync(x => x.Id == id);
     if (p == null) return Results.NotFound();
+    if (string.IsNullOrWhiteSpace(pedido.Nombre))
+        return Results.Json(new { errores = new[] { new ErrorCampo { Campo = "nombre", Mensaje = "Falta el nombre." } } }, statusCode: StatusCodes.Status400BadRequest);
     p.Nombre = pedido.Nombre;
-    if (!pedido.EsIndumentaria)
+    if (pedido.ProductoSector)
+        p.Cantidad = 0;
+    else if (!pedido.EsIndumentaria)
         p.Cantidad = pedido.Cantidad;
     p.EsIndumentaria = pedido.EsIndumentaria;
     p.TipoTalle = pedido.EsIndumentaria ? pedido.TipoTalle : "";
@@ -1413,6 +1455,7 @@ app.MapPost("/productos/{id:int}/stock", async (int id, StockPedido pedido, AppD
     if (pedido.Cantidad <= 0) return Results.BadRequest("La cantidad tiene que ser mayor a 0.");
     var p = await db.Productos.Include(x => x.Talles).FirstOrDefaultAsync(x => x.Id == id);
     if (p == null) return Results.NotFound();
+    if (p.ProductoSector) return Results.BadRequest("Un producto sector no tiene stock.");
     if (p.EsIndumentaria)
     {
         var talle = ServicioTalles.Buscar(p, pedido.IdTalleProducto);
@@ -2149,7 +2192,7 @@ app.MapPut("/productos/destacados", async (DestacarProductosPedido pedido, AppDb
     return Results.Ok(new { actualizados = productos.Count });
 }).RequireAuthorization().RequireRateLimiting("api");
 
-app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos alcance, SesionActual sesion) =>
+app.MapGet("/tienda/{alias}", async (string alias, HttpContext http, AppDbContext db, AlcanceDatos alcance, SesionActual sesion) =>
 {
     var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
     var ahoraVista = DateTimeOffset.UtcNow;
@@ -2157,6 +2200,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
     var tieneCuit = ConfiguracionFiscal.TieneCuit(fiscal);
     var vista = local == null ? null : ServicioTienda.Vista(local, ahoraVista, await ConsultaGestionTienda.Vencida(db, local.IdLocal, ahoraVista), tieneCuit);
     if (local == null || vista == null) return Results.NotFound();
+    if (local.EsDemo) http.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
     var catalogo = vista == ServicioTienda.VistaCatalogo;
     var mapa = catalogo && ServicioTienda.MuestraMapa(local);
     sesion.IdLocal = local.IdLocal;
@@ -2177,6 +2221,7 @@ app.MapGet("/tienda/{alias}", async (string alias, AppDbContext db, AlcanceDatos
     return Results.Ok(new
     {
         alias = local.AliasTienda,
+        demo = local.EsDemo,
         colorMarca = local.ColorMarca,
         colorFondo = local.ColorFondo,
         colorFicha = local.ColorFicha,
@@ -2585,7 +2630,7 @@ app.MapPut("/admin/planes/{id:int}", async (int id, PlanPedido pedido, AppDbCont
         {
             db.CambiosPrecio.Add(cambio);
             await db.SaveChangesAsync();
-            var locales = await db.Locales.IgnoreQueryFilters().Where(l => l.Activo).ToListAsync();
+            var locales = await db.Locales.IgnoreQueryFilters().Where(l => l.Activo && !l.EsDemo).ToListAsync();
             var abonos = await db.Abonos.IgnoreQueryFilters()
                 .Where(a => a.Estado == Abono.Aprobado)
                 .ToListAsync();
@@ -2627,7 +2672,7 @@ app.MapPost("/admin/cortes", async (CortePedido pedido, AppDbContext db, SesionA
         var corte = ServicioCortes.Nuevo(pedido.Inicio, pedido.Fin, pedido.Descripcion, ahora);
         db.CortesServicio.Add(corte);
         await db.SaveChangesAsync();
-        var afectados = ServicioCortes.Afectados(await db.Locales.IgnoreQueryFilters().ToListAsync(), corte.Inicio);
+        var afectados = ServicioCortes.Afectados(await db.Locales.IgnoreQueryFilters().Where(l => !l.EsDemo).ToListAsync(), corte.Inicio);
         foreach (var d in ServicioCortes.Repartir(corte, afectados, ahora))
             db.DescuentosAbono.Add(d);
         await db.SaveChangesAsync();
@@ -2671,7 +2716,7 @@ app.MapGet("/admin/locales", async (AppDbContext db, SesionActual sesion) =>
 {
     if (!Permisos.PuedeAdministrarPlataforma(sesion.Rol ?? "")) return Results.Forbid();
     var ahora = DateTimeOffset.UtcNow;
-    var locales = await db.Locales.AsNoTracking().OrderBy(l => l.Nombre).ToListAsync();
+    var locales = await db.Locales.AsNoTracking().Where(l => !l.EsDemo).OrderBy(l => l.Nombre).ToListAsync();
     var ids = locales.Select(l => l.IdLocal).ToList();
     var vinculos = await db.UsuarioLocales.AsNoTracking().Where(v => ids.Contains(v.IdLocal)).ToListAsync();
     var idsUsuarios = vinculos.Select(v => v.IdUsuario).Distinct().ToList();
@@ -5203,7 +5248,7 @@ static IQueryable<Producto> FiltrarProductos(IQueryable<Producto> consulta, Filt
     if (f.StockBajo == true)
         consulta = consulta.Where(p => !p.ProductoSector && p.Cantidad <= umbral);
     if (!string.IsNullOrWhiteSpace(f.Codigo))
-        consulta = consulta.Where(p => p.Codigo == f.Codigo);
+        consulta = consulta.Where(ServicioTalles.TieneCodigo(f.Codigo));
     else if (Busqueda.Patron(f.Q) is string patron)
         consulta = consulta.Where(p => EF.Functions.ILike(p.Nombre, patron) || EF.Functions.ILike(p.Codigo, patron));
     return consulta;

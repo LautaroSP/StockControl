@@ -49,7 +49,7 @@ public static class EndpointsLogoTienda
     {
         var local = await LocalesTienda.PorAlias(db, alcance, sesion, alias);
         if (local?.LogoTienda == null) return Results.NotFound();
-        var ruta = almacen.RutaPropia(local.IdLocal, local.LogoTienda);
+        var ruta = local.EsDemo ? almacen.RutaDemo(local.LogoTienda) : almacen.RutaPropia(local.IdLocal, local.LogoTienda);
         if (ruta == null) return Results.NotFound();
         http.Response.Headers.CacheControl = "public, max-age=86400";
         return Results.File(ruta, ServicioImagenesTienda.WebP);

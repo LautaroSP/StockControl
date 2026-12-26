@@ -6,6 +6,7 @@ import { ImpresoraTermicaService } from '../servicios/impresora-termica.service'
 import { SesionService } from '../servicios/sesion.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconoComponent } from '../icono.component';
+import { errorRestante, mapaErrores, mensajeError as textoErrorApi } from '../errores-api';
 
 @Component({
     selector: 'sc-configuracion',
@@ -18,6 +19,7 @@ import { IconoComponent } from '../icono.component';
     <section class="panel config-form">
       <h2><sc-icono nombre="locales" /> Datos del local</h2>
       <label class="field">Nombre del local <input class="wide" type="text" [(ngModel)]="form.nombreLocal" /></label>
+      @if (erroresCampo['nombreLocal']) { <p class="error error-campo">{{ erroresCampo['nombreLocal'] }}</p> }
 
       <h2><sc-icono nombre="precios" /> Precios</h2>
       <div class="row">
@@ -47,6 +49,7 @@ import { IconoComponent } from '../icono.component';
       <h2><sc-icono nombre="stock" /> Stock</h2>
       <label class="check"><input type="checkbox" [(ngModel)]="form.stockRigido" /> No permitir vender sin stock suficiente</label>
       <label class="field">Umbral de stock bajo <input class="wide" type="number" min="0" step="1" [(ngModel)]="form.umbralStockBajo" /></label>
+      @if (erroresCampo['umbralStockBajo']) { <p class="error error-campo">{{ erroresCampo['umbralStockBajo'] }}</p> }
 
       <h2><sc-icono nombre="empleados" /> Empleados</h2>
       <label class="check"><input type="checkbox" [(ngModel)]="form.empleadoPuedeModificarPrecios" /> El empleado puede modificar precios de lista</label>
@@ -90,9 +93,47 @@ import { IconoComponent } from '../icono.component';
           <p class="hint">Disponible solo en Google Chrome o Microsoft Edge desde una PC.</p>
         }
       </div>
+      <p class="hint atajo-aviso">
+        ¿Tu impresora no está en la lista?
+        <button class="atajo-link" type="button" (click)="abrirInstructivoAtajo()">Podés optar por esta opción</button>
+      </p>
+      <section class="bloque-impresora atajo-ticket" id="atajo-ticket" [hidden]="!instructivoAtajo">
+        <strong>Imprimir el ticket sin diálogo</strong>
+        <p class="hint">Esto usa la impresora de Windows. Sirve aunque la ticketera esté en USB001. Solo anda en navegadores basados en Chromium: Google Chrome, Microsoft Edge, Brave y Opera. Firefox y Safari no.</p>
+        <ol>
+          <li>Conectá la ticketera e instalala en Windows. Tiene que salir una página de prueba.</li>
+          <li>Dejá esa ticketera como impresora predeterminada de Windows.</li>
+          <li>En Tickets, elegí POS 58 mm o POS 80 mm según el papel y guardá.</li>
+          <li>En Caja, tildá <strong>Imprimir ticket</strong>. Destildá <strong>Imprimir instantáneamente</strong>: esa casilla es para el puerto COM.</li>
+          <li>Elegí el navegador y confirmá la ruta del programa. Si el archivo no está ahí, buscá el <code>.exe</code> en esa PC.</li>
+          <li>Cerrá todas las ventanas de ese navegador. Si queda una abierta, el acceso directo no toma el modo nuevo.</li>
+          <li>Clic derecho en el escritorio → Nuevo → Acceso directo. Pegá el comando de abajo.</li>
+          <li>Poné de nombre <strong>TiendaCaja Caja</strong>.</li>
+          <li>Abrí la caja solo desde ese acceso directo y cobrá una venta de prueba. El ticket tiene que salir solo.</li>
+        </ol>
+        <label class="field">Navegador
+          <select class="wide" [ngModel]="navegadorAtajo" (ngModelChange)="elegirNavegadorAtajo($event)">
+            <option value="chrome">Google Chrome</option>
+            <option value="edge">Microsoft Edge</option>
+            <option value="brave">Brave</option>
+            <option value="opera">Opera</option>
+          </select>
+        </label>
+        <label class="field">Ruta del navegador
+          <input class="wide" type="text" [(ngModel)]="rutaNavegador" />
+        </label>
+        <p class="hint">Comando para el acceso directo:</p>
+        <p class="atajo-comando">{{ comandoAtajo() }}</p>
+        <button class="btn" type="button" (click)="copiarComandoAtajo()">{{ comandoCopiado ? 'Copiado' : 'Copiar comando' }}</button>
+        @if (navegadorAtajo === 'edge') {
+          <p class="hint">Si en Edge sigue apareciendo el diálogo, armá el acceso directo con <code>--kiosk --edge-kiosk-type=fullscreen --kiosk-printing</code> y la misma dirección.</p>
+        }
+        <p class="hint">Si después abrís el navegador normal, vuelve el diálogo. El atajo es solo para la PC de caja. El ticket sale por la impresora predeterminada.</p>
+      </section>
 
       <h2><sc-icono nombre="cajas" /> Cajas</h2>
       <label class="field">Cantidad de cajas/puestos <input class="wide" type="number" min="1" max="50" [(ngModel)]="form.cantidadCajas" /></label>
+      @if (erroresCampo['cantidadCajas']) { <p class="error error-campo">{{ erroresCampo['cantidadCajas'] }}</p> }
       <div class="lector-titulo" style="margin-top:8px">
         <label class="check" style="margin:0"><input type="checkbox" [(ngModel)]="form.permitirCantidadesNegativas" /> Permitir cantidades negativas en el carrito</label>
         <span class="ayuda-wrap">
@@ -204,6 +245,18 @@ import { IconoComponent } from '../icono.component';
     .ayuda-wrap:focus-within .ayuda-texto,
     .ayuda-texto.visible { display: block; }
     .bloque-impresora { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+    .atajo-aviso { margin-top: 8px; }
+    .atajo-link {
+      border: 0; padding: 0; background: none; color: var(--forest-mid);
+      font: inherit; cursor: pointer; text-decoration: underline;
+    }
+    .atajo-ticket { margin-top: 8px; }
+    .atajo-ticket ol { margin: 8px 0 10px 18px; padding: 0; }
+    .atajo-ticket li { margin: 6px 0; }
+    .atajo-comando {
+      margin: 4px 0 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 12px; word-break: break-all;
+    }
   `
 })
 export class ConfiguracionComponent implements OnInit {
@@ -216,6 +269,7 @@ export class ConfiguracionComponent implements OnInit {
   readonly tamanos: TamanoCartel[] = ['grande', 'chico'];
   plantillas: PlantillasCartelDto = { grande: null, chico: null };
   error = '';
+  erroresCampo: Record<string, string> = {};
   usaPreciosDolares = false;
   cotizacionDolar = 0;
   guardandoDolar = false;
@@ -232,6 +286,10 @@ export class ConfiguracionComponent implements OnInit {
   probandoImpresora = false;
   mensajeImpresora = '';
   errorImpresora = '';
+  instructivoAtajo = false;
+  navegadorAtajo: NavegadorAtajo = 'chrome';
+  rutaNavegador = RUTAS_NAVEGADOR.chrome;
+  comandoCopiado = false;
 
   constructor(
     private readonly api: ApiService,
@@ -269,6 +327,7 @@ export class ConfiguracionComponent implements OnInit {
     if (aviso === 'error') this.error = 'No se pudo conectar Mercado Pago.';
     this.cargarMp();
     void this.impresora.verificarPuertoGuardado();
+    this.elegirNavegadorAtajo(navegadorActual());
   }
 
   async elegirPuertoImpresora(): Promise<void> {
@@ -297,6 +356,31 @@ export class ConfiguracionComponent implements OnInit {
     this.errorImpresora = '';
     await this.impresora.olvidarPuerto();
     this.mensajeImpresora = 'Puerto desconectado.';
+  }
+
+  abrirInstructivoAtajo(): void {
+    this.instructivoAtajo = true;
+    setTimeout(() => document.getElementById('atajo-ticket')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
+
+  elegirNavegadorAtajo(navegador: string): void {
+    this.navegadorAtajo = esNavegadorAtajo(navegador) ? navegador : 'chrome';
+    this.rutaNavegador = RUTAS_NAVEGADOR[this.navegadorAtajo];
+    this.comandoCopiado = false;
+  }
+
+  comandoAtajo(): string {
+    const origen = typeof location === 'undefined' ? 'https://tiendacaja.io' : location.origin;
+    return `"${this.rutaNavegador.trim()}" --kiosk-printing ${origen}/caja`;
+  }
+
+  async copiarComandoAtajo(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.comandoAtajo());
+      this.comandoCopiado = true;
+    } catch {
+      this.comandoCopiado = false;
+    }
   }
 
   puestos(): number[] {
@@ -429,6 +513,7 @@ export class ConfiguracionComponent implements OnInit {
     const cambioPrecios = this.form.factorGanancia !== this.original.factorGanancia || this.form.iva !== this.original.iva;
     const recalcular = cambioPrecios && await this.dialogo.confirmar('Cambiaste el factor o el IVA. ¿Querés actualizar los precios de los productos?', 'Sí', 'No');
     const eraPrimera = this.sesion.rol() === 'dueno' && !this.sesion.configuracionGuardada();
+    this.erroresCampo = {};
     this.api.guardarConfiguracionLocal({ ...this.form, recalcularPrecios: recalcular }).subscribe({
       next: (r) => {
         this.original = { factorGanancia: this.form.factorGanancia, iva: this.form.iva };
@@ -440,7 +525,10 @@ export class ConfiguracionComponent implements OnInit {
         }
         this.mensaje = r.recalculados > 0 ? `Configuración guardada. Productos actualizados: ${r.recalculados}.` : 'Configuración guardada.';
       },
-      error: (e) => (this.error = this.mensajeError(e, 'No se pudo guardar la configuración.'))
+      error: (e) => {
+        this.erroresCampo = mapaErrores(e);
+        this.error = errorRestante(e, 'No se pudo guardar la configuración.', ['nombreLocal', 'umbralStockBajo', 'cantidadCajas']);
+      }
     });
   }
 
@@ -465,6 +553,27 @@ export class ConfiguracionComponent implements OnInit {
   }
 
   private mensajeError(error: { error?: unknown }, defecto: string): string {
-    return typeof error.error === 'string' ? error.error : defecto;
+    return textoErrorApi(error, defecto);
   }
+}
+
+type NavegadorAtajo = 'chrome' | 'edge' | 'brave' | 'opera';
+
+const RUTAS_NAVEGADOR: Record<NavegadorAtajo, string> = {
+  chrome: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  edge: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  brave: 'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe',
+  opera: 'C:\\Program Files\\Opera\\opera.exe'
+};
+
+function esNavegadorAtajo(valor: string): valor is NavegadorAtajo {
+  return valor === 'chrome' || valor === 'edge' || valor === 'brave' || valor === 'opera';
+}
+
+function navegadorActual(): NavegadorAtajo {
+  const ua = navigator.userAgent;
+  if (ua.includes('Edg/')) return 'edge';
+  if (ua.includes('OPR/') || ua.includes('Opera')) return 'opera';
+  if (ua.includes('Brave') || (navigator as Navigator & { brave?: unknown }).brave) return 'brave';
+  return 'chrome';
 }

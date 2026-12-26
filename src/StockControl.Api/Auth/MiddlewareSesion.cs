@@ -41,11 +41,16 @@ public class MiddlewareSesion
             }
             if (sesion.IdLocal is int idLocal)
             {
-                var activoLocal = await db.Locales.AsNoTracking()
+                var localFila = await db.Locales.AsNoTracking()
                     .Where(l => l.IdLocal == idLocal)
-                    .Select(l => (bool?)l.Activo)
+                    .Select(l => new { l.Activo, l.EsDemo, l.VenceDemo })
                     .FirstOrDefaultAsync();
-                if (activoLocal == false && !RutaConLocalDesactivado(http.Request.Path))
+                if (localFila is { EsDemo: true } && (localFila.VenceDemo == null || localFila.VenceDemo <= DateTimeOffset.UtcNow || !localFila.Activo))
+                {
+                    http.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return;
+                }
+                if (localFila is { Activo: false } && !RutaConLocalDesactivado(http.Request.Path))
                 {
                     http.Response.StatusCode = StatusCodes.Status403Forbidden;
                     await http.Response.WriteAsync("Ese local está desactivado.");

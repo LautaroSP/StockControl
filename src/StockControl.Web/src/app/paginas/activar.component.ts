@@ -6,6 +6,7 @@ import { toDataURL } from 'qrcode';
 import { AbonoDto, ApiService, PagoAbonoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
+import { mensajeError } from '../errores-api';
 
 const INTERVALO_MS = 3000;
 const MAX_CONSULTAS = 40;
@@ -373,6 +374,6 @@ export class ActivarComponent implements OnInit, OnDestroy {
 
   private fallo(err: { error?: unknown }): void {
     this.ocupado.set(false);
-    this.error.set(typeof err.error === 'string' ? err.error : 'No se pudo conectar con Mercado Pago. Probá de nuevo.');
+    this.error.set(mensajeError(err, 'No se pudo conectar con Mercado Pago. Probá de nuevo.'));
   }
 }

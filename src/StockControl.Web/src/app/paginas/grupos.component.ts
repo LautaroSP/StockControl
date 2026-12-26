@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ApiService, CategoriaDto, GrupoDetalleDto, GrupoListaDto, ProductoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
 import { SesionService } from '../servicios/sesion.service';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-grupos',
@@ -61,10 +62,13 @@ import { SesionService } from '../servicios/sesion.service';
         }
         @if (formAbierto) {
           <label class="field">Nombre <input class="wide" type="text" [(ngModel)]="form.nombreGrupo" /></label>
+          @if (erroresCampo['nombreGrupo']) { <p class="error error-campo">{{ erroresCampo['nombreGrupo'] }}</p> }
           <div class="row" style="margin-top:8px">
             <label class="field grow">Costo <input class="wide" type="number" [(ngModel)]="form.costo" /></label>
             <label class="field grow">Precio <input class="wide" type="number" [(ngModel)]="form.precioGrupo" /></label>
           </div>
+          @if (erroresCampo['costo']) { <p class="error error-campo">{{ erroresCampo['costo'] }}</p> }
+          @if (erroresCampo['precioGrupo']) { <p class="error error-campo">{{ erroresCampo['precioGrupo'] }}</p> }
           <label class="field" style="margin-top:8px">
             Categoría
             <select class="wide" [(ngModel)]="form.idCategoria">
@@ -150,6 +154,7 @@ export class GruposComponent implements OnInit {
   qGrupo = '';
   qProd = '';
   error = '';
+  erroresCampo: Record<string, string> = {};
   toast = '';
 
   constructor(
@@ -198,6 +203,8 @@ export class GruposComponent implements OnInit {
     this.idsMiembros = new Set();
     this.productos = [];
     this.form = { nombreGrupo: '', costo: 0, precioGrupo: 0, idCategoria: 0 };
+    this.erroresCampo = {};
+    this.error = '';
     this.formAbierto = true;
     this.irArriba();
   }
@@ -267,8 +274,10 @@ export class GruposComponent implements OnInit {
   }
 
   async guardar(): Promise<void> {
+    this.erroresCampo = {};
+    this.error = '';
     if (!this.form.nombreGrupo.trim()) {
-      this.error = 'El nombre del grupo es obligatorio.';
+      this.erroresCampo = { nombreGrupo: 'Falta el nombre.' };
       return;
     }
     if (this.elegido && this.idsMiembros.size > 0) {
@@ -287,7 +296,10 @@ export class GruposComponent implements OnInit {
           this.cargar();
           this.abrir(g.idGrupoProducto);
         },
-        error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo crear.')
+        error: (err) => {
+          this.erroresCampo = mapaErrores(err);
+          this.error = errorRestante(err, 'No se pudo crear.', ['nombreGrupo', 'costo', 'precioGrupo']);
+        }
       });
       return;
     }
@@ -300,10 +312,13 @@ export class GruposComponent implements OnInit {
             this.cargar();
             this.abrir(id);
           },
-          error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudieron guardar los miembros.')
+          error: (err) => (this.error = mensajeError(err, 'No se pudieron guardar los miembros.'))
         });
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo guardar.')
+      error: (err) => {
+        this.erroresCampo = mapaErrores(err);
+        this.error = errorRestante(err, 'No se pudo guardar.', ['nombreGrupo', 'costo', 'precioGrupo']);
+      }
     });
   }
 
@@ -316,7 +331,7 @@ export class GruposComponent implements OnInit {
         this.cancelar();
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo eliminar.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo eliminar.'))
     });
   }
 

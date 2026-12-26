@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy
 import { FormsModule } from '@angular/forms';
 import { ApiService, OrdenCompraDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { mensajeError } from '../errores-api';
 
 interface FilaRecepcion {
   idLinea: number;
@@ -115,7 +116,7 @@ export class RecibirOrdenComponent implements OnInit {
       },
       error: (e) => {
         this.guardando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo recibir la orden.';
+        this.error = mensajeError(e, 'No se pudo recibir la orden.');
       }
     });
   }

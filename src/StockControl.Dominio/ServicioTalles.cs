@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace StockControl.Dominio;
 
 /// <summary>Un talle de un producto de indumentaria, con su stock y su código de barras opcional.</summary>
@@ -122,6 +124,10 @@ public static class ServicioTalles
     /// <summary>El stock del producto de indumentaria es la suma de sus talles.</summary>
     public static void SincronizarStock(Producto producto, IEnumerable<TalleProducto> talles) =>
         producto.Cantidad = Suma(talles);
+
+    /// <summary>El código escaneado es el del producto o el de uno de sus talles. Expresión: EF la traduce a SQL.</summary>
+    public static Expression<Func<Producto, bool>> TieneCodigo(string codigo) =>
+        p => p.Codigo == codigo || p.Talles.Any(t => t.Codigo == codigo);
 
     public static TalleProducto? Buscar(Producto producto, int? idTalleProducto) =>
         idTalleProducto is > 0

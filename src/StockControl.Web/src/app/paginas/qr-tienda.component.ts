@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
 import { ApiService } from '../servicios/api.service';
+import { mensajeError } from '../errores-api';
 
 /** Anchos del afiche: los mismos que ServicioQrTienda. */
 type TamanoQr = 'chico' | 'mediano' | 'grande';
@@ -127,7 +128,7 @@ export class QrTiendaComponent implements OnInit {
         this.cargada = true;
         if (this.alias) void this.armarQr();
       },
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo cargar la tienda.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo cargar la tienda.'))
     });
     this.api.configuracionTicket().subscribe({
       next: (r) => (this.anchoPos = r.formatoTicket === 'POS-58' ? 58 : 80),

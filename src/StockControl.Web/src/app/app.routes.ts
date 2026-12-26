@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, cajaGuard, configuracionInicialGuard, duenoGuard, localGuard, proveedoresGuard, sesionGuard, terminosGuard, tiendaGuard } from './guards/sesion.guard';
+import { adminGuard, cajaGuard, configuracionInicialGuard, duenoGuard, localGuard, pedidosGuard, proveedoresGuard, sesionGuard, terminosGuard, tiendaGuard } from './guards/sesion.guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/landing.component').then((m) => m.LandingComponent) },
@@ -56,6 +56,7 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/tienda-resumen.component').then((m) => m.TiendaResumenComponent), canActivate: [tiendaGuard] },
           { path: 'pedidos', loadComponent: () => import('./paginas/panel-pedidos.component').then((m) => m.PanelPedidosComponent) },
+          { path: 'notificaciones', loadComponent: () => import('./paginas/notificaciones-tienda.component').then((m) => m.NotificacionesTiendaComponent), canActivate: [pedidosGuard] },
           { path: 'configuracion', loadComponent: () => import('./paginas/config-tienda.component').then((m) => m.ConfigTiendaComponent), canActivate: [tiendaGuard] },
           { path: 'imagenes', loadComponent: () => import('./paginas/imagenes-tienda.component').then((m) => m.ImagenesTiendaComponent), canActivate: [tiendaGuard] },
           { path: 'claves', loadComponent: () => import('./paginas/claves-tienda.component').then((m) => m.ClavesTiendaComponent), canActivate: [tiendaGuard] },

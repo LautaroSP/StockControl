@@ -42,8 +42,9 @@ public class ServicioPagoPedidoTiendaTests
     }
 
     private static PagoMercadoPagoTienda Pago(PedidoTienda pedido, string estado = "approved", decimal? importe = null,
-        string id = "900", string moneda = "ARS", string? referencia = null, string cobrador = CuentaLocal) =>
-        new(id, estado, moneda, importe ?? pedido.Total, referencia ?? ServicioPagoPedidoTienda.Referencia(pedido.Id), cobrador);
+        string id = "900", string moneda = "ARS", string? referencia = null, string cobrador = CuentaLocal,
+        DateTimeOffset? fecha = null) =>
+        new(id, estado, moneda, importe ?? pedido.Total, referencia ?? ServicioPagoPedidoTienda.Referencia(pedido.Id), cobrador, fecha ?? Ahora);
 
     private static PedidoTienda Pagado(Local? local = null)
     {
@@ -262,12 +263,30 @@ public class ServicioPagoPedidoTiendaTests
         var pedido = Crear();
         ServicioPedidosTienda.Cancelar(pedido, Ahora);
 
-        var resultado = ServicioPagoPedidoTienda.Aplicar(pedido, Pago(pedido), CuentaLocal, Ahora);
+        var resultado = ServicioPagoPedidoTienda.Aplicar(pedido, Pago(pedido, fecha: Ahora.AddMinutes(1)), CuentaLocal, Ahora.AddMinutes(1));
         ServicioPagoPedidoTienda.RegistrarDevolucion(pedido, "900");
 
         Assert.Equal(ResultadoPagoTienda.Devolver, resultado);
         Assert.Equal(ServicioPagoPedidoTienda.Reembolsado, pedido.EstadoPago);
         Assert.Equal(0, ServicioGestionTienda.Cobrada([pedido]));
+    }
+
+    [Fact]
+    public void Un_pago_aprobado_antes_de_cancelar_reabre_el_pedido()
+    {
+        var pedido = Crear();
+        ServicioPagoPedidoTienda.Vencer(pedido, Ahora + ServicioPagoPedidoTienda.Plazo);
+
+        var resultado = ServicioPagoPedidoTienda.Aplicar(pedido, Pago(pedido, fecha: Ahora.AddMinutes(5)), CuentaLocal, Ahora.AddMinutes(31));
+
+        Assert.Equal(ResultadoPagoTienda.Acreditado, resultado);
+        Assert.Equal(ServicioPedidosTienda.Nuevo, pedido.Estado);
+        Assert.Equal(ServicioPagoPedidoTienda.Pagado, pedido.EstadoPago);
+        Assert.Null(pedido.Cancelado);
+        Assert.True(ServicioPagoPedidoTienda.HayQueConsultarPago(Crear()));
+        var cancelado = Crear();
+        ServicioPagoPedidoTienda.Vencer(cancelado, Ahora + ServicioPagoPedidoTienda.Plazo);
+        Assert.False(ServicioPagoPedidoTienda.HayQueConsultarPago(cancelado));
     }
 
     [Fact]

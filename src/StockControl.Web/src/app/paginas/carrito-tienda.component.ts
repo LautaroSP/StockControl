@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, CotizacionTiendaDto, LugarEncontradoDto, MedioPagoTienda, TiendaPublicaDto } from '../servicios/api.service';
 import { CarritoTiendaService, MAXIMO_POR_PRODUCTO } from '../servicios/carrito-tienda.service';
@@ -13,6 +14,7 @@ import { NoEncontradaComponent } from './no-encontrada.component';
 import { PieTiendaComponent } from '../pie-tienda.component';
 import { BarraAvisoTiendaComponent } from '../barra-aviso-tienda.component';
 import { PasosCheckoutComponent } from '../pasos-checkout.component';
+import { mapaErrores, mensajeError } from '../errores-api';
 
 const FORMATO_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -355,6 +357,7 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
     private readonly carrito: CarritoTiendaService,
     private readonly comprador: CompradorTiendaService,
     private readonly medicion: MedicionTiendaService,
+    private readonly meta: Meta,
     readonly tema: TemaService
   ) {}
 
@@ -412,6 +415,7 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
       next: (t) => {
         this.tienda = t;
         this.medicion.configurar(t.metaPixelId, t.googleAnalyticsId);
+        if (t.demo) this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
         this.pedidoMinimo = t.pedidoMinimo ?? 0;
         this.minutosPreparacion = t.minutosPreparacion ?? 0;
         document.title = `Carrito · ${t.nombre}`;
@@ -493,7 +497,16 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
         this.enviando = false;
         const nuevo = this.minimoNuevo(e);
         if (nuevo !== null) this.pedidoMinimo = nuevo;
-        this.ubicarError(this.mensajeError(e));
+        const mapa = mapaErrores(e);
+        if (mapa['nombre'] || mapa['telefono'] || mapa['email']) {
+          this.errores.nombre = mapa['nombre'] ?? '';
+          this.errores.telefono = mapa['telefono'] ?? '';
+          this.errores.email = mapa['email'] ?? '';
+          this.paso = 1;
+          this.enfocarPaso();
+        } else {
+          this.ubicarError(this.mensajeError(e));
+        }
         this.cotizar();
       }
     });
@@ -651,9 +664,13 @@ export class CarritoTiendaComponent implements OnInit, OnDestroy {
 
   private mensajeError(e: { status: number; error: unknown }): string {
     if (e.status === 429) return 'Demasiados intentos. Esperá unos minutos y probá de nuevo.';
-    if (e.status === 400 && typeof e.error === 'string') return e.error;
-    if (e.status === 400 && e.error && typeof e.error === 'object' && 'mensaje' in e.error)
-      return String((e.error as { mensaje: unknown }).mensaje);
+    if (e.status === 400) {
+      const texto = mensajeError(e, '');
+      if (texto) return texto;
+      if (e.error && typeof e.error === 'object' && 'mensaje' in e.error)
+        return String((e.error as { mensaje: unknown }).mensaje);
+      return 'No se pudo completar. Probá de nuevo.';
+    }
     return 'No se pudo completar. Probá de nuevo.';
   }
 

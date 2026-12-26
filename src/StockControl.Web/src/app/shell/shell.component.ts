@@ -96,6 +96,7 @@ function leerGrupos(): Record<Grupo, boolean> {
                   <a routerLink="/mi-tienda/pedidos" routerLinkActive="active"><sc-icono nombre="pedidos" /> Pedidos
                     @if (avisos.noLeidos()) { <span class="badge badge-aviso">{{ avisos.noLeidos() }}</span> }
                   </a>
+                  <a routerLink="/mi-tienda/notificaciones" routerLinkActive="active"><sc-icono nombre="campana" /> Notificaciones</a>
                 }
                 @if (sesion.puedeConfigurarLocal()) {
                   <a routerLink="/mi-tienda/configuracion" routerLinkActive="active"><sc-icono nombre="configuracion" /> Configuración</a>
@@ -116,7 +117,7 @@ function leerGrupos(): Record<Grupo, boolean> {
                 @if (sesion.puedeGestionarProveedores()) {
                   <a routerLink="/proveedores" routerLinkActive="active"><sc-icono nombre="proveedores" /> Proveedores</a>
                 }
-                @if (sesion.puedeGestionarUsuarios()) {
+                @if (sesion.puedeGestionarUsuarios() && !sesion.esDemo()) {
                   <a routerLink="/usuarios" routerLinkActive="active"><sc-icono nombre="usuarios" /> Usuarios</a>
                 }
               </div>
@@ -135,7 +136,7 @@ function leerGrupos(): Record<Grupo, boolean> {
                 @if (sesion.esDueno()) {
                   <a routerLink="/medios-pago" routerLinkActive="active"><sc-icono nombre="medios" /> Medios de pago</a>
                 }
-                @if (sesion.puedeConfigurarLocal()) {
+                @if (sesion.puedeConfigurarLocal() && !sesion.esDemo()) {
                   <a routerLink="/activar" routerLinkActive="active"><sc-icono nombre="abono" /> Abono</a>
                 }
               </div>
@@ -156,7 +157,9 @@ function leerGrupos(): Record<Grupo, boolean> {
         <div class="sidebar-foot">
           <div class="foot-links" (click)="cerrarMenu()">
             <a routerLink="/elegir-caja"><sc-icono nombre="cambiar" /> Cambiar caja</a>
-            <a routerLink="/locales"><sc-icono nombre="locales" /> Cambiar local</a>
+            @if (!sesion.esDemo()) {
+              <a routerLink="/locales"><sc-icono nombre="locales" /> Cambiar local</a>
+            }
           </div>
           <div>{{ sesion.nombre() }} · {{ sesion.rol() }}</div>
           <button class="btn btn-ghost" type="button" (click)="salir()">Salir</button>
@@ -164,6 +167,13 @@ function leerGrupos(): Record<Grupo, boolean> {
       </aside>
       <main class="main">
         <sc-aviso-conexion />
+        @if (sesion.esDemo()) {
+          <div class="aviso-demo">
+            Estás en la demo. Los datos se borran al salir.
+            <button class="btn btn-primary" type="button" (click)="crearCuenta()">Crear mi cuenta</button>
+            <button class="btn" type="button" (click)="empezarDeNuevo()">Empezar de nuevo</button>
+          </div>
+        }
         @if (sesion.abono(); as abono) {
           @if (abono.enGracia) {
             <div class="aviso-abono aviso-abono-vencido">
@@ -268,7 +278,39 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   async salir(): Promise<void> {
     if (!await this.dialogo.confirmar('¿Cerrar la sesión?')) return;
+    if (this.sesion.esDemo()) {
+      this.api.salirDemo().subscribe({ error: () => undefined });
+      this.sesion.salirDemo();
+      void this.router.navigateByUrl('/login');
+      return;
+    }
     this.sesion.salir();
     void this.router.navigateByUrl('/login');
+  }
+
+  crearCuenta(): void {
+    this.api.salirDemo().subscribe({ error: () => undefined });
+    this.sesion.salirDemo();
+    void this.router.navigateByUrl('/registro');
+  }
+
+  empezarDeNuevo(): void {
+    this.api.salirDemo().subscribe({
+      next: () => this.entrarDeNuevo(),
+      error: () => this.entrarDeNuevo()
+    });
+  }
+
+  private entrarDeNuevo(): void {
+    this.sesion.salirDemo();
+    this.api.entrarDemo().subscribe({
+      next: (r) => {
+        this.sesion.guardarLogin(r.token, r.rol, r.nombre, r.terminosVigentes);
+        this.sesion.guardarLocal(r.token, r.idLocal, r.nombreLocal, r.configuracionGuardada);
+        this.sesion.guardarCaja(r.token, r.nroCaja);
+        void this.router.navigateByUrl('/caja');
+      },
+      error: () => void this.router.navigateByUrl('/login')
+    });
   }
 }

@@ -6,6 +6,7 @@ import { montarCaptcha } from '../servicios/turnstile';
 import { TemaComponent } from '../tema.component';
 import { PreguntasComponent } from '../preguntas.component';
 import { PiePublicoComponent } from '../pie-publico.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-pagina-preguntas',
@@ -135,7 +136,7 @@ export class PaginaPreguntasComponent implements OnInit, OnDestroy {
         this.aviso = '';
         this.error = e.status === 429
           ? 'Demasiados envíos. Probá de nuevo en unos minutos.'
-          : typeof e.error === 'string' ? e.error : 'No se pudo enviar el mensaje.';
+          : mensajeError(e, 'No se pudo enviar el mensaje.');
       }
     });
   }

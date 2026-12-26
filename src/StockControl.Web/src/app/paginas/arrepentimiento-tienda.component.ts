@@ -5,6 +5,7 @@ import { ApiService, TiendaPublicaDto } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
 import { NoEncontradaComponent } from './no-encontrada.component';
 import { PieTiendaComponent } from '../pie-tienda.component';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-arrepentimiento-tienda',
@@ -90,7 +91,7 @@ export class ArrepentimientoTiendaComponent implements OnInit {
       },
       error: (err) => {
         this.enviando = false;
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo enviar el pedido.';
+        this.error = mensajeError(err, 'No se pudo enviar el pedido.');
       }
     });
   }

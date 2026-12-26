@@ -6,6 +6,7 @@ import { ApiService } from '../servicios/api.service';
 import { montarCaptcha } from '../servicios/turnstile';
 import { TemaComponent } from '../tema.component';
 import { PiePublicoComponent } from '../pie-publico.component';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-contacto',
@@ -32,8 +33,11 @@ import { PiePublicoComponent } from '../pie-publico.component';
         @if (formularioActivo) {
           <form (ngSubmit)="enviar()">
             <label class="field">Nombre <input class="wide" type="text" name="nombre" maxlength="120" autocomplete="name" [(ngModel)]="nombre" /></label>
+            @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
             <label class="field">Correo <input class="wide" type="email" name="correo" maxlength="200" autocomplete="email" [(ngModel)]="correo" /></label>
+            @if (erroresCampo['correo']) { <p class="error error-campo">{{ erroresCampo['correo'] }}</p> }
             <label class="field">Mensaje <textarea class="wide" name="mensaje" rows="4" maxlength="2000" [(ngModel)]="mensaje"></textarea></label>
+            @if (erroresCampo['mensaje']) { <p class="error error-campo">{{ erroresCampo['mensaje'] }}</p> }
             <input type="hidden" name="apertura" [(ngModel)]="apertura" />
             <input class="campo-oculto" type="text" name="sitio" [(ngModel)]="sitio" tabindex="-1" autocomplete="off" aria-hidden="true" />
             @if (captchaActivo) {
@@ -74,6 +78,7 @@ export class ContactoComponent implements OnInit, OnDestroy {
   enviando = false;
   aviso = '';
   error = '';
+  erroresCampo: Record<string, string> = {};
 
   private limpiarCaptcha: (() => void) | null = null;
 
@@ -119,6 +124,7 @@ export class ContactoComponent implements OnInit, OnDestroy {
     }
     this.enviando = true;
     this.error = '';
+    this.erroresCampo = {};
     this.api.enviarContacto({
       nombre: this.nombre.trim(),
       correo: this.correo.trim(),
@@ -139,9 +145,10 @@ export class ContactoComponent implements OnInit, OnDestroy {
       error: (e) => {
         this.enviando = false;
         this.aviso = '';
+        this.erroresCampo = mapaErrores(e);
         this.error = e.status === 429
           ? 'Demasiados envíos. Probá de nuevo en unos minutos.'
-          : typeof e.error === 'string' ? e.error : 'No se pudo enviar el mensaje.';
+          : errorRestante(e, 'No se pudo enviar el mensaje.', ['nombre', 'correo', 'mensaje']);
       }
     });
   }

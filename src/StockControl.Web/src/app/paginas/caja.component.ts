@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { toDataURL } from 'qrcode';
 import {
   ApiService,
@@ -28,6 +28,7 @@ import { CarritoCaja, LineaCarritoPendiente, SesionService } from '../servicios/
 import { EstadoVistaCliente, VistaClienteService } from '../servicios/vista-cliente.service';
 import { TicketComponent } from './ticket.component';
 import { BalanzaCajaComponent } from './balanza-caja.component';
+import { mensajeError } from '../errores-api';
 
 const FIJOS = 4;
 const SEGUNDOS_LECTOR = 10;
@@ -53,6 +54,13 @@ const SEGUNDOS_LECTOR = 10;
     .ayuda-wrap:hover .ayuda-texto,
     .ayuda-wrap:focus-within .ayuda-texto,
     .ayuda-texto.visible { display: block; }
+    /* Arriba de «Abrir caja»: este popup frena el teclado y no puede quedar tapado. */
+    .fondo-codigo { z-index: 45; }
+    .popup-codigo { display: grid; gap: 10px; outline: none; }
+    .popup-codigo h2 { margin: 0; font-size: 18px; }
+    .popup-codigo p { margin: 0; }
+    .popup-codigo .codigo { font-family: var(--mono); overflow-wrap: anywhere; }
+    .popup-codigo .btn { width: 100%; min-height: 44px; }
     @media (max-width: 980px) {
       .volver-arriba {
         position: fixed;
@@ -95,6 +103,22 @@ const SEGUNDOS_LECTOR = 10;
     </div>
     @if (balanzaAbierta) {
       <sc-balanza-caja (aceptarPesadas)="aceptarBalanza($event)" (cerrar)="cerrarBalanza()" />
+    }
+    @if (codigoInexistente !== null) {
+      <div class="modal-back show fondo-codigo">
+        <div #popupCodigo class="modal popup-codigo" role="dialog" aria-modal="true" aria-labelledby="titulo-codigo" tabindex="-1">
+          <h2 id="titulo-codigo">No tenés este producto</h2>
+          <p class="codigo">{{ codigoInexistente }}</p>
+          @if (sesion.esDueno()) {
+            <button class="btn btn-primary" type="button" [disabled]="sinConexion" (click)="nuevoDesdeCodigo()">Agregar nuevo producto</button>
+            @if (sinConexion) {
+              <p class="meta">Necesitás conexión para crear un producto.</p>
+            }
+          }
+          <button class="btn" type="button" (click)="genericoDesdeCodigo()">Agregar como genérico</button>
+          <button class="btn" type="button" (click)="cancelarCodigo()">Cancelar</button>
+        </div>
+      </div>
     }
     @if (tallePendiente) {
       <div class="modal-back show">
@@ -201,28 +225,32 @@ const SEGUNDOS_LECTOR = 10;
                     @if (l.generico || l.sector || l.porKilo) {
                       <input
                         class="precio"
-                        type="number"
-                        min="0"
-                        step="0.01"
+                        type="text"
+                        inputmode="decimal"
                         aria-label="Precio"
                         placeholder="Precio"
-                        [(ngModel)]="l.precioUnitario"
+                        [ngModel]="textoPrecioVisible(l)"
+                        (ngModelChange)="cambiarPrecio(l, $event)"
                         (keydown.enter)="enterCantidad($event)"
                         (dblclick)="$event.stopPropagation()"
                       />
                     }
                   </td>
                   <td class="num">
-                    <input
-                      #cant
-                      class="cant"
-                      type="number"
-                      [attr.min]="permitirCantidadesNegativas ? null : 0"
-                      [step]="l.sector || l.porKilo ? 0.001 : 1"
-                      [(ngModel)]="l.cantidad"
-                      (keydown.enter)="enterCantidad($event)"
-                      (dblclick)="$event.stopPropagation()"
-                    />
+                    @if (l.sector && !l.porKilo) {
+                      <span class="cant-fija">1</span>
+                    } @else {
+                      <input
+                        #cant
+                        class="cant"
+                        type="number"
+                        [attr.min]="permitirCantidadesNegativas ? null : 0"
+                        [step]="l.sector || l.porKilo ? 0.001 : 1"
+                        [(ngModel)]="l.cantidad"
+                        (keydown.enter)="enterCantidad($event)"
+                        (dblclick)="$event.stopPropagation()"
+                      />
+                    }
                   </td>
                   <td class="num">{{ dinero(subtotalLinea(l)) }}</td>
                 </tr>
@@ -440,6 +468,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   permitirCantidadesNegativas = false;
   mostrarVolverArriba = false;
   @ViewChild('lector') private lector?: ElementRef<HTMLInputElement>;
+  @ViewChild('popupCodigo') private popupCodigo?: ElementRef<HTMLElement>;
   @ViewChild('chkDesc') private chkDesc?: ElementRef<HTMLElement>;
   @ViewChild('btnCobrar') private btnCobrar?: ElementRef<HTMLButtonElement>;
   @ViewChildren('cant') private cantidades?: QueryList<ElementRef<HTMLInputElement>>;
@@ -464,6 +493,9 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   errorApertura = '';
   lineasApertura: { idMetodoPago: number; importe: number; texto: string }[] = [];
   tallePendiente: ProductoDto | null = null;
+  codigoInexistente: string | null = null;
+  private buscandoCodigo = false;
+  private colaEscaneos: string[] = [];
   cobrando = false;
   mensaje = '';
   mpVinculado = false;
@@ -509,7 +541,8 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     private readonly conexion: ConexionService,
     private readonly cache: CacheCajaService,
     private readonly cola: ColaVentasService,
-    readonly impresora: ImpresoraTermicaService
+    readonly impresora: ImpresoraTermicaService,
+    private readonly router: Router
   ) {}
 
   get sinConexion(): boolean {
@@ -615,6 +648,20 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     return r ? Math.round(base * (1 + r.porcentaje / 100) * 100) / 100 : base;
   }
 
+  textoPrecioVisible(l: LineaCarritoPendiente): string {
+    return l.textoPrecio ?? String(l.precioUnitario);
+  }
+
+  cambiarPrecio(l: LineaCarritoPendiente, valor: string): void {
+    l.textoPrecio = valor;
+    l.precioUnitario = this.parsearPrecio(valor);
+  }
+
+  private parsearPrecio(valor: string): number {
+    const n = Number((valor ?? '').trim().replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
   private precioLineaSinMedio(l: LineaCarritoPendiente): number {
     if (l.sector || l.generico || l.porKilo) return Number(l.precioUnitario);
     if (this.activo.alCosto) return precioConOferta(this.ofertaDe(l), Number(l.costo));
@@ -680,6 +727,12 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   @HostListener('window:keydown', ['$event'])
   atajo(e: KeyboardEvent): void {
     if (this.dialogo.visible()) return;
+    if (this.codigoInexistente !== null) {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      if (e.key === 'Escape') this.cancelarCodigo();
+      return;
+    }
     if (e.key === 'Escape' && this.tallePendiente) {
       this.cerrarTalles();
       return;
@@ -749,12 +802,14 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     const guardados = this.sesion.tomarCarritos();
     if (guardados && guardados.carritos.length >= FIJOS) {
-      this.carritos = guardados.carritos;
+      this.carritos = guardados.carritos.map((c) => ({ ...c, lineas: c.lineas.map((l) => this.ajustarSector({ ...l })) }));
       this.indiceActivo = Math.min(guardados.indice, this.carritos.length - 1);
       this.proximoId = Math.max(...this.carritos.map((c) => c.id), FIJOS) + 1;
     }
     const pend = this.sesion.tomarCarritoPendiente();
-    if (pend?.length) this.activo.lineas = pend.map((l) => ({ ...l }));
+    if (pend?.length) this.activo.lineas = pend.map((l) => this.ajustarSector({ ...l }));
+    const creado = this.sesion.tomarProductoCreado();
+    if (creado) void this.agregarCreado(creado);
     this.api.cuentaMercadoPago().subscribe({ next: (r) => (this.mpVinculado = r.vinculada) });
     this.cargarMedios();
     this.verificarApertura();
@@ -948,45 +1003,89 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.scanner = '';
-    const buscado = codigo.toLowerCase();
-    const local = this.productos.find((x) => x.codigo.toLowerCase() === buscado);
-    if (local) {
-      void this.agregarProducto(local).finally(() => this.focoLector());
-      return;
-    }
-    const localConTalle = this.productos.find((x) => (x.talles ?? []).some((t) => t.codigo && t.codigo.toLowerCase() === buscado));
-    const talleLocal = localConTalle?.talles?.find((t) => t.codigo && t.codigo.toLowerCase() === buscado);
-    if (localConTalle && talleLocal) {
-      void this.agregarProducto(localConTalle, talleLocal).finally(() => this.focoLector());
-      return;
-    }
-    if (this.sinConexion) {
-      void this.escanearDesdeCache(codigo);
-      return;
-    }
-    this.api.productos('', { codigo }).subscribe({
-      next: (r) => {
-        const p = r.items[0];
-        if (p) void this.agregarProducto(p).finally(() => this.focoLector());
-        else void this.escanearDesdeCache(codigo);
-      },
-      error: () => void this.escanearDesdeCache(codigo)
-    });
+    if (this.codigoInexistente !== null) return;
+    this.colaEscaneos.push(codigo);
+    void this.atenderEscaneos();
   }
 
-  private async escanearDesdeCache(codigo: string): Promise<void> {
-    const buscado = codigo.toLowerCase();
-    const todos = await this.cache.productos().catch(() => [] as ProductoDto[]);
-    const p = todos.find((x) => x.codigo.toLowerCase() === buscado);
-    if (p) {
-      await this.agregarProducto(p);
-      this.focoLector();
-      return;
+  /** De a uno: si un código no existe, los que se escanearon mientras se buscaba se descartan. */
+  private async atenderEscaneos(): Promise<void> {
+    if (this.buscandoCodigo) return;
+    this.buscandoCodigo = true;
+    try {
+      for (let codigo = this.colaEscaneos.shift(); codigo; codigo = this.colaEscaneos.shift()) {
+        await this.procesarCodigo(codigo);
+      }
+    } finally {
+      this.buscandoCodigo = false;
     }
-    const conTalle = todos.find((x) => (x.talles ?? []).some((t) => t.codigo && t.codigo.toLowerCase() === buscado));
-    const talle = conTalle?.talles?.find((t) => t.codigo && t.codigo.toLowerCase() === buscado);
-    if (conTalle && talle) await this.agregarProducto(conTalle, talle);
-    else this.error = `No hay producto ${codigo}`;
+  }
+
+  private async procesarCodigo(codigo: string): Promise<void> {
+    let falla = '';
+    let hallado = this.buscarCodigo(this.productos, codigo);
+    if (!hallado && !this.sinConexion) {
+      try {
+        hallado = this.buscarCodigo((await firstValueFrom(this.api.productos('', { codigo }))).items, codigo);
+      } catch (err) {
+        const e = err as { status?: number; error?: unknown };
+        if (this.conexion.esFalloDeRed(e)) this.conexion.marcarCaida();
+        else falla = mensajeError(e, 'No se pudo buscar el código. Probá de nuevo.');
+      }
+    }
+    hallado ??= this.buscarCodigo(await this.cache.productos().catch(() => [] as ProductoDto[]), codigo);
+    if (hallado) await this.agregarProducto(hallado.producto, hallado.talle);
+    else if (falla) this.error = falla;
+    else this.abrirCodigoInexistente(codigo);
+    this.focoLector();
+  }
+
+  private buscarCodigo(lista: ProductoDto[], codigo: string): { producto: ProductoDto; talle?: TalleProductoDto } | null {
+    const buscado = codigo.toLowerCase();
+    const producto = lista.find((x) => x.codigo.toLowerCase() === buscado);
+    if (producto) return { producto };
+    for (const p of lista) {
+      const talle = p.talles?.find((t) => t.codigo && t.codigo.toLowerCase() === buscado);
+      if (talle) return { producto: p, talle };
+    }
+    return null;
+  }
+
+  private abrirCodigoInexistente(codigo: string): void {
+    this.codigoInexistente = codigo;
+    this.colaEscaneos = [];
+    this.scanner = '';
+    this.error = '';
+    this.lector?.nativeElement.blur();
+    setTimeout(() => this.popupCodigo?.nativeElement.focus());
+  }
+
+  nuevoDesdeCodigo(): void {
+    if (this.codigoInexistente === null || this.sinConexion || !this.sesion.esDueno()) return;
+    this.sesion.pedirAltaDesdeCaja(this.codigoInexistente);
+    this.codigoInexistente = null;
+    void this.router.navigateByUrl('/productos');
+  }
+
+  genericoDesdeCodigo(): void {
+    this.codigoInexistente = null;
+    void this.agregarGenerico();
+  }
+
+  cancelarCodigo(): void {
+    this.codigoInexistente = null;
+    this.focoLector();
+  }
+
+  /** Vuelve del alta: suma el producto al carrito desde el que se escaneó. */
+  private async agregarCreado(codigo: string): Promise<void> {
+    try {
+      const hallado = this.buscarCodigo((await firstValueFrom(this.api.productos('', { codigo }))).items, codigo);
+      if (hallado) await this.agregarProducto(hallado.producto, hallado.talle);
+      else this.error = `El producto ${codigo} se creó, pero no se pudo agregar. Escanealo de nuevo.`;
+    } catch {
+      this.error = `El producto ${codigo} se creó, pero no se pudo agregar. Escanealo de nuevo.`;
+    }
     this.focoLector();
   }
 
@@ -1013,7 +1112,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         sector: true,
         generico: false
       });
-      setTimeout(() => this.enfocarCantidad());
+      setTimeout(() => this.focoLector());
       return;
     }
     if (talleElegido) {
@@ -1154,7 +1253,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (err) => {
         this.abriendoCaja = false;
-        this.errorApertura = typeof err.error === 'string' ? err.error : 'No se pudo abrir la caja.';
+        this.errorApertura = mensajeError(err, 'No se pudo abrir la caja.');
       }
     });
   }
@@ -1238,7 +1337,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
           this.mostrarEspera(r, imprimir);
         },
         error: (err) => {
-          this.error = typeof err.error === 'string' ? err.error : 'No se pudo iniciar el cobro.';
+          this.error = mensajeError(err, 'No se pudo iniciar el cobro.');
           this.cobrando = false;
           if (err.status === 409) this.refrescarEspera();
         }
@@ -1265,7 +1364,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
           void this.cobrarSinConexion(pedido);
           return;
         }
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo cobrar.';
+        this.error = mensajeError(err, 'No se pudo cobrar.');
         this.cobrando = false;
         if (err.status === 402) this.api.abonoActual().subscribe({ next: (a) => this.sesion.abono.set(a) });
         if (err.status === 409) this.refrescarEspera();
@@ -1335,7 +1434,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         setTimeout(() => (this.toast = ''), 2500);
         this.focoLector();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo guardar el pedido.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo guardar el pedido.'))
     });
   }
 
@@ -1383,7 +1482,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (err) => {
         this.cobrando = false;
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo dejar a cuenta.';
+        this.error = mensajeError(err, 'No se pudo dejar a cuenta.');
         if (err.status === 402) this.api.abonoActual().subscribe({ next: (a) => this.sesion.abono.set(a) });
       }
     });
@@ -1434,7 +1533,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.cargarPedidoEspera(id).subscribe({
       next: (p) => {
         const c = this.activo;
-        c.lineas = p.lineas.map((l) => ({ ...l }));
+        c.lineas = p.lineas.map((l) => this.ajustarSector({ ...l }));
         c.usarDesc = p.descuentoPorcentaje > 0;
         c.descuento = p.descuentoPorcentaje;
         c.alCosto = p.alCosto && this.sesion.esDueno();
@@ -1445,7 +1544,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         this.focoLector();
       },
       error: (err) => {
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo cargar el pedido.';
+        this.error = mensajeError(err, 'No se pudo cargar el pedido.');
         this.refrescarEspera();
       }
     });
@@ -1494,12 +1593,17 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     this.api.pedidosEspera().subscribe({ next: (r) => (this.pedidosEspera = r) });
   }
 
+  private ajustarSector(l: LineaCarritoPendiente): LineaCarritoPendiente {
+    if (l.sector && !l.porKilo) l.cantidad = 1;
+    return l;
+  }
+
   private itemsActivo(): ItemVenta[] {
     return this.activo.lineas.map((l) => ({
       idProducto: l.idProducto,
       codigo: l.codigo,
       nombre: l.nombre,
-      cantidad: Number(l.cantidad),
+      cantidad: l.sector && !l.porKilo ? 1 : Number(l.cantidad),
       precioUnitario: Number(l.precioUnitario),
       porKilo: !!l.porKilo,
       idTalleProducto: l.idTalleProducto ?? 0,
@@ -1628,7 +1732,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
         this.error = '';
         this.mensaje = 'Cobro cancelado. El carrito sigue.';
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo cancelar el cobro.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo cancelar el cobro.'))
     });
   }
 
@@ -1693,7 +1797,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private puedeRobarFoco(): boolean {
-    return !this.dialogo.visible() && !this.bloqueada() && document.visibilityState !== 'hidden';
+    return !this.dialogo.visible() && this.codigoInexistente === null && !this.bloqueada() && document.visibilityState !== 'hidden';
   }
 
   private reiniciarOcio(): void {
@@ -1728,6 +1832,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     c.alCosto = false;
     c.idPedidoEspera = undefined;
     c.sinOfertas = false;
+    c.imprimirTicket = this.imprimirDefault;
     if (c.pagos.length > 1) c.pagos = c.pagos.slice(0, 1);
   }
 
@@ -1811,7 +1916,7 @@ export class CajaComponent implements OnInit, AfterViewInit, OnDestroy {
     const lineas = a.lineas
       .map((l) => ({
         nombre: l.nombre,
-        cantidad: Number(l.cantidad),
+        cantidad: l.sector && !l.porKilo ? 1 : Number(l.cantidad),
         precioUnitario: this.precioLinea(l),
         subtotal: this.subtotalLinea(l),
         oferta: this.textoOfertaVista(l)

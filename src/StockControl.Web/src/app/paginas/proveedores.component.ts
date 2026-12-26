@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, ProveedorFormDto, ProveedorListaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-proveedores',
@@ -66,11 +67,14 @@ import { DialogoService } from '../servicios/dialogo.service';
       <div class="modal">
         <h2 style="margin:0 0 8px;font-size:18px">{{ editando ? 'Editar proveedor' : 'Nuevo proveedor' }}</h2>
         <label class="field">Nombre <input class="wide" type="text" maxlength="200" [(ngModel)]="form.nombre" /></label>
+        @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
         <label class="field">Tipo de productos <input class="wide" type="text" maxlength="200" [(ngModel)]="form.tipoProductos" /></label>
+        @if (erroresCampo['tipoProductos']) { <p class="error error-campo">{{ erroresCampo['tipoProductos'] }}</p> }
         <label class="field">
           Teléfono WhatsApp
           <input class="wide" type="tel" maxlength="30" [(ngModel)]="form.telefono" placeholder="11 1234-5678" />
         </label>
+        @if (erroresCampo['telefono']) { <p class="error error-campo">{{ erroresCampo['telefono'] }}</p> }
         <p class="meta" style="margin:4px 0 0">Con código de área, sin 0 ni 15. Se agrega el 54 solo.</p>
         @if (errorForm) {
           <p class="error">{{ errorForm }}</p>
@@ -90,6 +94,7 @@ export class ProveedoresComponent implements OnInit {
   formAbierto = false;
   error = '';
   errorForm = '';
+  erroresCampo: Record<string, string> = {};
 
   constructor(private readonly api: ApiService, private readonly dialogo: DialogoService) {}
 
@@ -108,6 +113,7 @@ export class ProveedoresComponent implements OnInit {
     this.editando = null;
     this.form = { nombre: '', tipoProductos: '', telefono: '' };
     this.errorForm = '';
+    this.erroresCampo = {};
     this.formAbierto = true;
   }
 
@@ -115,12 +121,15 @@ export class ProveedoresComponent implements OnInit {
     this.editando = p;
     this.form = { nombre: p.nombre, tipoProductos: p.tipoProductos, telefono: p.telefono };
     this.errorForm = '';
+    this.erroresCampo = {};
     this.formAbierto = true;
   }
 
   guardar(): void {
+    this.erroresCampo = {};
+    this.errorForm = '';
     if (!this.form.nombre.trim()) {
-      this.errorForm = 'El nombre es obligatorio.';
+      this.erroresCampo = { nombre: 'Falta el nombre.' };
       return;
     }
     const pedido = this.editando
@@ -131,7 +140,10 @@ export class ProveedoresComponent implements OnInit {
         this.formAbierto = false;
         this.cargar();
       },
-      error: (e) => (this.errorForm = this.mensaje(e))
+      error: (e) => {
+        this.erroresCampo = mapaErrores(e);
+        this.errorForm = errorRestante(e, 'No se pudo guardar el proveedor.', ['nombre', 'tipoProductos', 'telefono']);
+      }
     });
   }
 
@@ -155,6 +167,6 @@ export class ProveedoresComponent implements OnInit {
   }
 
   private mensaje(e: { error?: unknown }): string {
-    return typeof e.error === 'string' ? e.error : 'No se pudo guardar el proveedor.';
+    return mensajeError(e, 'No se pudo guardar el proveedor.');
   }
 }

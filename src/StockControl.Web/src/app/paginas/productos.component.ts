@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService, CategoriaDto, FiltroProductos, GrupoListaDto, PedidoAumento, ProductoDto, ProveedorListaDto, RevisionListaDto, TalleProductoDto, UltimoAumentoDto, VistaPreviaAumentoDto } from '../servicios/api.service';
 
 const PRECARGA_TALLES: Record<string, string[]> = {
@@ -13,6 +13,7 @@ const PRECARGA_TALLES: Record<string, string[]> = {
   libre: []
 };
 import { descargar } from '../servicios/descargar';
+import { errorRestante, mapaErrores, mensajeError } from '../errores-api';
 import { SesionService } from '../servicios/sesion.service';
 import { DialogoService } from '../servicios/dialogo.service';
 
@@ -46,7 +47,7 @@ import { DialogoService } from '../servicios/dialogo.service';
           }
         }
         @if (puedeSumarStock) {
-          <button class="btn" type="button" [disabled]="!elegido" (click)="abrirStock()">Sumar stock</button>
+          <button class="btn" type="button" [disabled]="!elegido || !!elegido.productoSector" (click)="abrirStock()">Sumar stock</button>
         }
       </div>
     </div>
@@ -223,9 +224,12 @@ import { DialogoService } from '../servicios/dialogo.service';
         <h2 style="margin:0 0 8px;font-size:18px">{{ editando ? 'Editar producto' : 'Nuevo producto' }}</h2>
         @if (sesion.esDueno()) {
           <label class="field">Código <input class="wide" type="text" [(ngModel)]="form.codigo" [disabled]="!!editando" /></label>
+          @if (erroresCampo['codigo']) { <p class="error error-campo">{{ erroresCampo['codigo'] }}</p> }
           <label class="field">Nombre <input class="wide" type="text" [(ngModel)]="form.nombre" /></label>
-          @if (!form.esIndumentaria) {
+          @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
+          @if (!form.esIndumentaria && !form.productoSector) {
             <label class="field">Stock <input class="wide" type="number" [(ngModel)]="form.cantidad" /></label>
+            @if (erroresCampo['cantidad']) { <p class="error error-campo">{{ erroresCampo['cantidad'] }}</p> }
           }
           <label class="check"><input type="checkbox" [disabled]="!!form.esIndumentaria" [ngModel]="form.productoSector" (ngModelChange)="cambiarSector($event)" /> Producto sector</label>
           @if (usaPreciosDolares && !form.productoSector && !form.idGrupoProducto) {
@@ -233,16 +237,21 @@ import { DialogoService } from '../servicios/dialogo.service';
           }
           @if (usaPreciosDolares && form.enDolares) {
             <label class="field">Costo (USD) <input class="wide" type="number" min="0" step="0.01" [ngModel]="form.costoUsd" (ngModelChange)="cambiarCostoUsd($event)" /></label>
+            @if (erroresCampo['costoUsd']) { <p class="error error-campo">{{ erroresCampo['costoUsd'] }}</p> }
             <label class="field">Precio (USD) <input class="wide" type="number" min="0" step="0.01" [(ngModel)]="form.precioUsd" /></label>
+            @if (erroresCampo['precioUsd']) { <p class="error error-campo">{{ erroresCampo['precioUsd'] }}</p> }
             <p class="meta">Equivalente en pesos (cotización $ {{ cotizacionDolar }}): Costo {{ dinero((form.costoUsd || 0) * cotizacionDolar) }} · Precio {{ dinero((form.precioUsd || 0) * cotizacionDolar) }}</p>
           } @else {
             <label class="field">Costo <input class="wide" type="number" [ngModel]="form.costo" (ngModelChange)="cambiarCosto($event)" /></label>
+            @if (erroresCampo['costo']) { <p class="error error-campo">{{ erroresCampo['costo'] }}</p> }
             <label class="field">Precio <input class="wide" type="number" [(ngModel)]="form.precio" [disabled]="form.productoSector || !!form.idGrupoProducto" /></label>
+            @if (erroresCampo['precio']) { <p class="error error-campo">{{ erroresCampo['precio'] }}</p> }
           }
           @if (resumenGananciaForm(); as resGan) {
             <p class="meta" style="margin:-4px 0 8px">{{ resGan }}</p>
           }
           <label class="field">Precio por kilo (modo balanza) <input class="wide" type="number" min="0" step="0.01" [disabled]="!!form.esIndumentaria" [(ngModel)]="form.precioPorKilo" /></label>
+          @if (erroresCampo['precioPorKilo']) { <p class="error error-campo">{{ erroresCampo['precioPorKilo'] }}</p> }
           <p class="meta">En 0 no aparece en el modo balanza. Sirve para común y sector.</p>
           <label class="check"><input type="checkbox" [disabled]="form.productoSector || (form.precioPorKilo ?? 0) > 0" [ngModel]="form.esIndumentaria" (ngModelChange)="cambiarIndumentaria($event)" /> Indumentaria (talles)</label>
           @if (form.esIndumentaria) {
@@ -256,7 +265,7 @@ import { DialogoService } from '../servicios/dialogo.service';
                 <option value="libre">Libre</option>
               </select>
             </label>
-            <table class="data">
+            <table class="data tabla-talles">
               <thead>
                 <tr><th>Talle</th><th class="num">Stock</th><th>Código de barras</th><th></th></tr>
               </thead>
@@ -275,10 +284,12 @@ import { DialogoService } from '../servicios/dialogo.service';
               <button class="btn" type="button" (click)="agregarTalle()">Agregar talle</button>
               <span class="meta">Stock total: {{ sumaTalles }}</span>
             </div>
+            @if (erroresCampo['talle']) { <p class="error error-campo">{{ erroresCampo['talle'] }}</p> }
           }
           <label class="field">Descripción para la tienda (opcional)
             <textarea class="wide" rows="3" maxlength="500" [(ngModel)]="form.descripcion"></textarea>
           </label>
+          @if (erroresCampo['descripcion']) { <p class="error error-campo">{{ erroresCampo['descripcion'] }}</p> }
           @if (!form.productoSector) {
             <p class="meta" style="margin:8px 0 4px">Grupo: {{ form.nombreGrupo || 'Sin grupo' }}</p>
             <div class="row">
@@ -314,7 +325,7 @@ import { DialogoService } from '../servicios/dialogo.service';
         }
         <div class="row" style="margin-top:12px">
           <button class="btn btn-primary grow" type="button" (click)="guardar()">Guardar</button>
-          <button class="btn" type="button" (click)="formAbierto = false">Cancelar</button>
+          <button class="btn" type="button" (click)="cerrarForm()">Cancelar</button>
         </div>
         @if (editando && sesion.esDueno()) {
           <button class="btn btn-danger" type="button" style="margin-top:8px;width:100%" (click)="borrar(editando)">Borrar producto</button>
@@ -602,6 +613,7 @@ export class ProductosComponent implements OnInit {
   error = '';
   toast = '';
   formAbierto = false;
+  private vieneDeCaja = false;
   stockAbierto = false;
   aumentoAbierto = false;
   asignarCategoriaAbierto = false;
@@ -626,6 +638,7 @@ export class ProductosComponent implements OnInit {
   guardandoGrupo = false;
   errorNuevoGrupo = '';
   editando: ProductoDto | null = null;
+  erroresCampo: Record<string, string> = {};
   cantidadStock = 1;
   idTalleStock: number | null = null;
   factorGanancia = 1;
@@ -649,7 +662,8 @@ export class ProductosComponent implements OnInit {
   constructor(
     private readonly api: ApiService,
     readonly sesion: SesionService,
-    private readonly dialogo: DialogoService
+    private readonly dialogo: DialogoService,
+    private readonly router: Router
   ) {}
 
   ngOnInit(): void {
@@ -672,8 +686,17 @@ export class ProductosComponent implements OnInit {
       this.api.grupos().subscribe({ next: (r) => (this.grupos = r) });
       this.api.proveedores().subscribe({ next: (r) => (this.proveedores = r.filter((v) => v.activo)) });
       this.cargarUltimoAumento();
+      this.abrirAltaDesdeCaja();
     }
     this.cargar();
+  }
+
+  private abrirAltaDesdeCaja(): void {
+    const codigo = this.sesion.tomarAltaDesdeCaja();
+    if (!codigo) return;
+    this.nuevo();
+    this.form.codigo = codigo;
+    this.vieneDeCaja = true;
   }
 
   get opcionSinCategoria(): string {
@@ -772,7 +795,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar(publicado ? 'Publicado en la tienda' : 'Oculto en la tienda');
       },
       error: (err) => {
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo cambiar la publicación.';
+        this.error = mensajeError(err, 'No se pudo cambiar la publicación.');
         this.cargar();
       }
     });
@@ -786,7 +809,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar(destacado ? 'Destacado en la tienda' : 'Fuera de destacados');
       },
       error: (err) => {
-        this.error = typeof err.error === 'string' ? err.error : 'No se pudo cambiar el destacado.';
+        this.error = mensajeError(err, 'No se pudo cambiar el destacado.');
         this.cargar();
       }
     });
@@ -827,7 +850,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar(`${r.actualizados} productos ${publicado ? 'publicados' : 'ocultos'}`);
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo cambiar la publicación.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo cambiar la publicación.'))
     });
   }
 
@@ -852,6 +875,8 @@ export class ProductosComponent implements OnInit {
       tipoTalle: 'ropa',
       talles: []
     };
+    this.erroresCampo = {};
+    this.error = '';
     this.formAbierto = true;
   }
 
@@ -878,7 +903,7 @@ export class ProductosComponent implements OnInit {
       },
       error: (err) => {
         this.guardandoDolar = false;
-        this.mostrar(typeof err.error === 'string' ? err.error : 'No se pudo actualizar el dólar.');
+        this.mostrar(mensajeError(err, 'No se pudo actualizar el dólar.'));
       }
     });
   }
@@ -889,6 +914,7 @@ export class ProductosComponent implements OnInit {
       this.form.esIndumentaria = false;
       this.form.precio = 0;
       this.form.costo = 0;
+      this.form.cantidad = 0;
       this.form.idGrupoProducto = 0;
       this.form.nombreGrupo = null;
       return;
@@ -1013,7 +1039,7 @@ export class ProductosComponent implements OnInit {
       },
       error: (err) => {
         this.guardandoGrupo = false;
-        this.errorNuevoGrupo = typeof err.error === 'string' ? err.error : 'No se pudo crear el grupo.';
+        this.errorNuevoGrupo = mensajeError(err, 'No se pudo crear el grupo.');
       }
     });
   }
@@ -1027,6 +1053,8 @@ export class ProductosComponent implements OnInit {
       tipoTalle: p.tipoTalle || 'ropa',
       talles: (p.talles ?? []).map((t) => ({ ...t }))
     };
+    this.erroresCampo = {};
+    this.error = '';
     this.formAbierto = true;
   }
 
@@ -1053,7 +1081,19 @@ export class ProductosComponent implements OnInit {
     this.form.nombreGrupo = null;
   }
 
+  cerrarForm(): void {
+    this.formAbierto = false;
+    if (this.vieneDeCaja) this.volverACaja();
+  }
+
+  private volverACaja(): void {
+    this.vieneDeCaja = false;
+    void this.router.navigateByUrl('/caja');
+  }
+
   guardar(): void {
+    this.error = '';
+    this.erroresCampo = {};
     const pedido: Partial<ProductoDto> = { ...this.form };
     if (pedido.esIndumentaria) {
       pedido.talles = (this.form.talles ?? []).map<TalleProductoDto>((t, i) => ({
@@ -1069,6 +1109,7 @@ export class ProductosComponent implements OnInit {
       pedido.talles = [];
       pedido.tipoTalle = '';
     }
+    if (pedido.productoSector) pedido.cantidad = 0;
     const obs = this.editando && !this.sesion.esDueno()
       ? this.api.editarPrecioProducto(this.editando.id, Number(pedido.precio) || 0)
       : this.editando
@@ -1078,11 +1119,24 @@ export class ProductosComponent implements OnInit {
       next: () => {
         this.formAbierto = false;
         this.error = '';
+        if (this.vieneDeCaja) {
+          this.sesion.dejarProductoCreado(pedido.codigo ?? '');
+          this.volverACaja();
+          return;
+        }
         if (pedido.productoSector) this.tipo = 'sector';
         this.mostrar('Guardado');
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo guardar.')
+      error: (err) => {
+        if (err.status === 409) {
+          const texto = mensajeError(err, 'Ya existe un producto con ese código.');
+          this.erroresCampo = texto.toLowerCase().includes('talle') ? { talle: texto } : { codigo: texto };
+          return;
+        }
+        this.erroresCampo = mapaErrores(err);
+        this.error = errorRestante(err, 'No se pudo guardar.', ['codigo', 'nombre', 'cantidad', 'costo', 'precio', 'precioPorKilo', 'descripcion', 'talle', 'costoUsd', 'precioUsd']);
+      }
     });
   }
 
@@ -1096,7 +1150,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar('Producto borrado');
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo borrar.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo borrar.'))
     });
   }
 
@@ -1225,7 +1279,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar(r.actualizados === 1 ? 'Categoría asignada a 1 producto' : `Categoría asignada a ${r.actualizados} productos`);
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo asignar la categoría.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo asignar la categoría.'))
     });
   }
 
@@ -1277,7 +1331,7 @@ export class ProductosComponent implements OnInit {
         this.vistaPrevia = r;
         this.error = '';
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo armar la vista previa.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo armar la vista previa.'))
     });
   }
 
@@ -1294,7 +1348,7 @@ export class ProductosComponent implements OnInit {
         this.cargarUltimoAumento();
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo aumentar.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo aumentar.'))
     });
   }
 
@@ -1328,7 +1382,7 @@ export class ProductosComponent implements OnInit {
       this.archivoLista = String(lector.result);
       this.api.revisarListaProveedor(this.idProveedorAumento, this.archivoLista).subscribe({
         next: (r) => (this.listaRevision = r),
-        error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo leer el Excel.')
+        error: (err) => (this.error = mensajeError(err, 'No se pudo leer el Excel.'))
       });
     };
     lector.readAsDataURL(archivo);
@@ -1345,7 +1399,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar(r.actualizados === 1 ? 'Actualizaste 1 producto' : `Actualizaste ${r.actualizados} productos`);
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo aplicar la lista.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo aplicar la lista.'))
     });
   }
 
@@ -1368,11 +1422,11 @@ export class ProductosComponent implements OnInit {
         this.cargarUltimoAumento();
         this.cargar();
       },
-      error: (err) => this.mostrar(typeof err.error === 'string' ? err.error : 'No se pudo deshacer.')
+      error: (err) => this.mostrar(mensajeError(err, 'No se pudo deshacer.'))
     });
   }
   abrirStock(): void {
-    if (!this.elegido) return;
+    if (!this.elegido || this.elegido.productoSector) return;
     this.cantidadStock = 1;
     this.idTalleStock = this.elegido.talles?.[0]?.id ?? null;
     this.stockAbierto = true;
@@ -1386,7 +1440,7 @@ export class ProductosComponent implements OnInit {
         this.mostrar('Stock actualizado');
         this.cargar();
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo sumar stock.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo sumar stock.'))
     });
   }
 

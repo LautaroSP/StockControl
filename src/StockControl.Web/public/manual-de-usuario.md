@@ -18,7 +18,7 @@ Los permisos del empleado se activan en **Configuración › Local › Empleados
 
 - **El empleado puede modificar precios de lista**: cambia solo el precio de venta (no el de sector ni el de un grupo).
 - **El empleado puede fiar**: ve **Dejar a cuenta** en la caja y el menú **Cuentas**.
-- **El empleado ve y entrega los pedidos de la tienda**: ve la campanita y **Tienda › Pedidos**.
+- **El empleado ve y entrega los pedidos de la tienda**: ve la campanita, **Tienda › Pedidos** y **Tienda › Notificaciones**.
 - **El empleado ve las ventas de su caja**: en Informes ve también las ventas de otros usuarios de su puesto.
 - **El empleado puede sumar stock a productos**.
 
@@ -76,16 +76,18 @@ Hay varias formas:
 
 - **Lector de código de barras**: escaneá o escribí el código en el campo **Código + Enter** y presioná Enter. El cursor vuelve solo a ese campo.
 - **Clic en la lista**: buscá por nombre o código y hacé clic en la fila.
-- **Producto sector** (fiambrería, panadería, etc.): te pide el precio al agregarlo.
+- **Producto sector** (fiambrería, panadería, etc.): te pide el precio al agregarlo. En el carrito la cantidad queda en 1 y no se edita.
 - **Indumentaria**: te pide elegir el talle.
 - **Genérico**: un ítem que no está en el stock. Te pide nombre y precio.
 - **Modo balanza**: para productos con precio por kilo. Funciona con una balanza por puerto serie o escribiendo el peso a mano (hasta 100 kg). Tocá **Aceptar** para pasar las pesadas al carrito.
+
+Si escaneás un código que no tenés cargado, aparece un aviso con dos opciones: **Agregar nuevo producto** (dueño o socio; necesita conexión) abre el alta con el código puesto y al guardar vuelve a la caja con el producto en el carrito; **Agregar como genérico** pide nombre y precio y no crea el producto. Mientras el aviso está abierto, el lector no hace nada.
 
 Las filas en **naranja** son productos con stock bajo.
 
 ### 3.3 El carrito
 
-- La cantidad se puede editar. Los genéricos, sector y por kilo también dejan editar el precio.
+- La cantidad se puede editar, salvo el sector: queda siempre en 1. Los genéricos, sector y por kilo también dejan editar el precio. El por kilo sí deja editar el peso.
 - **Doble clic** en una línea la quita.
 - Si hay oferta o combo, se ve en la línea y en el total ("Combo aplicado: ahorrás $ …").
 - **Vista de cliente** abre una pestaña para mostrarle el carrito al cliente en otra pantalla.
@@ -229,10 +231,10 @@ Tocá **Nuevo producto**, o hacé doble clic en uno para editarlo.
 | --- | --- |
 | **Código** | Código de barras o propio. No se cambia después. |
 | **Nombre** | Lo que sale en la caja y en el ticket. |
-| **Stock** | Unidades disponibles. |
+| **Stock** | Unidades disponibles. Un producto sector no tiene stock: el campo no aparece. |
 | **Costo** | Al cargarlo, el precio se calcula solo: costo × factor de ganancia × IVA. |
 | **Precio** | Lo podés cambiar a mano. Si queda distinto del calculado, el producto mantiene su propio margen aunque después cambies el factor. |
-| **Producto sector** | El precio se pone en la caja al vender (fiambrería, pan). |
+| **Producto sector** | El precio se pone en la caja al vender (fiambrería, pan). La cantidad en el carrito queda en 1. |
 | **Precio por kilo** | Para el modo balanza. En 0 no aparece en la balanza. |
 | **Indumentaria (talles)** | Stock por talle, con código de barras opcional por talle. |
 | **Precio en dólares** | Solo si el local trabaja con dólar. |
@@ -244,7 +246,7 @@ Al borrar un producto, sus ventas quedan en los informes. No se puede borrar si 
 
 ### 6.3 Sumar stock
 
-Elegí el producto, tocá **Sumar stock**, poné la cantidad (y el talle si es indumentaria) y tocá **Sumar**.
+Elegí el producto, tocá **Sumar stock**, poné la cantidad (y el talle si es indumentaria) y tocá **Sumar**. Un producto sector no tiene stock: no se puede sumar.
 
 ### 6.4 Aumentar precios
 
@@ -462,7 +464,7 @@ Los pedidos llegan a **Tienda › Pedidos** y la **campanita** avisa. Estados:
 - Si se paga con Mercado Pago y cancelás, el pago se devuelve desde la cuenta del local.
 - Los pedidos abiertos reservan stock.
 
-En **Mis avisos** podés activar notificaciones aunque la pestaña esté cerrada.
+En **Tienda › Notificaciones** podés activar el sonido, los avisos de pedidos nuevos o cancelados, y las notificaciones aunque la pestaña esté cerrada.
 
 ### 12.6 Lo que ve el cliente
 

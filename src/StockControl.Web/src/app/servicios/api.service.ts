@@ -144,6 +144,7 @@ export interface BarraAvisoTiendaDto {
 
 export interface TiendaPublicaDto {
   alias: string;
+  demo?: boolean;
   nombre: string;
   colorMarca: string | null;
   colorFondo: string | null;
@@ -882,6 +883,25 @@ export class ApiService {
       `${this.base}/auth/login`,
       { usuario, clave }
     );
+  }
+
+  entrarDemo() {
+    return this.http.post<{
+      token: string;
+      rol: string;
+      nombre: string;
+      idLocal: number;
+      nombreLocal: string;
+      nroCaja: number;
+      configuracionGuardada: boolean;
+      aliasTienda: string;
+      demo: boolean;
+      terminosVigentes: boolean;
+    }>(`${this.base}/demo/entrar`, {});
+  }
+
+  salirDemo() {
+    return this.http.post(`${this.base}/demo/salir`, {});
   }
 
   terminosSesion() {

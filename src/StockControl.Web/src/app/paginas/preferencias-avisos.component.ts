@@ -15,7 +15,7 @@ function mensaje(e: unknown): string {
     selector: 'sc-preferencias-avisos',
     imports: [FormsModule],
     template: `
-    <details class="panel pad preferencias-avisos">
+    <details class="panel pad preferencias-avisos" open>
       <summary><strong>Mis avisos</strong> <span class="meta">· sonido y avisos en este dispositivo</span></summary>
       <p class="meta">La campanita siempre avisa. Esto es solo tuyo, para este local.</p>
       <label class="check"><input type="checkbox" [(ngModel)]="sonido" (ngModelChange)="guardar()" /> Sonar cuando llega un aviso con el panel abierto</label>

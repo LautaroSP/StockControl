@@ -184,9 +184,23 @@ public class ClienteMercadoPagoLocal
     {
         var json = await Enviar(token, HttpMethod.Get, $"v1/payments/{Uri.EscapeDataString(idPago)}");
         var importe = json.TryGetProperty("transaction_amount", out var t) && t.ValueKind == JsonValueKind.Number ? t.GetDecimal() : 0m;
+        DateTimeOffset? fecha = DateTimeOffset.TryParse(Texto(json, "date_approved"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var aprobada)
+            ? aprobada.ToUniversalTime()
+            : null;
         return new PagoMercadoPagoTienda(
             Texto(json, "id") ?? "", Texto(json, "status") ?? "", Texto(json, "currency_id") ?? "",
-            importe, Texto(json, "external_reference"), Texto(json, "collector_id"));
+            importe, Texto(json, "external_reference"), Texto(json, "collector_id"), fecha);
+    }
+
+    /// <summary>El id del último pago aprobado con esa referencia. Null si no hay.</summary>
+    public async Task<string?> BuscarPagoAprobado(string token, string referencia)
+    {
+        var json = await Enviar(token, HttpMethod.Get,
+            $"v1/payments/search?external_reference={Uri.EscapeDataString(referencia)}&status=approved&sort=date_created&criteria=desc&limit=1");
+        if (!json.TryGetProperty("results", out var resultados) || resultados.ValueKind != JsonValueKind.Array) return null;
+        foreach (var pago in resultados.EnumerateArray())
+            return Texto(pago, "id");
+        return null;
     }
 
     /// <summary>Reembolso total. MP descuenta en proporción del local y de la gestión.</summary>

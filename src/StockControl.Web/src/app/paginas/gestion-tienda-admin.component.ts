@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, GestionTiendaAdminDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { mensajeError } from '../errores-api';
 
 /** Admin: gestión de la tienda por local y mes. La cobrada la separó Mercado Pago; la deuda se salda aparte. */
 @Component({
@@ -87,7 +88,7 @@ export class GestionTiendaAdminComponent implements OnInit {
         this.datos = d;
         this.error = '';
       },
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo cargar la gestión.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo cargar la gestión.'))
     });
   }
 
@@ -96,7 +97,7 @@ export class GestionTiendaAdminComponent implements OnInit {
     if (!clave) return;
     this.api.saldarGestionAdmin(idLocal, clave).subscribe({
       next: () => this.cargar(),
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo saldar la gestión.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo saldar la gestión.'))
     });
   }
 
@@ -105,7 +106,7 @@ export class GestionTiendaAdminComponent implements OnInit {
     if (!clave) return;
     this.api.anularSaldoGestionAdmin(idLocal, clave).subscribe({
       next: () => this.cargar(),
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo anular el saldo.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo anular el saldo.'))
     });
   }
 

@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, CuentaDto, CuentaListaDto, MetodoPagoDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-cuentas',
@@ -186,7 +187,7 @@ export class CuentasComponent implements OnInit {
       },
       error: (e) => {
         this.trabajando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo cobrar.';
+        this.error = mensajeError(e, 'No se pudo cobrar.');
       }
     });
   }
@@ -203,7 +204,7 @@ export class CuentasComponent implements OnInit {
       },
       error: (e) => {
         this.trabajando = false;
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudo anular la cuenta.';
+        this.error = mensajeError(e, 'No se pudo anular la cuenta.');
       }
     });
   }

@@ -1,7 +1,7 @@
 namespace StockControl.Dominio;
 
 /// <summary>Pago que se lee en la API de Mercado Pago con el token del local. Nunca el cuerpo del aviso.</summary>
-public record PagoMercadoPagoTienda(string Id, string Estado, string Moneda, decimal Importe, string? Referencia, string? IdCobrador);
+public record PagoMercadoPagoTienda(string Id, string Estado, string Moneda, decimal Importe, string? Referencia, string? IdCobrador, DateTimeOffset? Fecha = null);
 
 public enum ResultadoPagoTienda
 {
@@ -95,7 +95,14 @@ public static class ServicioPagoPedidoTienda
             throw new ErrorNegocio("El pago no coincide con el total del pedido.");
         if (pedido.IdPagoMp == pago.Id)
             return ResultadoPagoTienda.Repetido;
-        if (pedido.EstadoPago != Pendiente || pedido.Estado == ServicioPedidosTienda.Cancelado)
+        if (pedido.Estado == ServicioPedidosTienda.Cancelado && pedido.EstadoPago == Pendiente)
+        {
+            if (!PagoMientrasEstabaAbierto(pedido, pago))
+                return ResultadoPagoTienda.Devolver;
+            pedido.Estado = ServicioPedidosTienda.Nuevo;
+            pedido.Cancelado = null;
+        }
+        else if (pedido.EstadoPago != Pendiente || pedido.Estado == ServicioPedidosTienda.Cancelado)
             return ResultadoPagoTienda.Devolver;
 
         pedido.EstadoPago = Pagado;
@@ -104,6 +111,16 @@ public static class ServicioPagoPedidoTienda
         pedido.Actualizado = ahora;
         return ResultadoPagoTienda.Acreditado;
     }
+
+    /// <summary>El aviso no llegó: si Mercado Pago aprobó el pago antes de cancelar, el pedido se acredita igual.</summary>
+    public static bool PagoMientrasEstabaAbierto(PedidoTienda pedido, PagoMercadoPagoTienda pago) =>
+        pago.Fecha is { } fecha && pedido.Cancelado is { } cancelado && fecha <= cancelado;
+
+    /// <summary>Pedido de Mercado Pago que todavía no figura pagado: hay que preguntarle a MP.</summary>
+    public static bool HayQueConsultarPago(PedidoTienda pedido) =>
+        pedido.MedioPago == MercadoPago
+        && pedido.EstadoPago == Pendiente
+        && pedido.Estado == ServicioPedidosTienda.Nuevo;
 
     /// <summary>El pago que llegó tarde a un pedido cancelado ya se devolvió.</summary>
     public static void RegistrarDevolucion(PedidoTienda pedido, string idPago)

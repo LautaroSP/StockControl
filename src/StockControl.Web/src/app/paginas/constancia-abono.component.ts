@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, ConstanciaAbonoDto } from '../servicios/api.service';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-constancia-abono',
@@ -54,7 +55,7 @@ export class ConstanciaAbonoComponent implements OnInit {
     }
     this.api.constanciaAbono(id).subscribe({
       next: (c) => (this.dato = c),
-      error: (e) => (this.error = typeof e.error === 'string' ? e.error : 'No se pudo cargar la constancia.')
+      error: (e) => (this.error = mensajeError(e, 'No se pudo cargar la constancia.'))
     });
   }
 

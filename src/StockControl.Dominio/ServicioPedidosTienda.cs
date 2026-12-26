@@ -229,6 +229,32 @@ public static class ServicioPedidosTienda
     public static decimal Disponible(Producto producto, IReadOnlyDictionary<int, decimal> reservado) =>
         producto.Cantidad - reservado.GetValueOrDefault(producto.Id);
 
+    /// <summary>Tras cancelar se liberó el stock. Para reabrir un pago a tiempo hace falta que alcance de nuevo.</summary>
+    public static bool PuedeVolverAReservar(
+        PedidoTienda pedido,
+        IReadOnlyCollection<Producto> productos,
+        IReadOnlyDictionary<int, decimal> reservado,
+        IReadOnlyDictionary<int, decimal>? reservadoPorTalle,
+        bool stockRigido)
+    {
+        if (!stockRigido) return true;
+        foreach (var linea in pedido.Lineas)
+        {
+            var producto = productos.FirstOrDefault(p => p.Id == linea.IdProducto);
+            if (producto == null) return false;
+            if (linea.IdTalleProducto is int idTalle)
+            {
+                var talle = producto.Talles.FirstOrDefault(t => t.Id == idTalle);
+                if (talle == null) return false;
+                var libre = talle.Cantidad - (reservadoPorTalle?.GetValueOrDefault(idTalle) ?? 0);
+                if (linea.Cantidad > libre) return false;
+            }
+            else if (linea.Cantidad > Disponible(producto, reservado))
+                return false;
+        }
+        return true;
+    }
+
     public static string GenerarCodigo() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 

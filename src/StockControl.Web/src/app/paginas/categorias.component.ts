@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, CategoriaDto, PlantillaCategoriaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
+import { mensajeError } from '../errores-api';
 
 @Component({
     selector: 'sc-categorias',
@@ -175,6 +176,6 @@ export class CategoriasComponent implements OnInit {
   }
 
   private mensaje(error: { error?: unknown }): string {
-    return typeof error.error === 'string' ? error.error : 'No se pudo guardar la categoría.';
+    return mensajeError(error, 'No se pudo guardar la categoría.');
   }
 }

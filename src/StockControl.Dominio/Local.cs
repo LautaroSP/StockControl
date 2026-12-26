@@ -89,4 +89,10 @@ public class Local
     public string MetaPixelId { get; set; } = "";
     /// <summary>ID de medición de Google Analytics 4 (G-XXXXXXXXXX). Vacío: no se carga.</summary>
     public string GoogleAnalyticsId { get; set; } = "";
+    /// <summary>Copia de un local de ejemplo. No entra en /tiendas, el sitemap ni el total del admin.</summary>
+    public bool EsDemo { get; set; }
+    /// <summary>Cuándo deja de servir la copia demo. Null si no es demo.</summary>
+    public DateTimeOffset? VenceDemo { get; set; }
+    /// <summary>IP que pidió la copia. Vacío si no es demo.</summary>
+    public string IpDemo { get; set; } = "";
 }

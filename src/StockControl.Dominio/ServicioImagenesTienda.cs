@@ -15,6 +15,7 @@ public static class ServicioImagenesTienda
 
     public const string OrigenPropia = "propia";
     public const string OrigenOpenFoodFacts = "openfoodfacts";
+    public const string OrigenDemo = "demo";
 
     public const string Jpeg = "image/jpeg";
     public const string Png = "image/png";

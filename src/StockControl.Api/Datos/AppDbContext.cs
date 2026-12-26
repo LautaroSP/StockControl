@@ -123,6 +123,9 @@ public class AppDbContext : DbContext
             e.Property(x => x.DominioPropioHabilitado).HasDefaultValue(false);
             e.Property(x => x.MetaPixelId).HasMaxLength(ServicioDominioTienda.LargoMaximoId).HasDefaultValue("");
             e.Property(x => x.GoogleAnalyticsId).HasMaxLength(ServicioDominioTienda.LargoMaximoId).HasDefaultValue("");
+            e.Property(x => x.EsDemo).HasDefaultValue(false);
+            e.Property(x => x.IpDemo).HasMaxLength(45).HasDefaultValue("");
+            e.HasIndex(x => new { x.EsDemo, x.VenceDemo }).HasFilter("\"EsDemo\"");
             e.Property(x => x.FiltroCategoriasTienda).HasMaxLength(20).HasDefaultValue(ServicioTienda.FiltroChips);
             e.Property(x => x.VersionTerminosTienda).HasMaxLength(20).HasDefaultValue("");
             e.Property(x => x.CbuTienda).HasMaxLength(ServicioTransferenciaTienda.LargoCbu).HasDefaultValue("");

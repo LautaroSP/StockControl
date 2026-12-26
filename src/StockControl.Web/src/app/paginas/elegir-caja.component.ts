@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiService } from '../servicios/api.service';
 import { SesionService } from '../servicios/sesion.service';
+import { mensajeError } from '../errores-api';
 
 @Component({
   selector: 'sc-elegir-caja',
@@ -72,7 +73,7 @@ export class ElegirCajaComponent implements OnInit {
         if (r.aviso) this.aviso = r.aviso;
         void this.router.navigateByUrl(this.sesion.inicioDelLocal('', this.sesion.configuracionGuardada()));
       },
-      error: (err) => (this.error = typeof err.error === 'string' ? err.error : 'No se pudo elegir la caja.')
+      error: (err) => (this.error = mensajeError(err, 'No se pudo elegir la caja.'))
     });
   }
 

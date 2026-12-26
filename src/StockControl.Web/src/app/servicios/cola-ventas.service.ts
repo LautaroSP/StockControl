@@ -5,6 +5,7 @@ import { ApiService, VentaPedidoDto } from './api.service';
 import { CacheCajaService, VentaPendiente } from './cache-caja.service';
 import { ConexionService } from './conexion.service';
 import { SesionService } from './sesion.service';
+import { mensajeError } from '../errores-api';
 
 const ESPERAS_MS = [5_000, 15_000, 60_000, 300_000];
 const LATIDO_MS = 5_000;
@@ -122,7 +123,7 @@ export class ColaVentasService {
     }
     if (err.status === 401) return false;
     if (err.status >= 400 && err.status < 500) {
-      const motivo = typeof err.error === 'string' && err.error ? err.error : 'El servidor no aceptó la venta.';
+      const motivo = mensajeError(err, 'El servidor no aceptó la venta.');
       await this.cache.guardarVenta({ ...v, estado: 'rechazada', ultimoError: motivo });
       return true;
     }

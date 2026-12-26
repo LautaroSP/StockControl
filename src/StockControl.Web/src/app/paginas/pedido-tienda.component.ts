@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, PedidoTiendaDto } from '../servicios/api.service';
 import { DialogoService } from '../servicios/dialogo.service';
@@ -8,6 +9,7 @@ import { colorSiClaro, tintaDe } from '../servicios/paleta';
 import { NoEncontradaComponent } from './no-encontrada.component';
 import { PieTiendaComponent } from '../pie-tienda.component';
 import { IconoComponent } from '../icono.component';
+import { mensajeError } from '../errores-api';
 
 /** El público tiene tope de 60 consultas por minuto por IP. */
 const CONSULTA_PAGO_MS = 5000;
@@ -175,12 +177,14 @@ export class PedidoTiendaComponent implements OnInit, OnDestroy {
     private readonly ruta: ActivatedRoute,
     private readonly api: ApiService,
     private readonly dialogo: DialogoService,
+    private readonly meta: Meta,
     readonly tema: TemaService
   ) {}
 
   ngOnInit(): void {
     this.alias = this.ruta.snapshot.paramMap.get('alias') ?? '';
     this.codigo = this.ruta.snapshot.paramMap.get('codigo') ?? '';
+    if (this.alias.startsWith('demo-')) this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     this.cargar();
   }
 
@@ -202,7 +206,9 @@ export class PedidoTiendaComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.cancelando = false;
-        this.error = e.status === 400 && typeof e.error === 'string' ? e.error : 'No se pudo cancelar. Probá de nuevo.';
+        this.error = e.status === 400
+          ? mensajeError(e, 'No se pudo cancelar. Probá de nuevo.')
+          : 'No se pudo cancelar. Probá de nuevo.';
       }
     });
   }

@@ -5,6 +5,7 @@ import { MapaComponent, MarcadorMapa } from '../mapa.component';
 import { ApiService, LugarEncontradoDto, TiendaCercaDto } from '../servicios/api.service';
 import { TemaComponent } from '../tema.component';
 import { PiePublicoComponent } from '../pie-publico.component';
+import { mensajeError } from '../errores-api';
 
 const LUGAR = 'sc_lugar_cerca';
 const RADIOS = [2, 5, 10, 25];
@@ -256,7 +257,7 @@ export class TiendasComponent implements OnInit {
       },
       error: (e) => {
         this.buscando = false;
-        this.errorLugar = typeof e.error === 'string' ? e.error : 'No se pudo buscar la dirección.';
+        this.errorLugar = mensajeError(e, 'No se pudo buscar la dirección.');
       }
     });
   }
@@ -315,7 +316,7 @@ export class TiendasComponent implements OnInit {
         this.cargando = false;
         this.tiendas = [];
         this.marcadores = [];
-        this.error = typeof e.error === 'string' ? e.error : 'No se pudieron cargar las tiendas.';
+        this.error = mensajeError(e, 'No se pudieron cargar las tiendas.');
       }
     });
   }

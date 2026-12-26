@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, RegistroPedidoDto } from '../servicios/api.service';
 import { PiePublicoComponent } from '../pie-publico.component';
+import { errorRestante, mapaErrores } from '../errores-api';
 
 @Component({
     selector: 'sc-registro',
@@ -21,14 +22,17 @@ import { PiePublicoComponent } from '../pie-publico.component';
             Tu nombre
             <input class="wide" type="text" name="nombre" [(ngModel)]="pedido.nombre" maxlength="120" autocomplete="name" />
           </label>
+          @if (erroresCampo['nombre']) { <p class="error error-campo">{{ erroresCampo['nombre'] }}</p> }
           <label class="field">
             Mail
             <input class="wide" type="email" name="email" [(ngModel)]="pedido.email" maxlength="200" autocomplete="email" />
           </label>
+          @if (erroresCampo['email']) { <p class="error error-campo">{{ erroresCampo['email'] }}</p> }
           <label class="field">
             Usuario
             <input class="wide" type="text" name="usuario" [(ngModel)]="pedido.nombreUsuario" maxlength="80" autocomplete="username" />
           </label>
+          @if (erroresCampo['nombreUsuario']) { <p class="error error-campo">{{ erroresCampo['nombreUsuario'] }}</p> }
           <label class="field">
             Contraseña (mín. 8, una mayúscula y un carácter especial . - ! # $ %)
             <div class="row" style="gap:6px">
@@ -36,6 +40,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
               <button class="btn" type="button" (click)="verClave = !verClave" [attr.aria-pressed]="verClave">{{ verClave ? 'Ocultar' : 'Ver' }}</button>
             </div>
           </label>
+          @if (erroresCampo['clave']) { <p class="error error-campo">{{ erroresCampo['clave'] }}</p> }
           <label class="field">
             Repetir contraseña
             <div class="row" style="gap:6px">
@@ -47,6 +52,7 @@ import { PiePublicoComponent } from '../pie-publico.component';
             Nombre del local
             <input class="wide" type="text" name="local" [(ngModel)]="pedido.nombreLocal" maxlength="200" />
           </label>
+          @if (erroresCampo['nombreLocal']) { <p class="error error-campo">{{ erroresCampo['nombreLocal'] }}</p> }
           <input class="campo-oculto" type="text" name="sitio" [(ngModel)]="pedido.sitio" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <div class="row" style="margin:8px 0 12px">
             <label class="row" style="gap:6px">
@@ -101,6 +107,7 @@ export class RegistroComponent implements OnInit, OnDestroy {
   verClave = false;
   verClave2 = false;
   error = '';
+  erroresCampo: Record<string, string> = {};
   aviso = '';
   cargando = false;
   captchaActivo = false;
@@ -130,6 +137,7 @@ export class RegistroComponent implements OnInit, OnDestroy {
 
   registrar(): void {
     this.error = this.validar();
+    this.erroresCampo = {};
     this.aviso = '';
     if (this.error) return;
     this.cargando = true;
@@ -147,12 +155,10 @@ export class RegistroComponent implements OnInit, OnDestroy {
         void this.router.navigate(['/login'], { queryParams: { creada: '1' } });
       },
       error: (err) => {
-        this.error =
-          err.status === 429
-            ? 'Demasiados intentos. Esperá un minuto.'
-            : typeof err.error === 'string'
-              ? err.error
-              : 'No se pudo crear la cuenta.';
+        this.erroresCampo = mapaErrores(err);
+        this.error = err.status === 429
+          ? 'Demasiados intentos. Esperá un minuto.'
+          : errorRestante(err, 'No se pudo crear la cuenta.', ['nombre', 'email', 'nombreUsuario', 'clave', 'nombreLocal']);
         this.cargando = false;
       }
     });

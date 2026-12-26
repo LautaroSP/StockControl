@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, ProductoDto } from '../servicios/api.service';
 import { IconoComponent } from '../icono.component';
+import { mensajeError } from '../errores-api';
 
 const MAXIMO_CLAVES = 3;
 const LARGO_CLAVE = 60;
@@ -129,7 +130,7 @@ export class ClavesTiendaComponent implements OnInit {
   private fallar(error: { error?: unknown }, defecto: string): void {
     this.trabajando = false;
     this.mensaje = '';
-    this.error = typeof error.error === 'string' ? error.error : defecto;
+    this.error = mensajeError(error, defecto);
   }
 
   private cargarLista(): void {
